@@ -3,8 +3,11 @@
 // instances, which Vercel does not give). Each connection lives at most the function's maxDuration
 // (vercel.json); the client reconnects and meanwhile polls the REST history. Events cross instances
 // through MongoDB (@socket.io/mongo-adapter), see server/src/realtime.
+//
+// It imports ready.ts, not app.ts: the socket only needs the database, and evaluating Express with every
+// route on each cold start of this function was Active CPU spent for nothing.
 import http from 'node:http';
-import { ensureReady } from '../services/api/src/app.js';
+import { ensureReady } from '../services/api/src/ready.js';
 import { createChatServer } from '../services/api/src/realtime/socket.js';
 
 const server = http.createServer((_req, res) => {
