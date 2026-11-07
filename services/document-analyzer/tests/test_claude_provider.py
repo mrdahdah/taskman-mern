@@ -72,3 +72,33 @@ def test_the_engine_writes_only_inside_the_request_directory(tmp_path, monkeypat
     create_engine(load_settings({}), tmp_path, WorkspaceLlm.model_validate(CLAUDE))
     for key in ("storage_local_path", "log_file", "database_path"):
         assert str(captured[key]).startswith(str(tmp_path)), key
+
+
+def test_a_read_only_working_directory_is_swapped_for_a_temporary_one(tmp_path, monkeypatch) -> None:
+    import os
+    from pathlib import Path
+
+    from app import engine
+
+    read_only = tmp_path / "var-task"
+    read_only.mkdir()
+    monkeypatch.chdir(read_only)
+    monkeypatch.setattr(engine.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    real_mkdir = Path.mkdir
+
+    def refuse_inside_read_only(self, *args, **kwargs):
+        if str(self).startswith(str(read_only)):
+            raise OSError(30, "Read-only file system")
+        return real_mkdir(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", refuse_inside_read_only)
+    moved_to = engine.ensure_writable_workdir()
+    assert moved_to == tmp_path / "tmp" / engine.RUNTIME_DIR_NAME
+    assert Path(os.getcwd()) == moved_to
+
+
+def test_a_writable_working_directory_is_kept(tmp_path, monkeypatch) -> None:
+    from app import engine
+
+    monkeypatch.chdir(tmp_path)
+    assert engine.ensure_writable_workdir() == tmp_path

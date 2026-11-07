@@ -39,6 +39,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
+import tempfile
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -393,7 +395,30 @@ def provider_call_count() -> int:
     return counter[0] if counter else 0
 
 
+RUNTIME_DIR_NAME = "documind-runtime"
+
+
+def ensure_writable_workdir() -> Path:
+    """Move the process into a writable directory when its own one is read-only.
+
+    DocuMind writes logs, caches and its database to relative ``data/...`` paths (several of them at
+    import or set-up time, before any per-request setting applies). On Vercel the function runs in a
+    read-only ``/var/task`` and only ``/tmp`` is writable, so those writes raised ``OSError`` and
+    every plan failed before a single model call. Locally the folder is writable and nothing moves.
+    """
+    current = Path.cwd()
+    try:
+        (current / "data").mkdir(exist_ok=True)
+        return current
+    except OSError:
+        target = Path(tempfile.gettempdir()) / RUNTIME_DIR_NAME
+        target.mkdir(parents=True, exist_ok=True)
+        os.chdir(target)
+        return target
+
+
 def _documind_class() -> Any:
+    ensure_writable_workdir()
     try:
         from documind import DocuMind
     except Exception as error:  # pragma: no cover - depends on the deployment image
