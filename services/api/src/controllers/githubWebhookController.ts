@@ -162,6 +162,7 @@ export const githubWebhook = async (req: Request, res: Response): Promise<void> 
     for (const { taskId, link } of reviews) {
       const queued = await queueAutoReview({
         workspaceId,
+        workspaceSlug: workspace.slug,
         settings: workspace.ai,
         task: { _id: taskId, links: [{ ...link, updatedAt: new Date() }] },
         prUrl: link.url,

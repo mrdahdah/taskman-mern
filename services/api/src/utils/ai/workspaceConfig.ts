@@ -2,9 +2,11 @@ import { decryptSecret } from '../secretBox.js';
 import { readAiLimits, type AiLimits } from './config.js';
 import {
   AI_PROVIDER_PRESETS,
+  DEFAULT_CLAUDE_MODEL,
   isAiProviderId,
   normalizeBaseURL,
   type AiConfigProblem,
+  type AiProviderProtocol,
   type AiProviderViewId,
 } from './providers.js';
 
@@ -41,7 +43,27 @@ export interface WorkspaceAiConfig {
   keyHint: string | null;
   problem: AiConfigProblem | null;
   limits: AiLimits;
+  /** Wire format of the provider (OpenAI-compatible chat completions, or the Claude Messages API). */
+  protocol: AiProviderProtocol;
+  /** True when the deployment's CLAUDE_API_KEY stands in for a key the workspace did not save. */
+  sharedKey: boolean;
 }
+
+/**
+ * Whether this workspace may spend the deployment's Claude key (CLAUDE_API_KEY): only workspaces
+ * named in AI_SHARED_KEY_WORKSPACES (comma-separated slugs or ids) do, so a stranger who signs up
+ * cannot run AI features on the operator's bill. Pure: reads only the given environment.
+ */
+export const sharedClaudeKeyFor = (
+  workspace: { id: string; slug?: string },
+  source: NodeJS.ProcessEnv = process.env,
+): string => {
+  const key = (source.CLAUDE_API_KEY ?? '').trim();
+  if (!key) return '';
+  const allowed = (source.AI_SHARED_KEY_WORKSPACES ?? '').split(',').map(entry => entry.trim().toLowerCase()).filter(Boolean);
+  const names = [workspace.id, workspace.slug ?? ''].map(name => name.trim().toLowerCase()).filter(Boolean);
+  return names.some(name => allowed.includes(name)) ? key : '';
+};
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
@@ -58,6 +80,34 @@ export const resolveWorkspaceAiConfig = (
   workspaceId: string,
   settings: WorkspaceAiSettings | null | undefined,
   source: NodeJS.ProcessEnv = process.env,
+  workspaceSlug?: string,
+): WorkspaceAiConfig => {
+  const config = resolveOwnConfig(workspaceId, settings, source);
+  // A workspace that saved its own key always uses it; otherwise an allowed workspace falls back to
+  // the deployment's Claude key. The workspace's consent switch (`enabled`) still applies as usual.
+  if (settings?.apiKeyEncrypted) return config;
+  const shared = sharedClaudeKeyFor({ id: workspaceId, slug: workspaceSlug }, source);
+  if (!shared) return config;
+  const preset = AI_PROVIDER_PRESETS.anthropic;
+  return {
+    available: true,
+    provider: { id: preset.id, label: preset.label },
+    model: (text(settings?.provider) === 'anthropic' && text(settings?.model)) || DEFAULT_CLAUDE_MODEL,
+    baseURL: preset.baseURL,
+    apiKey: shared,
+    keySet: false,
+    keyHint: null,
+    problem: null,
+    limits: config.limits,
+    protocol: 'anthropic',
+    sharedKey: true,
+  };
+};
+
+const resolveOwnConfig = (
+  workspaceId: string,
+  settings: WorkspaceAiSettings | null | undefined,
+  source: NodeJS.ProcessEnv,
 ): WorkspaceAiConfig => {
   const limits = readAiLimits(source);
   const keySet = Boolean(settings?.apiKeyEncrypted);
@@ -66,7 +116,7 @@ export const resolveWorkspaceAiConfig = (
 
   if (!requested) {
     return {
-      available: false, provider: null, model: '', baseURL: '', apiKey: '', keySet, keyHint, problem: 'AI_NOT_CONFIGURED', limits,
+      available: false, provider: null, model: '', baseURL: '', apiKey: '', keySet, keyHint, problem: 'AI_NOT_CONFIGURED', limits, protocol: 'openai', sharedKey: false,
     };
   }
   if (!isAiProviderId(requested)) {
@@ -80,6 +130,8 @@ export const resolveWorkspaceAiConfig = (
       keyHint,
       problem: 'PROVIDER_UNKNOWN',
       limits,
+      protocol: 'openai',
+      sharedKey: false,
     };
   }
 
@@ -100,6 +152,8 @@ export const resolveWorkspaceAiConfig = (
       keyHint,
       problem: 'BASE_URL_INVALID',
       limits,
+      protocol: preset.protocol,
+      sharedKey: false,
     };
   }
   if (!model) {
@@ -113,6 +167,8 @@ export const resolveWorkspaceAiConfig = (
       keyHint,
       problem: 'MODEL_MISSING',
       limits,
+      protocol: preset.protocol,
+      sharedKey: false,
     };
   }
 
@@ -131,6 +187,8 @@ export const resolveWorkspaceAiConfig = (
         keyHint,
         problem: 'KEY_UNREADABLE',
         limits,
+        protocol: preset.protocol,
+        sharedKey: false,
       };
     }
   }
@@ -145,6 +203,8 @@ export const resolveWorkspaceAiConfig = (
       keyHint,
       problem: 'KEY_MISSING',
       limits,
+      protocol: preset.protocol,
+      sharedKey: false,
     };
   }
 
@@ -158,5 +218,7 @@ export const resolveWorkspaceAiConfig = (
     keyHint,
     problem: null,
     limits,
+    protocol: preset.protocol,
+    sharedKey: false,
   };
 };

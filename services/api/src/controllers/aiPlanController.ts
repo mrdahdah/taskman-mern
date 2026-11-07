@@ -100,7 +100,7 @@ export const ensurePlansEnabled = async (req: Request, res: Response, next: Next
     const stored = await Workspace.findById(workspaceId).select('+ai.apiKeyEncrypted').lean();
     // Both engines run on the workspace's provider: DocuMind included, since the request carries
     // that workspace's endpoint, model and key.
-    assertPlanFeatureOn(workspaceId, stored?.ai);
+    assertPlanFeatureOn(workspaceId, stored?.ai, workspaceOf(req).slug);
     next();
   } catch (error) {
     failure(res, error, 'ensurePlansEnabled');
@@ -178,7 +178,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     const config = readPlanConfig();
 
     const stored = await Workspace.findById(workspaceId).select('+ai.apiKeyEncrypted').lean();
-    const ai = await assertCanQueuePlan({ workspaceId, userId, settings: stored?.ai });
+    const ai = await assertCanQueuePlan({ workspaceId, userId, settings: stored?.ai, workspaceSlug: workspace.slug });
 
     const field = (name: string): string => (typeof req.body?.[name] === 'string' ? (req.body[name] as string).trim() : '');
     const targetProject = field('targetProjectId') ? await resolveTargetProject(workspaceId, field('targetProjectId')) : null;

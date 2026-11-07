@@ -121,6 +121,17 @@ class Settings:
         preset is (see ``AI_PROVIDER_PRESETS`` in the API), so base URL, key and model name are all
         supplied and no default endpoint or model of the SDK is consulted.
         """
+        if workspace.provider == "anthropic":
+            # Claude through the SDK's native Anthropic provider (LangChain's ChatAnthropic). The
+            # sampling parameters it would reject are stripped in app.engine.
+            return {
+                "llm_provider": "anthropic",
+                "use_default_models": True,
+                "default_llm_model": workspace.model,
+                "default_vlm_model": workspace.model,
+                "anthropic_api_key": workspace.apiKey,
+                "log_level": "INFO",
+            }
         return {
             "llm_provider": "custom",
             "use_default_models": True,

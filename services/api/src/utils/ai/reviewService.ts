@@ -87,6 +87,8 @@ export const pickLinkedPullRequest = (links: LinkLike[] | undefined): { ref: PrR
 // ----------------------------------------------------------------
 export interface QueueInput {
   workspaceId: Id;
+  /** Lets an allowed workspace fall back to the deployment's Claude key (see workspaceConfig.ts). */
+  workspaceSlug?: string;
   /** `ai` settings of the workspace as stored, including the encrypted key when selected. */
   settings: WorkspaceAiSettings | undefined;
   task: Pick<ITask, '_id' | 'links'>;
@@ -99,7 +101,7 @@ export interface QueueInput {
  * and stores a queued review. Throws `AiQueueError`.
  */
 export const queueReview = async (input: QueueInput): Promise<IAiReview> => {
-  const config = resolveWorkspaceAiConfig(String(input.workspaceId), input.settings);
+  const config = resolveWorkspaceAiConfig(String(input.workspaceId), input.settings, process.env, input.workspaceSlug);
   if (!config.available) {
     throw new AiQueueError(503, 'AI_NOT_CONFIGURED', 'AI code review is not configured for this workspace. An owner or admin can set it up in the workspace settings.');
   }
@@ -218,7 +220,7 @@ export const runReview = async (reviewId: Id | string): Promise<void> => {
     const workspace = await Workspace.findById(review.workspace).select('+ai.apiKeyEncrypted +integrations.github.accessTokenEncrypted');
     const task = await Task.findOne({ _id: review.task, workspace: review.workspace });
     if (!workspace || !task) throw new AiReviewError('The task no longer exists.', 'TASK_GONE');
-    const config = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai);
+    const config = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai, process.env, workspace.slug);
     if (workspace.ai?.enabled !== true) throw new AiReviewError('The AI code review was turned off before it started.', 'AI_DISABLED');
     if (!config.available) throw new AiReviewError('AI code review is no longer configured for this workspace.', 'AI_NOT_CONFIGURED');
 

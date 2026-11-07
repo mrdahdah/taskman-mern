@@ -114,8 +114,9 @@ class WorkspaceLlm(StrictModel):
     echoed in an error or an answer. Only HTTPS is accepted, the same rule the workspace settings
     already enforce (``normalizeBaseURL`` in the API), so a stored value cannot redirect a key.
 
-    Every workspace preset is an OpenAI-compatible endpoint, which is the SDK's ``custom``
-    provider; that is why there is no provider name here.
+    ``provider`` says how to talk to it: ``custom`` (the default, and what older API versions
+    imply by sending no provider) is the SDK's OpenAI-compatible provider; ``anthropic`` is Claude
+    through the SDK's native Anthropic provider. Optional, so contract version 1 stays compatible.
     """
 
     # These bounds must stay at or above what the API itself accepts, or the two disagree on a value
@@ -123,6 +124,7 @@ class WorkspaceLlm(StrictModel):
     # endpoint up to 2048 (aiReviewController). A key over the old 400-character limit made FastAPI
     # answer 422 ANALYZER_INVALID_REQUEST before the engine was even reached, which on the screen
     # read as an analyzer "limit" and not as the configuration mismatch it was.
+    provider: Literal["custom", "anthropic"] = "custom"
     model: str = Field(min_length=1, max_length=120)
     apiKey: str = Field(min_length=1, max_length=512)
     baseUrl: str = Field(min_length=1, max_length=2048)

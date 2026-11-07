@@ -100,6 +100,12 @@ const AiReviewSettingsCard = ({ workspaceSlug }: { workspaceSlug: string }) => {
               onTest={testProvider}
             />
 
+            {settings.sharedKey && (
+              <Alert tone="info">
+                <p>{t('settings.sharedKey')}</p>
+              </Alert>
+            )}
+
             {!settings.available && settings.planSource === 'analyzer' && (
               <Alert tone="warning">
                 <p>{t('settings.analyzerPlans')}</p>

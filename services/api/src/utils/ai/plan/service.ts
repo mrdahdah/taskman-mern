@@ -43,22 +43,22 @@ export interface PlanOptionsInput {
 }
 
 /** Whether the feature is on for this workspace (provider and key present and the workspace opted in). */
-export const assertPlanFeatureOn = (workspaceId: Id | string, settings: WorkspaceAiSettings | undefined): WorkspaceAiConfig => {
-  const ai = resolveWorkspaceAiConfig(String(workspaceId), settings);
+export const assertPlanFeatureOn = (workspaceId: Id | string, settings: WorkspaceAiSettings | undefined, workspaceSlug?: string): WorkspaceAiConfig => {
+  const ai = resolveWorkspaceAiConfig(String(workspaceId), settings, process.env, workspaceSlug);
   if (!ai.available) throw new AiQueueError(503, 'AI_NOT_CONFIGURED', 'AI is not configured for this workspace. An owner or admin can set it up in the workspace settings.');
   if (settings?.enabled !== true) throw new AiQueueError(503, 'AI_DISABLED', 'AI is turned off for this workspace. An administrator can turn it on in the settings.');
   return ai;
 };
 
 /** Everything that can refuse a new generation before any work is done: feature off, one already running, daily limit. */
-export const assertCanQueuePlan = async (input: { workspaceId: Id; userId: Id; settings: WorkspaceAiSettings | undefined }): Promise<WorkspaceAiConfig> => {
+export const assertCanQueuePlan = async (input: { workspaceId: Id; userId: Id; settings: WorkspaceAiSettings | undefined; workspaceSlug?: string }): Promise<WorkspaceAiConfig> => {
   const analyzer = readAnalyzerConfig();
   // DocuMind runs on the workspace's own provider too (the request carries its endpoint, model and
   // key), so both engines need the same BYOK configuration and answer with the same refusals.
   if (analyzer.mode === 'documind' && !analyzer.configured) {
     throw new AiQueueError(503, 'ANALYZER_NOT_CONFIGURED', 'The document analyzer is not configured. An operator must set DOCUMENT_ANALYZER_URL and DOCUMENT_ANALYZER_TOKEN.');
   }
-  const ai = assertPlanFeatureOn(input.workspaceId, input.settings);
+  const ai = assertPlanFeatureOn(input.workspaceId, input.settings, input.workspaceSlug);
   const config = readPlanConfig();
 
   await AiPlan.updateMany(
@@ -195,8 +195,8 @@ interface ProviderPlan {
 }
 
 /** The workspace provider a plan runs on, or the safe refusal to store on the plan. */
-const workspaceProviderFor = (workspace: { _id: unknown; ai?: WorkspaceAiSettings }): WorkspaceAiConfig => {
-  const ai = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai);
+const workspaceProviderFor = (workspace: { _id: unknown; slug?: string; ai?: WorkspaceAiSettings }): WorkspaceAiConfig => {
+  const ai = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai, process.env, workspace.slug);
   if (workspace.ai?.enabled !== true) throw new AiReviewError('AI was turned off before the generation started.', 'AI_DISABLED');
   if (!ai.available) throw new AiReviewError('AI is no longer configured for this workspace.', ai.problem ?? 'AI_NOT_CONFIGURED');
   return ai;
@@ -388,7 +388,9 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
         // switched off while the plan waited, and the endpoint that runs it is this one. It is also
         // the only provider involved: the analyzer stores no credentials of its own.
         const ai = workspaceProviderFor(workspace);
-        const run = await runDocumentPlan(plan, document, analyzer, config, { model: ai.model, apiKey: ai.apiKey, baseUrl: ai.baseURL });
+        const run = await runDocumentPlan(plan, document, analyzer, config, {
+          provider: ai.protocol === 'anthropic' ? 'anthropic' : 'custom', model: ai.model, apiKey: ai.apiKey, baseUrl: ai.baseURL,
+        });
         // The chunk cap left part of the document out: mark the plan partial now, so the notice is accurate
         if (run.capped && !document.truncated) await AiPlan.updateOne({ _id: plan._id }, { $set: { 'source.truncated': true } });
         generated = {

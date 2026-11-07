@@ -155,6 +155,7 @@
     "saveError": "We could not save this setting.",
     "unavailable": "No usable AI provider is configured for this workspace. An owner or admin can set one up below.",
     "analyzerPlans": "Document plans run on the document analyzer, which uses this workspace's AI provider. Save a provider and key above to turn on document plans and AI pull-request review.",
+    "sharedKey": "This workspace uses the deployment's Claude key. Save your own provider and key to use it instead.",
     "analyzerNotConfigured": "The document analyzer is not configured. An operator must set its URL and token before AI can be turned on.",
     "notice": {
       "title": "Your code is sent to a third party",
@@ -211,6 +212,7 @@
         "deepseek": "DeepSeek",
         "openai": "OpenAI",
         "opencode": "OpenCode Console",
+        "anthropic": "Claude (Anthropic)",
         "custom": "Custom endpoint"
       },
       "model": "Model",
@@ -262,6 +264,7 @@
       "testCodes": {
         "OK": "The connection works.",
         "AI_AUTH": "The provider rejected the key. Check it and try again.",
+        "AI_REFUSED": "Claude declined this request. Rephrase it and try again.",
         "AI_RATE_LIMIT": "The provider is limiting requests. Try again later.",
         "AI_BAD_REQUEST": "The provider refused the test request.",
         "AI_UNAVAILABLE": "The provider is having problems. Try again later.",

@@ -299,7 +299,52 @@ class _RecordingChatModel:
                 _record_provider_failure(retried)
                 raise
         _record_provider_answer()
+        return _plain_text_answer(answer)
+
+
+def _plain_text_answer(answer: Any) -> Any:
+    """Give DocuMind the answer text as one string.
+
+    Current Claude models always think first, so LangChain's Anthropic client returns the content
+    as a list of blocks (thinking + text) instead of a string, and DocuMind's agents parse
+    ``response.content`` as text. Only the text blocks are kept; thinking is never passed on.
+    """
+    content = getattr(answer, "content", None)
+    if not isinstance(content, list):
         return answer
+    text = "".join(
+        block if isinstance(block, str) else str(block.get("text") or "")
+        for block in content
+        if isinstance(block, str) or (isinstance(block, dict) and block.get("type") == "text")
+    )
+    try:
+        answer.content = text
+        return answer
+    except (AttributeError, TypeError, ValueError):  # pragma: no cover - frozen message types
+        return answer.model_copy(update={"content": text})
+
+
+# Current Claude models reject sampling parameters (a 400), and DocuMind always sends
+# temperature/top_p from its agent configs. Their thinking is billed as output, so a 4096-token
+# budget sized for the answer alone can run out before the answer starts.
+_ANTHROPIC_DROPPED_PARAMS = ("temperature", "top_p", "top_k")
+ANTHROPIC_MIN_MAX_TOKENS = 16_000
+
+
+def _anthropic_kwargs(kwargs: dict[str, Any]) -> dict[str, Any]:
+    cleaned = {key: value for key, value in kwargs.items() if key not in _ANTHROPIC_DROPPED_PARAMS}
+    requested = cleaned.get("max_tokens")
+    cleaned["max_tokens"] = max(int(requested or 0), ANTHROPIC_MIN_MAX_TOKENS)
+    return cleaned
+
+
+def _provider_of(args: tuple[Any, ...], kwargs: dict[str, Any]) -> str:
+    explicit = kwargs.get("provider") or (args[1] if len(args) > 1 else None)
+    if explicit:
+        return str(explicit)
+    from src.core.config import settings as sdk_settings
+
+    return str(getattr(sdk_settings, "llm_provider", "") or "")
 
 
 def _install_hooks() -> None:
@@ -320,6 +365,8 @@ def _install_hooks() -> None:
         _check_provider_budget()
         _increment_provider_calls()
         kwargs.setdefault("max_retries", 0)
+        if _provider_of(args, kwargs) == "anthropic":
+            kwargs = _anthropic_kwargs(kwargs)
         return _RecordingChatModel(original(*args, **kwargs))
 
     sdk_llm.create_llm = counting_create_llm

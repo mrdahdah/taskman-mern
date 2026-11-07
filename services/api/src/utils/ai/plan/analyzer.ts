@@ -49,8 +49,12 @@ export interface AnalyzePlanInput {
   llm: WorkspaceLlm;
 }
 
-/** The BYOK block the analyzer needs to build its engine: an OpenAI-compatible endpoint. */
+/**
+ * The BYOK block the analyzer needs to build its engine. `provider` picks DocuMind's provider:
+ * `custom` = an OpenAI-compatible endpoint (every preset but Claude), `anthropic` = Claude.
+ */
 export interface WorkspaceLlm {
+  provider?: 'custom' | 'anthropic';
   model: string;
   apiKey: string;
   baseUrl: string;
@@ -154,7 +158,7 @@ export const analyzePlan = async (
     // The workspace's own endpoint, model and key: the plan is billed to whoever asked for it.
     // Always sent: the analyzer holds no provider credentials of its own and refuses a request
     // without this block, so there is no deployment-wide provider to fall back to.
-    llm: { model: input.llm.model, apiKey: input.llm.apiKey, baseUrl: input.llm.baseUrl },
+    llm: { provider: input.llm.provider ?? 'custom', model: input.llm.model, apiKey: input.llm.apiKey, baseUrl: input.llm.baseUrl },
   });
 
   for (let attempt = 1; attempt <= 2; attempt += 1) {

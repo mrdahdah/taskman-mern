@@ -96,6 +96,7 @@ export const runAiReview = async (req: Request, res: Response): Promise<void> =>
     const stored = await Workspace.findById(workspace._id).select('+ai.apiKeyEncrypted').lean();
     const review = await queueReview({
       workspaceId: workspace._id as Id,
+      workspaceSlug: workspace.slug,
       settings: stored?.ai,
       task,
       prUrl: typeof req.body?.prUrl === 'string' ? req.body.prUrl : undefined,
@@ -159,13 +160,15 @@ const loadWorkspaceSettings = async (workspaceId: Id) => Workspace.findById(work
 const settingsView = async (req: Request) => {
   const workspace = workspaceOf(req);
   const stored = await loadWorkspaceSettings(workspace._id as Id);
-  const config = resolveWorkspaceAiConfig(String(workspace._id), stored?.ai as WorkspaceAiSettings | undefined);
+  const config = resolveWorkspaceAiConfig(String(workspace._id), stored?.ai as WorkspaceAiSettings | undefined, process.env, workspace.slug);
   const ai = stored?.ai as WorkspaceAiSettings | undefined;
   const planConfig = readPlanConfig();
   const canManage = (req.permissions ?? []).includes('settings:manage');
   return {
     available: config.available,
-    // Who runs a document plan: this workspace's provider, or the analyzer service (no key needed)
+    // The deployment's Claude key stands in for a key this workspace did not save
+    sharedKey: config.sharedKey,
+    // Who runs a document plan: this workspace's provider, or the analyzer service (which calls that provider)
     planSource: planSourceOf(readAnalyzerConfig()),
     provider: config.provider,
     problem: config.problem,
@@ -514,7 +517,7 @@ export const testAiProvider = async (req: Request, res: Response): Promise<void>
       settings = candidate.settings;
     }
 
-    const config = resolveWorkspaceAiConfig(String(workspaceId), settings);
+    const config = resolveWorkspaceAiConfig(String(workspaceId), settings, process.env, workspace.slug);
     if (!config.available) {
       res.status(400).json({
         message: 'The AI configuration is not complete enough to test. Save a provider and key first.',

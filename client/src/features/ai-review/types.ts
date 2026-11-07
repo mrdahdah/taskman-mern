@@ -52,7 +52,7 @@ export interface AiReview {
   issues?: ReviewIssue[];
 }
 
-export type AiProviderId = 'qwen' | 'deepseek' | 'openai' | 'opencode' | 'custom' | 'unknown';
+export type AiProviderId = 'qwen' | 'deepseek' | 'openai' | 'opencode' | 'anthropic' | 'custom' | 'unknown';
 export type AiProviderChoice = Exclude<AiProviderId, 'unknown'>;
 export type AiConfigProblem =
   | 'AI_NOT_CONFIGURED'
@@ -81,6 +81,8 @@ export interface AiProviderConfigView {
 export interface AiSettings {
   /** The workspace has a usable provider, endpoint, model and key. */
   available: boolean;
+  /** The deployment's Claude key is used because this workspace saved none of its own. */
+  sharedKey?: boolean;
   /**
    * Who runs a document plan: the workspace's own `provider`, the `analyzer` service (which still
    * calls the workspace's provider with its key), or `analyzer_unconfigured` when an operator still

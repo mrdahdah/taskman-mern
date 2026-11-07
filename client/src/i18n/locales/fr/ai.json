@@ -159,6 +159,7 @@
     "saveError": "Impossible d'enregistrer ce paramètre.",
     "unavailable": "Aucun fournisseur d'IA utilisable n'est configuré pour cet espace de travail. Un propriétaire ou un administrateur peut en ajouter un ci-dessous.",
     "analyzerPlans": "Les plans de documents passent par l'analyseur de documents, qui utilise le fournisseur d'IA de cet espace. Enregistrez un fournisseur et une clé ci-dessus pour activer les plans de documents et la revue de pull requests.",
+    "sharedKey": "Cet espace utilise la clé Claude du déploiement. Enregistrez votre propre fournisseur et votre clé pour l’utiliser à la place.",
     "analyzerNotConfigured": "L'analyseur de documents n'est pas configuré. Un opérateur doit définir son URL et son jeton avant d'activer l'IA.",
     "notice": {
       "title": "Votre code est envoyé à un tiers",
@@ -215,6 +216,7 @@
         "deepseek": "DeepSeek",
         "openai": "OpenAI",
         "opencode": "OpenCode Console",
+        "anthropic": "Claude (Anthropic)",
         "custom": "Point de terminaison personnalisé"
       },
       "model": "Modèle",
@@ -266,6 +268,7 @@
       "testCodes": {
         "OK": "La connexion fonctionne.",
         "AI_AUTH": "Le fournisseur a refusé la clé. Vérifiez-la.",
+        "AI_REFUSED": "Claude a refusé cette demande. Reformulez-la et réessayez.",
         "AI_RATE_LIMIT": "Le fournisseur limite les requêtes. Réessayez plus tard.",
         "AI_BAD_REQUEST": "Le fournisseur a refusé la requête de test.",
         "AI_UNAVAILABLE": "Le fournisseur rencontre des problèmes. Réessayez plus tard.",

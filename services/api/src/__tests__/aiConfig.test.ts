@@ -52,6 +52,7 @@ describe('workspace provider presets', () => {
       baseURL: 'https://opencode.ai/inference/openai/v1',
       model: 'deepseek-v4.1-flash-free',
       requiresKey: true,
+      protocol: 'openai',
     });
     expect(readAiConfig({
       AI_PROVIDER: 'opencode', AI_API_KEY: 'sk-env', AI_MODEL: 'deepseek-v4.1-flash-free',
@@ -59,7 +60,7 @@ describe('workspace provider presets', () => {
   });
 
   it('TEST-020 AC-020 (superseded by AC-022/AC-027): openrouter is not a preset and env-only openrouter is ignored, while custom stays available', () => {
-    expect(AI_PROVIDER_IDS).toEqual(['qwen', 'deepseek', 'openai', 'opencode', 'custom']);
+    expect(AI_PROVIDER_IDS).toEqual(['qwen', 'deepseek', 'openai', 'opencode', 'anthropic', 'custom']);
     expect(AI_PROVIDER_IDS).not.toContain('openrouter');
     expect(AI_PROVIDER_PRESETS.custom).toMatchObject({ baseURL: '', model: '', requiresKey: true });
     expect(readAiConfig({ AI_PROVIDER: 'openrouter', AI_API_KEY: 'sk-env' })).toMatchObject({

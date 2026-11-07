@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import type { z } from 'zod';
+import { createAnthropicChatClient } from './anthropicClient.js';
 import { createPinnedFetch } from './pinnedFetch.js';
 import { buildMessages, buildRepairMessages, type ChatMessage } from './prompt.js';
 import { parseJsonWith, parseModelOutput } from './schema.js';
@@ -8,7 +9,9 @@ import { UnsafeEndpointError } from './urlGuard.js';
 import type { WorkspaceAiConfig } from './workspaceConfig.js';
 
 // The only place that talks to the model. Credentials and endpoint come from the workspace's
-// BYOK configuration; the OpenAI-compatible client is always wrapped in a pinned-address fetch.
+// BYOK configuration (or the deployment's Claude key, see workspaceConfig.ts). OpenAI-compatible
+// providers use the OpenAI client, Claude uses the Anthropic SDK (anthropicClient.ts); both are
+// always wrapped in a pinned-address fetch.
 
 export const REQUEST_TIMEOUT_MS = 120_000;
 export const MAX_HTTP_RETRIES = 2;
@@ -72,6 +75,9 @@ export const createClient = async (config: WorkspaceAiConfig): Promise<ChatClien
   } catch (error) {
     if (error instanceof UnsafeEndpointError) throw new AiReviewError(error.message, error.code);
     throw new AiReviewError('The AI endpoint could not be resolved. Ask an owner or admin to check it.', 'AI_UNREACHABLE');
+  }
+  if (config.protocol === 'anthropic') {
+    return createAnthropicChatClient({ apiKey: config.apiKey, baseURL: config.baseURL, fetch: pinnedFetch, timeoutMs: REQUEST_TIMEOUT_MS });
   }
   return new OpenAI({
     apiKey: config.apiKey,

@@ -59,7 +59,8 @@ describe('analyzePlan', () => {
     const { bodies, fetchImpl } = capture();
     await analyzePlan(input, config, fetchImpl);
 
-    expect(bodies[0].llm).toEqual(workspaceLlm);
+    // An OpenAI-compatible preset is DocuMind's `custom` provider
+    expect(bodies[0].llm).toEqual({ provider: 'custom', ...workspaceLlm });
     // The rest of the contract is unchanged by the extra block
     expect(bodies[0].document.text).toBe(input.text);
     expect(bodies[0].options.startDate).toBe('2026-11-02');
@@ -130,5 +131,14 @@ describe('analyzePlan', () => {
     }) as unknown as typeof fetch;
     await expect(analyzePlan(input, config, reset)).rejects.toMatchObject({ code: 'ANALYZER_UNAVAILABLE' });
     expect(calls).toBe(1);
+  });
+});
+
+describe('analyzePlan with Claude', () => {
+  it("asks the analyzer for DocuMind's Anthropic provider when the workspace runs on Claude", async () => {
+    const { bodies, fetchImpl } = capture();
+    const llm = { provider: 'anthropic' as const, model: 'claude-opus-5-5', apiKey: 'sk-ant', baseUrl: 'https://api.anthropic.com' };
+    await analyzePlan({ ...input, llm }, config, fetchImpl);
+    expect(bodies[0].llm).toEqual(llm);
   });
 });

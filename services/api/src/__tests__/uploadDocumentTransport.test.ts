@@ -101,6 +101,7 @@ describe('the analyzer transport', () => {
     });
     // The workspace BYOK block always travels with the request; there is no deployment-wide provider.
     expect(body.llm).toEqual({
+      provider: 'custom',
       model: 'qwen-plus',
       apiKey: 'sk-workspace',
       baseUrl: 'https://provider.test/v1',

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import {
-  bearer, createTask, createTeam, http, registerUser, startApp, stopApp, tasksUrl, unknownId, type TestUser,
+  bearer, createTask, createTeam, createWorkspace, http, registerUser, startApp, stopApp, tasksUrl, unknownId, type TestUser,
 } from './harness.js';
 import { signBody } from '../utils/githubEvents.js';
 import { decryptSecret } from '../utils/secretBox.js';
@@ -236,7 +236,7 @@ describe('AI settings', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       available: true, enabled: false, autoReview: false, model: 'qwen-plus', dailyLimit: 50, usedToday: 0, githubTokenSet: false,
-      provider: { id: 'qwen', label: 'Qwen' }, problem: null, planSource: 'provider',
+      provider: { id: 'qwen', label: 'Qwen' }, problem: null, sharedKey: false, planSource: 'provider',
       plan: { dailyLimit: 20, usedToday: 0, maxChars: 60_000, maxBytes: 20 * 1024 * 1024 },
     });
     expect(JSON.stringify(res.body)).not.toContain('sk-test');
@@ -295,7 +295,7 @@ describe('AI settings', () => {
       await http().get(`/api/workspaces/${slug}/activity`).set(bearer(team.owner.token)),
     ];
     for (const body of bodies) expect(JSON.stringify(body.body)).not.toContain(GITHUB_TOKEN);
-    expect(Object.keys(bodies[0].body).sort()).toEqual(['autoReview', 'available', 'dailyLimit', 'enabled', 'githubTokenSet', 'model', 'plan', 'planSource', 'problem', 'provider', 'usedToday']);
+    expect(Object.keys(bodies[0].body).sort()).toEqual(['autoReview', 'available', 'dailyLimit', 'enabled', 'githubTokenSet', 'model', 'plan', 'planSource', 'problem', 'provider', 'sharedKey', 'usedToday']);
   });
 
   it('AC-026: clears the token with null and audits every change without the token', async () => {
@@ -387,7 +387,7 @@ describe('workspace AI provider (BYOK)', () => {
     expect(config).toMatchObject({
       available: true, provider: { id: 'deepseek' }, model: 'deepseek-reasoner', baseURL: 'https://api.deepseek.com/v1',
     });
-    expect(Object.keys(config).sort()).toEqual(['apiKey', 'available', 'baseURL', 'keyHint', 'keySet', 'limits', 'model', 'problem', 'provider']);
+    expect(Object.keys(config).sort()).toEqual(['apiKey', 'available', 'baseURL', 'keyHint', 'keySet', 'limits', 'model', 'problem', 'protocol', 'provider', 'sharedKey']);
     expect(JSON.stringify(config)).not.toMatch(/workspace|ticket|document|prompt/i);
     expect((await settings(team.owner)).body.config).toMatchObject({ lastTestStatus: 'success', lastTestCode: 'OK', lastTestedAt: expect.any(String) });
 
@@ -840,5 +840,32 @@ describe('simultaneous requests', () => {
     for (let attempt = 0; attempt < 100 && !release; attempt += 1) await new Promise(resolve => setTimeout(resolve, 20));
     release?.();
     expect((await waitForReview(team.developer, queued.body._id)).status).toBe('completed');
+  });
+});
+
+describe('shared Claude key', () => {
+  afterEach(() => {
+    delete process.env.CLAUDE_API_KEY;
+    delete process.env.AI_SHARED_KEY_WORKSPACES;
+  });
+
+  it('runs a listed workspace without its own key on Claude, and nobody else', async () => {
+    // A workspace that never saved a provider (both workspaces above saved their own key)
+    const owner = await registerUser('Cleo Claude');
+    const fresh = await createWorkspace(owner, 'Shared Key HQ');
+    process.env.CLAUDE_API_KEY = 'sk-ant-shared-never-returned';
+    process.env.AI_SHARED_KEY_WORKSPACES = fresh.slug;
+
+    const listed = await http().get(`/api/workspaces/${fresh.slug}/ai`).set(bearer(owner.token));
+    expect(listed.status).toBe(200);
+    expect(listed.body).toMatchObject({
+      available: true, sharedKey: true, provider: { id: 'anthropic', label: 'Claude (Anthropic)' }, model: 'claude-opus-5-5', problem: null,
+    });
+    expect(JSON.stringify(listed.body)).not.toContain('sk-ant-shared-never-returned');
+
+    // The team workspace saved its own provider earlier in this file, so it keeps it
+    const unlisted = await settings(team.owner);
+    expect(unlisted.body.sharedKey).toBe(false);
+    expect(unlisted.body.provider?.id).not.toBe('anthropic');
   });
 });

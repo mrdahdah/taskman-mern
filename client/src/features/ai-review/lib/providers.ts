@@ -14,6 +14,7 @@ export const PROVIDER_PRESETS: Record<AiProviderChoice, ProviderPresetView> = {
   deepseek: { id: 'deepseek', baseURL: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
   openai: { id: 'openai', baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   opencode: { id: 'opencode', baseURL: 'https://opencode.ai/inference/openai/v1', model: 'deepseek-v4.1-flash-free' },
+  anthropic: { id: 'anthropic', baseURL: 'https://api.anthropic.com', model: 'claude-opus-5-5' },
   custom: { id: 'custom', baseURL: '', model: '' },
 };
 
