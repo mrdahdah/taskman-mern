@@ -154,7 +154,7 @@
     "retry": "Try again",
     "saveError": "We could not save this setting.",
     "unavailable": "No usable AI provider is configured for this workspace. An owner or admin can set one up below.",
-    "analyzerPlans": "Document plans use the document analyzer, so no provider key is needed. AI pull-request review stays off until you add a provider.",
+    "analyzerPlans": "Document plans run on the document analyzer, which uses this workspace's AI provider. Save a provider and key above to turn on document plans and AI pull-request review.",
     "analyzerNotConfigured": "The document analyzer is not configured. An operator must set its URL and token before AI can be turned on.",
     "notice": {
       "title": "Your code is sent to a third party",

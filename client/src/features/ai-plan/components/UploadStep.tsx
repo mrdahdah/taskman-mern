@@ -66,8 +66,9 @@ export const UploadStep = ({
 
   const maxBytes = settings?.plan.maxBytes ?? DEFAULT_MAX_BYTES;
   const limitReached = settings ? settings.plan.usedToday >= settings.plan.dailyLimit : false;
-  // The document analyzer needs no provider key, so it alone is enough for a plan.
-  const plansAvailable = Boolean(settings && (settings.available || settings.planSource === 'analyzer'));
+  // Both engines run on the workspace's own provider (the analyzer is sent its endpoint, model and key
+  // with every request), so a plan needs a saved provider, and the analyzer must be set up when it is the engine.
+  const plansAvailable = Boolean(settings?.available && settings.planSource !== 'analyzer_unconfigured');
   const aiReady = plansAvailable && Boolean(settings?.enabled) && !limitReached;
   const change = <K extends keyof PlanUploadOptions>(name: K, value: PlanUploadOptions[K]) => setOptions(current => ({ ...current, [name]: value }));
 

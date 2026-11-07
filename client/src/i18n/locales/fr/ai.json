@@ -158,7 +158,7 @@
     "retry": "Réessayer",
     "saveError": "Impossible d'enregistrer ce paramètre.",
     "unavailable": "Aucun fournisseur d'IA utilisable n'est configuré pour cet espace de travail. Un propriétaire ou un administrateur peut en ajouter un ci-dessous.",
-    "analyzerPlans": "Les plans de documents utilisent l'analyseur de documents : aucune clé de fournisseur n'est nécessaire. La revue de pull requests reste désactivée jusqu'à l'ajout d'un fournisseur.",
+    "analyzerPlans": "Les plans de documents passent par l'analyseur de documents, qui utilise le fournisseur d'IA de cet espace. Enregistrez un fournisseur et une clé ci-dessus pour activer les plans de documents et la revue de pull requests.",
     "analyzerNotConfigured": "L'analyseur de documents n'est pas configuré. Un opérateur doit définir son URL et son jeton avant d'activer l'IA.",
     "notice": {
       "title": "Votre code est envoyé à un tiers",

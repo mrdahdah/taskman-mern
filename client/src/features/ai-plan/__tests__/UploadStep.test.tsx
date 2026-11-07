@@ -133,6 +133,28 @@ describe('UploadStep', () => {
     expect(screen.getByText('AI is not set up for this workspace')).toBeInTheDocument();
   });
 
+  it('needs the workspace provider even when plans run on the document analyzer', async () => {
+    // The analyzer calls the workspace's own provider with its key, so it is not enough on its own
+    const user = userEvent.setup();
+    setup({ settings: settings({ available: false, planSource: 'analyzer' }) });
+    await user.upload(dropzone(), pdf());
+    expect(analyze()).toBeDisabled();
+  });
+
+  it('allows a plan on the analyzer once a provider is saved', async () => {
+    const user = userEvent.setup();
+    setup({ settings: settings({ planSource: 'analyzer' }) });
+    await user.upload(dropzone(), pdf());
+    expect(analyze()).toBeEnabled();
+  });
+
+  it('does not allow a plan while the analyzer still has to be set up', async () => {
+    const user = userEvent.setup();
+    setup({ settings: settings({ planSource: 'analyzer_unconfigured' }) });
+    await user.upload(dropzone(), pdf());
+    expect(analyze()).toBeDisabled();
+  });
+
   it('AC-001: blocks the upload at the daily limit', async () => {
     const user = userEvent.setup();
     setup({ settings: settings({ plan: { dailyLimit: 20, usedToday: 20, maxChars: 60_000, maxBytes: 20 * 1024 * 1024 } }) });
