@@ -414,8 +414,15 @@ def create_engine(settings: Settings, storage_path: Path, workspace: WorkspaceLl
     any message this module raises.
     """
     engine_class = _documind_class()
+    # Everything the SDK writes stays in this request's directory. Its defaults are relative paths
+    # (``data/logs/documind.log``, ``./data/documind.db``) that it creates next to the process, and on
+    # a read-only deployment (Vercel: only /tmp is writable) creating them failed before any model
+    # call, which surfaced as ANALYZER_UNAVAILABLE with no provider call at all.
     return engine_class(
-        **settings.engine_kwargs(workspace), storage_local_path=str(storage_path)
+        **settings.engine_kwargs(workspace),
+        storage_local_path=str(storage_path),
+        log_file=str(storage_path / "logs" / "documind.log"),
+        database_path=str(storage_path / "documind.db"),
     )
 
 
@@ -441,6 +448,18 @@ async def generate_markdown(
     except AnalyzerError:
         raise
     except Exception as error:  # pragma: no cover - the SDK raises provider-specific errors
+        # Class names only (never the message, which may echo provider text): enough to tell a
+        # filesystem or configuration failure from a provider one in the logs.
+        logging.getLogger("document_analyzer").warning(
+            json.dumps(
+                {
+                    "event": "plan_engine_error",
+                    "error": type(error).__name__[:60],
+                    "cause": type(error.__cause__).__name__[:60] if error.__cause__ else None,
+                },
+                separators=(",", ":"),
+            )
+        )
         raise AnalyzerError(
             502,
             "ANALYZER_UNAVAILABLE",

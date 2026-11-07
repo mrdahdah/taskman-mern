@@ -57,3 +57,18 @@ def test_a_plain_string_answer_is_left_alone() -> None:
     answer = SimpleNamespace(content="already text")
     assert _plain_text_answer(answer) is answer
     assert answer.content == "already text"
+
+
+def test_the_engine_writes_only_inside_the_request_directory(tmp_path, monkeypatch) -> None:
+    captured: dict = {}
+
+    class FakeDocuMind:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr("app.engine._documind_class", lambda: FakeDocuMind)
+    from app.engine import create_engine
+
+    create_engine(load_settings({}), tmp_path, WorkspaceLlm.model_validate(CLAUDE))
+    for key in ("storage_local_path", "log_file", "database_path"):
+        assert str(captured[key]).startswith(str(tmp_path)), key
