@@ -61,6 +61,9 @@ const AiProviderForm = ({ settings, onSave, onRemove, onTest }: AiProviderFormPr
   const trimURL = (value: string) => value.trim().replace(/\/+$/, '');
   const endpointUnchanged = !isCustom || trimURL(baseURL) === trimURL(config?.baseURL ?? '');
   const canKeepKey = configuredProvider === provider && Boolean(config?.keySet) && endpointUnchanged;
+  // The deployment's Claude key stands in for a key this workspace never saved: it can be tested
+  // without typing one (saving a provider of your own still needs your own key).
+  const usesSharedKey = Boolean(settings.sharedKey) && provider === 'anthropic';
   const date = (value: string) => formatDateTimeIn(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
 
   const chooseProvider = (next: AiProviderChoice) => {
@@ -84,14 +87,14 @@ const AiProviderForm = ({ settings, onSave, onRemove, onTest }: AiProviderFormPr
     }
   };
 
-  const validate = (): boolean => {
+  const validate = (forTest = false): boolean => {
     const next: FormErrors = {};
     if (isCustom && !model.trim()) next.model = t('settings.provider.errors.modelRequired');
     if (isCustom) {
       const problem = endpointProblem(baseURL);
       if (problem) next.baseURL = problem;
     }
-    if (!apiKey.trim() && !canKeepKey) next.key = t('settings.provider.errors.keyRequired');
+    if (!apiKey.trim() && !canKeepKey && !(forTest && usesSharedKey)) next.key = t('settings.provider.errors.keyRequired');
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -121,7 +124,7 @@ const AiProviderForm = ({ settings, onSave, onRemove, onTest }: AiProviderFormPr
   };
 
   const test = async () => {
-    if (!validate()) return;
+    if (!validate(true)) return;
     setTesting(true);
     setActionError('');
     setTestResult(null);

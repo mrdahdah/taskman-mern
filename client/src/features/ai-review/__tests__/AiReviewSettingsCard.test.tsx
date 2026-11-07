@@ -107,6 +107,19 @@ describe('AiReviewSettingsCard with Claude', () => {
     expect(await screen.findByText(/uses the deployment's Claude key/)).toBeInTheDocument();
   });
 
+  it('tests the shared Claude key without asking for a key of its own', async () => {
+    api.getSettings.mockResolvedValue(settings({
+      sharedKey: true, model: 'claude-opus-5-5', provider: { id: 'anthropic', label: 'Claude (Anthropic)' },
+      config: { keySet: false, keyHint: null, baseURL: 'https://api.anthropic.com', configuredAt: null, configuredBy: null, lastTestedAt: null, lastTestStatus: null, lastTestCode: null },
+    } as never));
+    const testProvider = jest.fn().mockResolvedValue({ ok: true, code: 'OK' });
+    (api as unknown as { testProvider: jest.Mock }).testProvider = testProvider;
+    render(<AiReviewSettingsCard workspaceSlug="acme" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Test connection' }));
+    expect(screen.queryByText('Enter an API key.')).not.toBeInTheDocument();
+    await waitFor(() => expect(testProvider).toHaveBeenCalled());
+  });
+
   it('still renders when the server names a provider this build does not know', async () => {
     api.getSettings.mockResolvedValue(settings({
       provider: { id: 'brand-new-provider' as never, label: 'Brand new' },
