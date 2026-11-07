@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useContext, useState, type FormEvent } from 'react';
+import { useParams } from 'react-router-dom';
 import { FolderPlus, FolderPen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import FormDialog from '@/components/FormDialog';
@@ -6,9 +7,11 @@ import { Field, fieldMessageId } from '@/components/ds';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { PermissionContext } from '@/context/PermissionContext';
 import { PROJECT_COLORS, PROJECT_ICONS, type Project, type ProjectColor, type ProjectIcon, type ProjectInput } from '../types';
 import { PROJECT_COLOR_STYLES } from '../lib/appearance';
 import ProjectFolderIcon from './ProjectFolderIcon';
+import ProjectMembersField from './ProjectMembersField';
 import { MAX_PROJECT_DESCRIPTION, MAX_PROJECT_NAME } from '../lib/limits';
 import { isValidProjectKey, normalizeProjectKey, suggestProjectKey } from '../lib/projectKey';
 
@@ -20,6 +23,8 @@ interface ProjectFormDialogProps {
   project?: Project | null;
   /** Resolves when saved; rejects with a readable message that is shown in the dialog. */
   onSubmit: (input: ProjectInput) => Promise<unknown>;
+  /** Workspace whose members can be picked; defaults to the route's `workspaceSlug`. */
+  workspaceSlug?: string;
 }
 
 type Errors = Partial<Record<'name' | 'key' | 'description', string>>;
@@ -36,8 +41,18 @@ const choiceChip = 'flex size-11 cursor-pointer items-center justify-center roun
  * Create / edit a project: name, short key (suggested from the name until edited), description, color and icon.
  * Mount with a `key` per project so values reset when the target changes.
  */
-const ProjectFormDialog = ({ open, onOpenChange, project, onSubmit }: ProjectFormDialogProps) => {
+const ProjectFormDialog = ({ open, onOpenChange, project, onSubmit, workspaceSlug }: ProjectFormDialogProps) => {
   const { t } = useTranslation('projects');
+  const permissions = useContext(PermissionContext);
+  const routeSlug = useParams<{ workspaceSlug: string }>().workspaceSlug;
+  const slug = workspaceSlug ?? routeSlug;
+  // Picking members needs the member list; without users:read the field is hidden and members stay as they are
+  const canPickMembers = Boolean(slug && permissions?.can('users:read'));
+  const currentUserId = permissions?.user?._id;
+  // A new project starts with its creator on it
+  const [members, setMembers] = useState<string[]>(
+    () => project?.members?.map(member => member._id) ?? (currentUserId ? [currentUserId] : []),
+  );
   const [name, setName] = useState(project?.name ?? '');
   const [key, setKey] = useState(project?.key ?? '');
   // The key follows the name until the user types their own (always for existing projects)
@@ -80,6 +95,7 @@ const ProjectFormDialog = ({ open, onOpenChange, project, onSubmit }: ProjectFor
         description: description.trim(),
         color,
         icon,
+        ...(canPickMembers ? { members } : {}),
       });
       onOpenChange(false);
     } catch (err) {
@@ -160,6 +176,18 @@ const ProjectFormDialog = ({ open, onOpenChange, project, onSubmit }: ProjectFor
           className="bg-white border border-slate-300 text-slate-900 shadow-none"
         />
       </Field>
+
+      {canPickMembers && slug && (
+        <Field label={t('project.members')} htmlFor="project-members" hint={t('project.membersHint')}>
+          <ProjectMembersField
+            id="project-members"
+            workspaceSlug={slug}
+            value={members}
+            onChange={setMembers}
+            current={project?.members}
+          />
+        </Field>
+      )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {/* Live preview of the chosen color and icon */}

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { auditLookup, recordActivity } from '../utils/activity.js';
 import Workspace from '../models/workspaceModel.js';
+import Project from '../models/projectModel.js';
 import Role from '../models/roleModel.js';
 import { requireUserId } from '../utils/controllerHelpers.js';
 import { findMember, isWorkspaceOwner } from '../utils/workspaceHelpers.js';
@@ -140,6 +141,7 @@ export const removeMember = async (req: Request, res: Response): Promise<void> =
       { workspace: workspace._id, assignees: new mongoose.Types.ObjectId(targetUserId) },
       { $pull: { assignees: new mongoose.Types.ObjectId(targetUserId) } },
     );
+    await Project.updateMany({ workspace: workspace._id, members: targetUserId }, { $pull: { members: targetUserId } });
     if (removedUser?.activeWorkspace && String(removedUser.activeWorkspace) === String(workspace._id)) {
       await mongoose.model('User').updateOne({ _id: targetUserId }, { $unset: { activeWorkspace: 1 } });
     }
@@ -176,6 +178,7 @@ export const leaveWorkspace = async (req: Request, res: Response): Promise<void>
 
     const memberId = new mongoose.Types.ObjectId(userId);
     await mongoose.model('Task').updateMany({ workspace: workspace._id, assignees: memberId }, { $pull: { assignees: memberId } });
+    await Project.updateMany({ workspace: workspace._id, members: memberId }, { $pull: { members: memberId } });
     const user = await mongoose.model('User').findByIdAndUpdate(userId, { $pull: { workspaces: workspace._id } })
       .select('name activeWorkspace').lean<{ name?: string; activeWorkspace?: mongoose.Types.ObjectId }>();
     if (user?.activeWorkspace && String(user.activeWorkspace) === String(workspace._id)) {

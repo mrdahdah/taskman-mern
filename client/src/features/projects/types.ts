@@ -20,6 +20,12 @@ export interface Sprint {
   completedPoints?: number;
 }
 
+export interface ProjectMember {
+  _id: string;
+  name: string;
+  email: string;
+}
+
 export interface Project {
   _id: string;
   /** Tasks reference their project by this name (`task.project`). */
@@ -31,6 +37,8 @@ export interface Project {
   icon: ProjectIcon;
   archived: boolean;
   sprints: Sprint[];
+  /** Workspace members on the project (`_id name email`). */
+  members?: ProjectMember[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -41,6 +49,8 @@ export interface ProjectInput {
   description?: string;
   color?: ProjectColor;
   icon?: ProjectIcon;
+  /** User ids; every one must be a workspace member. */
+  members?: string[];
 }
 
 export type ProjectPatch = Partial<ProjectInput> & { archived?: boolean };

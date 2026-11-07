@@ -395,7 +395,14 @@
     "description": "Description",
     "descriptionPlaceholder": "De quoi parle ce projet ?",
     "color": "Couleur",
-    "icon": "Icône"
+    "icon": "Icône",
+    "members": "Membres",
+    "membersHint": "Les personnes de cet espace de travail qui travaillent sur le projet.",
+    "membersSearch": "Rechercher un membre par nom ou e-mail",
+    "membersAddAnother": "Ajouter un autre membre",
+    "membersNoMatch": "Aucun membre ne correspond à votre recherche.",
+    "membersNone": "Aucun autre membre dans cet espace de travail pour l'instant.",
+    "membersLoading": "Chargement des membres…"
   },
   "colors": {
     "blue": "Bleu crépuscule",

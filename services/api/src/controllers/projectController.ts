@@ -13,8 +13,12 @@ import Task from '../models/taskModel.js';
 import Page from '../models/pageModel.js';
 import PageVersion from '../models/pageVersionModel.js';
 import CustomField from '../models/customFieldModel.js';
+import { dedupeIds, nonMemberIds } from '../utils/projectMembers.js';
 import { diffFields, recordActivity } from '../utils/activity.js';
 import { TaskRuleError, handleError, hasValidationErrors, workspaceOf } from './taskController.js';
+
+const MEMBER_FIELDS = '_id name email';
+const MAX_PROJECT_MEMBERS = 200;
 
 // Tasks store their project by name; matching ignores case like the unique index does
 const CASE_INSENSITIVE = { locale: 'en', strength: 2 } as const;
@@ -53,6 +57,17 @@ const assertSprintDates = (start: Date, end: Date) => {
   if (start.getTime() > end.getTime()) throw new TaskRuleError('The sprint must end on or after its start date');
 };
 
+/** Parses body.members; answers 400 and returns null when someone is not in the workspace. */
+const parseMembers = (req: Request, res: Response): string[] | null => {
+  const ids = dedupeIds(req.body.members as string[]);
+  const outsiders = nonMemberIds(ids, workspaceOf(req).members.map(member => member.user));
+  if (outsiders.length > 0) {
+    res.status(400).json({ message: 'Members must belong to this workspace', userIds: outsiders });
+    return null;
+  }
+  return ids;
+};
+
 const notFound = (res: Response, what: 'Project' | 'Sprint') => {
   res.status(404).json({ message: `${what} not found` });
 };
@@ -66,6 +81,8 @@ const projectFieldRules = [
   body('icon').optional().isIn(PROJECT_ICONS).withMessage('Invalid icon'),
   body('key').optional().isString().trim().matches(/^[A-Za-z0-9]{2,6}$/).withMessage('Key must be 2 to 6 letters or digits'),
   body('archived').optional().isBoolean().withMessage('Invalid archived flag'),
+  body('members').optional().isArray({ max: MAX_PROJECT_MEMBERS }).withMessage('Members must be a list of at most 200 users'),
+  body('members.*').isMongoId().withMessage('Invalid member id'),
 ];
 
 export const validateCreateProject = [
@@ -151,7 +168,7 @@ export const listProjects = async (req: Request, res: Response): Promise<void> =
     await syncProjectsFromTasks(workspaceId);
 
     const [projects, sprints] = await Promise.all([
-      Project.find({ workspace: workspaceId }).sort({ archived: 1, name: 1 }).select('-nameKey -__v').lean(),
+      Project.find({ workspace: workspaceId }).sort({ archived: 1, name: 1 }).select('-nameKey -__v').populate('members', MEMBER_FIELDS).lean(),
       Sprint.find({ workspace: workspaceId }).sort({ startDate: 1 }).select('-__v').lean(),
     ]);
     const sprintsByProject = new Map<string, typeof sprints>();
@@ -174,7 +191,10 @@ export const createProject = async (req: Request, res: Response): Promise<void> 
   if (hasValidationErrors(req, res)) return;
   try {
     const { name, description, color, icon, key } = req.body;
+    const members = 'members' in req.body ? parseMembers(req, res) : [];
+    if (!members) return;
     const project = await Project.create({
+      members,
       workspace: workspaceIdOf(req),
       name: String(name).trim(),
       key: key ? String(key).trim().toUpperCase() : undefined,
@@ -184,6 +204,7 @@ export const createProject = async (req: Request, res: Response): Promise<void> 
       createdBy: req.user?._id,
     });
     await recordActivity(req, { action: 'project.created', summary: project.name, project: project._id as mongoose.Types.ObjectId });
+    await project.populate('members', MEMBER_FIELDS);
     res.status(201).json({ ...project.toObject(), nameKey: undefined, sprints: [] });
   } catch (error) {
     respondError(res, error, 'createProject');
@@ -199,6 +220,12 @@ export const updateProject = async (req: Request, res: Response): Promise<void> 
   try {
     const project = await findProject(req);
     if (!project) return notFound(res, 'Project');
+
+    if ('members' in req.body) {
+      const members = parseMembers(req, res);
+      if (!members) return;
+      project.set('members', members);
+    }
 
     const previousName = project.name;
     const before = project.toObject() as unknown as Record<string, unknown>;
@@ -233,6 +260,7 @@ export const updateProject = async (req: Request, res: Response): Promise<void> 
     if (changes.length > 0) {
       await recordActivity(req, { action: 'project.updated', summary: project.name, project: project._id as mongoose.Types.ObjectId, changes });
     }
+    await project.populate('members', MEMBER_FIELDS);
     res.status(200).json(await withSprints(project.toObject()));
   } catch (error) {
     respondError(res, error, 'updateProject');

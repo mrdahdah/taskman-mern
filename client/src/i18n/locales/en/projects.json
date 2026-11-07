@@ -379,7 +379,14 @@
     "description": "Description",
     "descriptionPlaceholder": "What is this project about?",
     "color": "Color",
-    "icon": "Icon"
+    "icon": "Icon",
+    "members": "Members",
+    "membersHint": "People from this workspace who work on the project.",
+    "membersSearch": "Search members by name or email",
+    "membersAddAnother": "Add another member",
+    "membersNoMatch": "No member matches your search.",
+    "membersNone": "No other members in this workspace yet.",
+    "membersLoading": "Loading members…"
   },
   "colors": {
     "blue": "Dusk blue",

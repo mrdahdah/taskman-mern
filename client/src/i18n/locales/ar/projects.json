@@ -443,7 +443,14 @@
     "description": "الوصف",
     "descriptionPlaceholder": "ما موضوع هذا المشروع؟",
     "color": "اللون",
-    "icon": "الأيقونة"
+    "icon": "الأيقونة",
+    "members": "الأعضاء",
+    "membersHint": "أشخاص من مساحة العمل هذه يعملون على المشروع.",
+    "membersSearch": "ابحث عن عضو بالاسم أو البريد الإلكتروني",
+    "membersAddAnother": "أضف عضوًا آخر",
+    "membersNoMatch": "لا يوجد عضو يطابق بحثك.",
+    "membersNone": "لا يوجد أعضاء آخرون في مساحة العمل هذه بعد.",
+    "membersLoading": "جارٍ تحميل الأعضاء…"
   },
   "colors": {
     "blue": "أزرق الغسق",

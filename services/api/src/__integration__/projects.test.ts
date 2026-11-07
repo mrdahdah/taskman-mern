@@ -274,3 +274,62 @@ describe('/api/tasks alias', () => {
     expect((await http().get('/api/tasks').set(bearer(loner.token))).status).toBe(404);
   });
 });
+
+describe('project members', () => {
+  const idsOf = (members: Array<{ _id: string }>) => members.map(m => m._id).sort();
+
+  it('sets members on create and returns them populated (no extra fields)', async () => {
+    const res = await owner().post(projectsUrl(), { name: 'Team A', members: [team.developer.id, team.developer.id, team.viewer.id] });
+    expect(res.status).toBe(201);
+    expect(idsOf(res.body.members)).toEqual([team.developer.id, team.viewer.id].sort());
+    expect(Object.keys(res.body.members[0]).sort()).toEqual(['_id', 'email', 'name']);
+
+    const list = await owner().get(projectsUrl());
+    const listed = list.body.find((p: { _id: string }) => p._id === res.body._id);
+    expect(idsOf(listed.members)).toEqual([team.developer.id, team.viewer.id].sort());
+    expect(Object.keys(listed.members[0]).sort()).toEqual(['_id', 'email', 'name']);
+  });
+
+  it('defaults to no members and updates the list on PATCH', async () => {
+    const created = await createProject({ name: 'Team B' });
+    expect((created as unknown as { members: unknown[] }).members).toEqual([]);
+
+    const set = await owner().patch(`${projectsUrl()}/${created._id}`, { members: [team.developer.id] });
+    expect(set.status).toBe(200);
+    expect(idsOf(set.body.members)).toEqual([team.developer.id]);
+
+    const untouched = await owner().patch(`${projectsUrl()}/${created._id}`, { description: 'x' });
+    expect(idsOf(untouched.body.members)).toEqual([team.developer.id]);
+
+    const cleared = await owner().patch(`${projectsUrl()}/${created._id}`, { members: [] });
+    expect(cleared.body.members).toEqual([]);
+  });
+
+  it('rejects ids that are not workspace members or not valid ids with 400', async () => {
+    const stranger = await registerUser('Stranger Danger');
+    const create = await owner().post(projectsUrl(), { name: 'Team C', members: [stranger.id] });
+    expect(create.status).toBe(400);
+
+    const project = await createProject({ name: 'Team D' });
+    expect((await owner().patch(`${projectsUrl()}/${project._id}`, { members: [team.developer.id, stranger.id] })).status).toBe(400);
+    expect((await owner().patch(`${projectsUrl()}/${project._id}`, { members: ['nope'] })).status).toBe(400);
+    expect((await owner().patch(`${projectsUrl()}/${project._id}`, { members: 'x' })).status).toBe(400);
+    const list = await owner().get(projectsUrl());
+    expect(list.body.find((p: { _id: string }) => p._id === project._id).members).toEqual([]);
+  });
+
+  it('pulls a removed workspace member out of every project', async () => {
+    const leaver = await registerUser('Leo Leaver');
+    await joinAs(team.workspace, team.owner, leaver, 'Developer');
+    const a = await owner().post(projectsUrl(), { name: 'Pull A', members: [leaver.id, team.viewer.id] });
+    const b = await owner().post(projectsUrl(), { name: 'Pull B', members: [leaver.id] });
+
+    const removed = await http().delete(`/api/workspaces/${slug}/members/${leaver.id}`).set(bearer(team.owner.token));
+    expect(removed.status).toBe(200);
+
+    const list = await owner().get(projectsUrl());
+    const byId = (id: string) => list.body.find((p: { _id: string }) => p._id === id);
+    expect(idsOf(byId(a.body._id).members)).toEqual([team.viewer.id]);
+    expect(byId(b.body._id).members).toEqual([]);
+  });
+});

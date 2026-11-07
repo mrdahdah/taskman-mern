@@ -23,6 +23,8 @@ export interface IProject extends Document {
   icon: ProjectIcon;
   archived: boolean;
   createdBy?: mongoose.Types.ObjectId;
+  // Workspace members working on this project
+  members: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -45,6 +47,7 @@ const projectSchema = new Schema<IProject>({
   icon: { type: String, enum: PROJECT_ICONS, default: 'folder' },
   archived: { type: Boolean, default: false },
   createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  members: { type: [{ type: Schema.Types.ObjectId, ref: 'User' }], default: [] },
 }, { timestamps: true });
 
 projectSchema.index({ workspace: 1, nameKey: 1 }, { unique: true });

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, FileUp, FolderKanban, KanbanSquare, Pencil, Plus } from 'lucide-react';
 import AppShell from '@/components/AppShell';
-import { Alert, EmptyState, SkeletonDetail, Surface, Tag, toast } from '@/components/ds';
+import { Alert, AvatarStack, EmptyState, SkeletonDetail, Surface, Tag, toast } from '@/components/ds';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/usePermissions';
 import OpenProjectChatButton from '@/features/chat/components/OpenProjectChatButton';
@@ -94,6 +94,13 @@ const ProjectDetailPage = () => {
                   {project.archived && <Tag tone="warning">{t('detail.archived')}</Tag>}
                 </div>
                 {project.description && <p className="mt-1 max-w-2xl text-sm text-slate-600">{project.description}</p>}
+                {(project.members?.length ?? 0) > 0 && (
+                  <AvatarStack
+                    className="mt-2"
+                    max={5}
+                    people={(project.members ?? []).map(member => ({ name: member.name }))}
+                  />
+                )}
               </div>
             </div>
 
@@ -144,6 +151,7 @@ const ProjectDetailPage = () => {
             <ProjectFormDialog
               key={project._id}
               open
+              workspaceSlug={workspaceSlug}
               onOpenChange={open => !open && setEditingProject(false)}
               project={project}
               onSubmit={async input => {
