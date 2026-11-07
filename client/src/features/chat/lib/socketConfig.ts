@@ -20,6 +20,14 @@ export const MAX_RECONNECT_ATTEMPTS = 10;
 /** One retry this long after the fast attempts are spent, so a long outage does not mean a dead tab. */
 export const SLOW_RECONNECT_DELAY_MS = 60_000;
 
+/**
+ * A tab hidden this long closes its socket, and dials again when it is shown. On Vercel every open socket
+ * holds a function instance (and its heartbeats) and is re-dialled every `maxDuration`, each time
+ * refetching the channel list and presence, so a forgotten background tab cost compute all day for
+ * events nobody was looking at. Coming back catches up through the usual reconnect path.
+ */
+export const HIDDEN_DISCONNECT_MS = 5 * 60_000;
+
 /** The server origin Socket.IO connects to: the API's origin (a relative API URL means this page's origin). */
 export const socketOrigin = (apiUrl: string, pageOrigin: string): string => {
   try {

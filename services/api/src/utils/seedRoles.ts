@@ -57,7 +57,9 @@ export const repairMemberRoles = async (): Promise<void> => {
     legacyRoleIdByName[r.name] = r._id as mongoose.Types.ObjectId;
   }
 
-  const workspaces = await Workspace.find({});
+  // Only workspaces that still have a member without a role. This runs on every cold start, and loading
+  // every workspace document each time cost CPU for nothing once they had all been repaired.
+  const workspaces = await Workspace.find({ members: { $elemMatch: { roleId: null } } });
   let repaired = 0;
 
   for (const workspace of workspaces) {

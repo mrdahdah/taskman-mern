@@ -5,7 +5,6 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import connectDB from './config/db.js';
 import { getConfig } from './config/env.js';
 import authRoutes from './routes/authRoutes.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
@@ -16,7 +15,7 @@ import roleRoutes from './routes/roleRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import integrationRoutes from './routes/integrationRoutes.js';
 import ssoRoutes from './routes/ssoRoutes.js';
-import { seedSystemRoles, repairMemberRoles } from './utils/seedRoles.js';
+import { ensureReady } from './ready.js';
 import { registerFlowTracking } from './utils/flow/register.js';
 import { registerAutomations } from './utils/automation/register.js';
 import { registerWebhooks } from './utils/webhooks/register.js';
@@ -37,23 +36,8 @@ registerWebhooks();
 // ============================================================
 const app: Application = express();
 
-// ============================================================
-// Readiness: connect to MongoDB, seed the 5 system roles (idempotent) and
-// repair orphaned member entries once per process. Memoized so it also works
-// on serverless platforms where there is no long-running boot step.
-// ============================================================
-let ready: Promise<void> | null = null;
-export const ensureReady = (): Promise<void> => {
-  ready ??= (async () => {
-    await connectDB();
-    await seedSystemRoles();
-    await repairMemberRoles();
-  })().catch(error => {
-    ready = null; // allow a retry on the next request
-    throw error;
-  });
-  return ready;
-};
+// Readiness (database, system roles) lives in ready.ts so the socket function can wait for it alone
+export { ensureReady };
 
 app.use((_req, _res, next) => {
   ensureReady().then(() => next(), next);
