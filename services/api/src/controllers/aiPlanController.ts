@@ -11,8 +11,10 @@ import { createFromPlan as writePlan } from '../utils/ai/plan/create.js';
 import { isDateKey, nextMonday } from '../utils/ai/plan/dates.js';
 import { DocumentError, extractDocument } from '../utils/ai/plan/extract.js';
 import {
-  assertCanQueuePlan, assertPlanFeatureOn, countPlansUsedToday, createQueuedPlan, runPlan, type PlanOptionsInput,
+  assertCanQueuePlan, assertPlanFeatureOn, countPlansUsedToday, createQueuedPlan, createReusedPlan, findReusablePlan, runPlan,
+  type PlanOptionsInput, type QueuePlanInput,
 } from '../utils/ai/plan/service.js';
+import { contentHashOf, planCacheKey } from '../utils/ai/plan/planCache.js';
 import { countPlan, describePlanProblem, editedPlanSchema, finalizePlan, PLAN_LANGUAGES, type PlanLanguage } from '../utils/ai/plan/schema.js';
 import { findTargetProject, resolveTargetProject, type PlanTarget } from '../utils/ai/plan/target.js';
 import { shortenForModel } from '../utils/ai/plan/text.js';
@@ -146,6 +148,8 @@ export const validateUploadPlan = [
   body('extraInstructions').optional({ values: 'falsy' }).isString().isLength({ max: MAX_EXTRA_INSTRUCTIONS }).withMessage(`The notes are too long (${MAX_EXTRA_INSTRUCTIONS} characters at most)`),
   body('language').optional({ values: 'falsy' }).isIn(PLAN_LANGUAGES).withMessage('Choose English, French or Arabic'),
   body('targetProjectId').optional({ values: 'falsy' }).isString().trim().isMongoId().withMessage('Choose a valid project'),
+  // "true" analyzes the document again even when an identical earlier analysis exists
+  body('reanalyze').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('reanalyze must be true or false'),
 ];
 
 export const validateCreateFromPlan = [
@@ -195,7 +199,8 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
       targetProjectId: targetProject ? new mongoose.Types.ObjectId(targetProject._id) : null,
     };
 
-    const plan = await createQueuedPlan({
+    const contentHash = contentHashOf(extracted.text);
+    const queueInput: QueuePlanInput = {
       workspaceId,
       userId,
       source: {
@@ -203,7 +208,24 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
       },
       options,
       model: ai.model,
-    });
+      contentHash,
+      cacheKey: planCacheKey({ contentHash, options, model: ai.model, analyzer: readAnalyzerConfig().mode, truncated: shortened.truncated }),
+    };
+
+    // The same document with the same options was analyzed before: hand back a copy of that plan
+    // instead of paying for (and waiting on) a second analysis, unless the person asked for a new one
+    const reusable = field('reanalyze') === 'true' ? null : await findReusablePlan(workspaceId, queueInput.cacheKey!);
+    if (reusable) {
+      const copy = await createReusedPlan({ ...queueInput, from: reusable });
+      res.status(201).json({
+        ...planView(copy.toObject(), true, targetProject),
+        reused: { from: String(reusable._id), analyzedAt: reusable.completedAt ?? reusable.createdAt },
+        planUsage: { dailyLimit: config.dailyLimit, usedToday: await countPlansUsedToday(workspaceId) },
+      });
+      return;
+    }
+
+    const plan = await createQueuedPlan(queueInput);
     // The work continues after the response (kept alive by waitUntil on Vercel); the text lives only in this closure
     runInBackground(runPlan(plan._id as Id, { text: shortened.text, truncated: shortened.truncated }));
     // Today's allowance travels with the answer, so the client does not have to re-read the whole

@@ -21,7 +21,8 @@ export const uploadFields = (options: PlanUploadOptions): [string, string][] => 
   } else if (options.targetProjectId) {
     optional.push(['targetProjectId', options.targetProjectId]);
   }
-  return [...fields, ...optional.filter(([, value]) => value !== '')];
+  const extra: [string, string][] = options.reanalyze ? [['reanalyze', 'true']] : [];
+  return [...fields, ...optional.filter(([, value]) => value !== ''), ...extra];
 };
 
 export const aiPlanApi = {

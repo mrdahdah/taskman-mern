@@ -151,6 +151,9 @@
       "documind": "Généré avec DocuMind · {{model}}",
       "ai": "Généré avec l’IA de votre espace de travail · {{model}}"
     },
+    "reusedTitle": "Analyse précédente réutilisée",
+    "reusedBody": "Ce document a déjà été analysé avec les mêmes options le {{date}} : ce plan a été réutilisé sans frais. Choisissez Régénérer pour l’analyser à nouveau.",
+    "reusedBodyNoFile": "Ce document a déjà été analysé avec les mêmes options le {{date}} : ce plan a été réutilisé sans frais.",
     "usageUnavailable": "Consommation non communiquée par ce moteur",
     "destinationLabel": "Destination du plan",
     "destinationNew": "Nouveau projet",

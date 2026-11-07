@@ -5,7 +5,7 @@ import ConfirmActionDialog from '@/components/ConfirmActionDialog';
 import { Alert, Banner, IconTile, Surface, toast } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatNumber } from '@/i18n/format';
+import { formatDateTimeIn, formatNumber } from '@/i18n/format';
 import type { Project } from '@/features/projects';
 import { countCriteria, countSubtasks, planProblems, type PlanProblem } from '../lib/plan';
 import { targetLabel } from '../lib/destination';
@@ -163,6 +163,12 @@ export const ReviewStep = ({
           : t('review.engine.ai', { model: plan.model })}
         {plan.analyzer === 'documind' && <> · {t('review.usageUnavailable')}</>}
       </p>
+
+      {plan.reused && (
+        <Alert tone="info" title={t('review.reusedTitle')}>
+          {t(canRegenerate ? 'review.reusedBody' : 'review.reusedBodyNoFile', { date: formatDateTimeIn(new Date(plan.reused.analyzedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}
+        </Alert>
+      )}
 
       {(nameTaken || keyTaken) && createError?.suggestion && (
         <Alert tone="warning" title={nameTaken ? t('review.nameTakenTitle') : t('review.keyTakenTitle')} onDismiss={onDismissError}>

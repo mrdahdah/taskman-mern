@@ -151,6 +151,9 @@
       "documind": "Generated with DocuMind · {{model}}",
       "ai": "Generated with your workspace AI · {{model}}"
     },
+    "reusedTitle": "Reused an earlier analysis",
+    "reusedBody": "This document was already analyzed with the same options on {{date}}, so that plan was reused at no cost. Choose Regenerate to analyze it again.",
+    "reusedBodyNoFile": "This document was already analyzed with the same options on {{date}}, so that plan was reused at no cost.",
     "usageUnavailable": "Usage not reported by this engine",
     "destinationLabel": "Plan destination",
     "destinationNew": "New project",

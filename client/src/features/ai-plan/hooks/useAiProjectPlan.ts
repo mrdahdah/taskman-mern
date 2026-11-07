@@ -210,7 +210,8 @@ export const useAiProjectPlan = (
     try {
       const queued = await aiPlanApi.upload(slug, file, payload);
       setPlan(queued);
-      setDraft(null);
+      // A reused analysis comes back ready at once: open it for review instead of waiting for it
+      setDraft(queued.status === 'ready' ? queued.plan ?? null : null);
       setDirty(false);
       setCreateError(null);
       onPlanIdRef.current?.(queued._id);
@@ -277,7 +278,8 @@ export const useAiProjectPlan = (
     const previous = plan;
     reset();
     if (previous) await aiPlanApi.remove(slug, previous._id).catch(() => undefined);
-    return (await start(request.file, request.options)) !== null;
+    // "Again" means a new analysis, not the copy of the earlier one the same upload would get back
+    return (await start(request.file, { ...request.options, reanalyze: true })) !== null;
   }, [slug, request, plan, reset, start]);
 
   /** Edits the draft; nothing is sent until the project is created. */

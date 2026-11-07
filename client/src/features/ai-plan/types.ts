@@ -122,6 +122,8 @@ export interface AiPlan {
   targetProject?: PlanTarget | null;
   /** Upload response only: today's plan allowance after this plan was queued. */
   planUsage?: PlanUsage;
+  /** Upload response only: the plan is a copy of an earlier analysis of the same document and options. */
+  reused?: { from: string; analyzedAt: string };
   createdBy?: string;
   createdAt: string;
   startedAt: string | null;
@@ -149,6 +151,8 @@ export interface PlanUploadOptions {
   destination?: PlanDestination;
   /** The chosen existing project; null for a new project. */
   targetProjectId?: string | null;
+  /** Analyze the document again even when an identical earlier analysis could be reused. */
+  reanalyze?: boolean;
 }
 
 export interface CreatedFromPlan {

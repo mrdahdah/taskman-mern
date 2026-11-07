@@ -274,3 +274,16 @@ describe('ReviewStep', () => {
     expect(screen.getAllByRole('button', { name: /^Create project/ })[0]).toBeDisabled();
   });
 });
+
+describe('ReviewStep reused analysis', () => {
+  it('says when the plan is a copy of an earlier analysis and points to Regenerate', () => {
+    render(<Harness plan={{ ...makeAiPlan(), reused: { from: 'p0', analyzedAt: '2026-11-01T09:30:00.000Z' } }} />);
+    expect(screen.getByText('Reused an earlier analysis')).toBeInTheDocument();
+    expect(screen.getByText(/Choose Regenerate to analyze it again/)).toBeInTheDocument();
+  });
+
+  it('shows no notice for a fresh analysis', () => {
+    render(<Harness />);
+    expect(screen.queryByText('Reused an earlier analysis')).not.toBeInTheDocument();
+  });
+});

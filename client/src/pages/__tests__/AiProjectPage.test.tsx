@@ -202,7 +202,8 @@ describe('AiProjectPage', () => {
     await waitFor(() => expect(plans.upload).toHaveBeenCalledTimes(2));
     expect(plans.remove).toHaveBeenCalledWith('demo', 'plan-1');
     expect(plans.upload.mock.calls[1][1]).toBe(plans.upload.mock.calls[0][1]);
-    expect(plans.upload.mock.calls[1][2]).toEqual(plans.upload.mock.calls[0][2]);
+    // Same options, plus a request for a fresh analysis (the same upload would get the earlier plan back)
+    expect(plans.upload.mock.calls[1][2]).toEqual({ ...plans.upload.mock.calls[0][2], reanalyze: true });
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('?plan=plan-2'));
     expect(await screen.findByRole('region', { name: 'Generated project' }, { timeout: READY_WAIT_MS })).toBeInTheDocument();
   });

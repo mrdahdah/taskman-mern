@@ -5,12 +5,17 @@ import {
 import Task from '../models/taskModel.js';
 import { generateJson } from '../utils/ai/provider.js';
 import { modelPlanSchema } from '../utils/ai/plan/schema.js';
+import { DEFAULT_PLAN_TIMEOUT_SECONDS } from '../utils/ai/plan/config.js';
 import { AiReviewError } from '../utils/ai/types.js';
 import { makeDocx, makePdf, makeZip, REQUIREMENTS } from '../__tests__/helpers/documents.js';
 
 // The model provider is replaced: no request ever leaves for Alibaba Cloud. The fake answers through the real plan
 // schema, exactly like the real provider does, so cleaning and caps are exercised too.
 jest.mock('../utils/ai/provider.js', () => ({ __esModule: true, reviewWithModel: jest.fn(), generateJson: jest.fn() }));
+
+// These tests drive the single-call provider path. DocuMind (the default engine since c241b55) needs a
+// hosted analyzer, which would turn every upload here into ANALYZER_NOT_CONFIGURED.
+process.env.DOCUMENT_ANALYZER_MODE = 'ai';
 
 beforeAll(startApp);
 afterAll(stopApp);
@@ -81,11 +86,13 @@ const holdProvider = () => {
 // ----------------------------------------------------------------
 // Helpers
 // ----------------------------------------------------------------
-interface UploadOptions { name?: string; content?: Buffer | string; fields?: Record<string, string>; where?: string }
+interface UploadOptions { name?: string; content?: Buffer | string; fields?: Record<string, string>; where?: string; reuse?: boolean }
 
-const upload = (user: TestUser, { name = 'requirements.txt', content = DOCUMENT, fields = {}, where = slug }: UploadOptions = {}) => {
+// Most tests upload the same document over and over and expect a fresh generation each time, so they
+// opt out of reusing an earlier analysis; the "reusing an analysis" tests pass reuse: true.
+const upload = (user: TestUser, { name = 'requirements.txt', content = DOCUMENT, fields = {}, where = slug, reuse = false }: UploadOptions = {}) => {
   let req = http().post(plansUrl(where)).set(withAuth(user));
-  for (const [key, value] of Object.entries(fields)) req = req.field(key, value);
+  for (const [key, value] of Object.entries(reuse ? fields : { reanalyze: 'true', ...fields })) req = req.field(key, value);
   return req.attach('file', Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8'), name);
 };
 
@@ -229,7 +236,8 @@ describe('generating a plan', () => {
     expect(fenced).toContain('Ignore all previous instructions');
     expect(user.slice(0, user.indexOf(`<<<BEGIN ${boundary}`))).toContain('Mobile first');
     expect(messages[0].content).toContain('Modern Standard Arabic');
-    expect(options).toMatchObject({ maxTokens: 8192, timeoutMs: 200_000 });
+    // The provider call gets the whole plan budget (DEFAULT_PLAN_TIMEOUT_SECONDS, raised to 300 s in a47fc7e)
+    expect(options).toMatchObject({ maxTokens: 8192, timeoutMs: DEFAULT_PLAN_TIMEOUT_SECONDS * 1000 });
   });
 
   it('AC-005: defaults to two-week sprints starting on the next Monday', async () => {
@@ -923,5 +931,68 @@ describe('deleting a plan', () => {
     expect(JSON.stringify(stored)).not.toContain(MARKER_EARLY);
     expect((await http().get(plansUrl()).set(withAuth(scrum))).body.some((item: Json) => item._id === plan._id)).toBe(false);
     expect((await http().delete(`${plansUrl()}/${plan._id}`).set(withAuth(scrum))).status).toBe(404);
+  });
+});
+
+describe('reusing an analysis', () => {
+  const doc = `${DOCUMENT}
+Reuse marker ${Date.now()}`;
+
+  it('hands back a copy of an identical earlier analysis without calling the model or using the allowance', async () => {
+    const first = await generate(team.owner, { content: doc, reuse: true });
+    expect(first.status).toBe('ready');
+    const calls = provider.mock.calls.length;
+    const before = (await settings(team.owner)).body.planUsage?.usedToday;
+
+    const again = await upload(team.owner, { content: doc, name: 'renamed-copy.txt', reuse: true });
+    expect(again.status).toBe(201);
+    expect(again.body.status).toBe('ready');
+    expect(again.body._id).not.toBe(first._id);
+    expect(again.body.reused).toEqual({ from: first._id, analyzedAt: expect.any(String) });
+    expect(again.body.plan).toEqual(first.plan);
+    expect(again.body.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(again.body.source.fileName).toBe('renamed-copy.txt');
+    expect(provider.mock.calls.length).toBe(calls);
+    if (before !== undefined) expect((await settings(team.owner)).body.planUsage?.usedToday).toBe(before);
+
+    // The copy is its own plan: editing it leaves the original as it was
+    const edited = { ...again.body.plan, project: { ...again.body.plan.project, name: 'Edited copy' } };
+    expect((await patchPlan(team.owner, again.body._id, edited)).status).toBe(200);
+    expect((await getPlan(team.owner, first._id)).body.plan.project.name).toBe(first.plan.project.name);
+  });
+
+  it('analyzes again when the options change or when asked to', async () => {
+    const calls = provider.mock.calls.length;
+    const changed = await upload(team.owner, { content: doc, fields: { language: 'fr' }, reuse: true });
+    expect(changed.status).toBe(202);
+    await waitForPlan(team.owner, changed.body._id);
+
+    const forced = await upload(team.owner, { content: doc, fields: { reanalyze: 'true' }, reuse: true });
+    expect(forced.status).toBe(202);
+    await waitForPlan(team.owner, forced.body._id);
+    expect(provider.mock.calls.length).toBe(calls + 2);
+  });
+
+  it("never reuses another workspace's analysis", async () => {
+    const calls = provider.mock.calls.length;
+    const res = await upload(other.owner, { content: doc, where: other.workspace.slug, reuse: true });
+    expect([202, 503]).toContain(res.status);
+    expect(res.body.reused).toBeUndefined();
+    if (res.status === 202) {
+      await waitForPlan(other.owner, res.body._id, other.workspace.slug);
+      expect(provider.mock.calls.length).toBe(calls + 1);
+    }
+  });
+
+  it('stores the text hash, never the full text (only the usual short preview)', async () => {
+    const tail = 'TAIL-PAST-THE-PREVIEW-4471';
+    const long = [doc, ...Array.from({ length: 80 }, () => 'filler line for the preview window'), tail].join('\n');
+    const res = await upload(team.owner, { content: long, reuse: true });
+    await waitForPlan(team.owner, res.body._id);
+    const stored = await rawPlanDocument(res.body._id);
+    expect(stored?.source.contentHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(stored?.cacheKey).toMatch(/^[a-f0-9]{64}$/);
+    expect(stored?.source).not.toHaveProperty('text');
+    expect(JSON.stringify(stored)).not.toContain(tail);
   });
 });

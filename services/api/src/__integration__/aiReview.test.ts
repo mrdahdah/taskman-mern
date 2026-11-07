@@ -13,6 +13,10 @@ jest.mock('../utils/ai/provider.js', () => ({
   testAiConnection: jest.fn(),
 }));
 
+// The settings answer reports where document plans run. These tests expect the single-call provider
+// path; DocuMind (the default engine since c241b55) would report analyzer_unconfigured without a hosted analyzer.
+process.env.DOCUMENT_ANALYZER_MODE = 'ai';
+
 beforeAll(startApp);
 afterAll(stopApp);
 

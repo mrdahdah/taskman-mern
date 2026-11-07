@@ -26,6 +26,8 @@ export const countPlansUsedToday = (workspaceId: Id | string, now = new Date()):
   AiPlan.countDocuments({
     workspace: workspaceId,
     createdAt: { $gte: startOfUtcDay(now) },
+    // A reused analysis cost nothing, so it does not use up the daily allowance
+    reusedFrom: null,
     $nor: [{ status: 'failed', 'usage.inputTokens': 0, errorCode: { $nin: COUNTED_FAILURES } }],
   });
 
@@ -79,6 +81,9 @@ export interface QueuePlanInput {
   options: PlanOptionsInput;
   /** Model resolved from the workspace configuration when the plan was queued. */
   model: string;
+  /** SHA-256 of the extracted text and the reuse key (see planCache.ts); '' when not computed. */
+  contentHash?: string;
+  cacheKey?: string;
 }
 
 /** Stores the queued plan. Only a short preview of the text is kept, never the document. */
@@ -95,12 +100,14 @@ export const createQueuedPlan = async (input: QueuePlanInput): Promise<IAiPlan> 
         chars: input.source.chars,
         truncated: input.source.truncated,
         preview: input.source.text.slice(0, MAX_PLAN_PREVIEW),
+        contentHash: input.contentHash ?? '',
       },
       options: {
         ...input.options,
         targetProjectId: input.options.targetProjectId ?? null,
       },
       model: input.model,
+      cacheKey: input.cacheKey ?? '',
     });
   } catch (error) {
     // The unique index lost a race with a simultaneous upload of the same person
@@ -109,6 +116,51 @@ export const createQueuedPlan = async (input: QueuePlanInput): Promise<IAiPlan> 
     }
     throw error;
   }
+};
+
+/**
+ * The newest finished analysis of the same document with the same options in this workspace, or null.
+ * Deleted plans lost their content and failed ones have none, so only ready/created plans qualify.
+ */
+export const findReusablePlan = (workspaceId: Id, cacheKey: string): Promise<IAiPlan | null> =>
+  cacheKey
+    ? AiPlan.findOne({
+      workspace: workspaceId, cacheKey, status: { $in: ['ready', 'created'] }, deletedAt: null, plan: { $ne: null },
+    }).sort({ completedAt: -1 })
+    : Promise.resolve(null);
+
+/**
+ * A ready plan for this upload, copied from an earlier analysis instead of running a new one. It is a
+ * new record, so editing it or creating a project from it leaves the original untouched, and it is
+ * inactive from the start: it never blocks the uploader's next generation.
+ */
+export const createReusedPlan = (input: QueuePlanInput & { from: IAiPlan }): Promise<IAiPlan> => {
+  const now = new Date();
+  return AiPlan.create({
+    workspace: input.workspaceId,
+    createdBy: input.userId,
+    status: 'ready',
+    active: false,
+    source: {
+      fileName: input.source.fileName,
+      mimeType: input.source.mimeType,
+      size: input.source.size,
+      chars: input.source.chars,
+      truncated: input.source.truncated,
+      preview: input.source.text.slice(0, MAX_PLAN_PREVIEW),
+      contentHash: input.contentHash ?? '',
+    },
+    options: { ...input.options, targetProjectId: input.options.targetProjectId ?? null },
+    plan: input.from.plan,
+    model: input.from.model,
+    usage: { inputTokens: 0, outputTokens: 0 },
+    analyzer: input.from.analyzer ?? 'ai',
+    progress: null,
+    cacheKey: input.cacheKey ?? '',
+    reusedFrom: input.from._id,
+    startedAt: now,
+    completedAt: now,
+  });
 };
 
 /** Lower-case names and upper-case keys of the workspace's projects. */

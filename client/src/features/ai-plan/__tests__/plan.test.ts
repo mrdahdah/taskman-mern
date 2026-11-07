@@ -182,6 +182,12 @@ describe('choosing the document', () => {
       ['sprintLengthWeeks', '3'], ['language', 'fr'], ['projectName', 'Shop'], ['projectKey', 'SHP'], ['startDate', '2031-03-03'], ['teamSize', '5'], ['extraInstructions', 'Mobile first'],
     ]);
   });
+
+  it('asks for a fresh analysis only when told to', () => {
+    const base = { projectName: '', projectKey: '', sprintLengthWeeks: 2, startDate: '', teamSize: '', extraInstructions: '', language: 'en' as const };
+    expect(uploadFields(base).some(([name]) => name === 'reanalyze')).toBe(false);
+    expect(uploadFields({ ...base, reanalyze: true })).toContainEqual(['reanalyze', 'true']);
+  });
 });
 
 describe('reading refusals', () => {

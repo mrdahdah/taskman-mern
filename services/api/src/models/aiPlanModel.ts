@@ -19,7 +19,11 @@ export interface IAiPlan extends Omit<Document, 'model'> {
   active: boolean;
   /** True while the project is being created from the plan (guards against a double click) */
   creating: boolean;
-  source: { fileName: string; mimeType: string; size: number; chars: number; truncated: boolean; preview: string };
+  source: { fileName: string; mimeType: string; size: number; chars: number; truncated: boolean; preview: string; contentHash?: string };
+  /** Hash of the text plus everything that shapes the plan (see utils/ai/plan/planCache.ts); '' for older records */
+  cacheKey?: string;
+  /** The plan this one was copied from instead of analyzing the same document again */
+  reusedFrom?: mongoose.Types.ObjectId | null;
   options: {
     projectName: string;
     projectKey: string;
@@ -64,7 +68,10 @@ const aiPlanSchema = new Schema<IAiPlan>({
     chars: { type: Number, required: true, min: 0 },
     truncated: { type: Boolean, default: false },
     preview: { type: String, default: '', maxlength: MAX_PLAN_PREVIEW },
+    contentHash: { type: String, default: '', maxlength: 64 },
   },
+  cacheKey: { type: String, default: '', maxlength: 64 },
+  reusedFrom: { type: Schema.Types.ObjectId, ref: 'AiPlan', default: null },
   options: {
     projectName: { type: String, default: '', maxlength: 60 },
     projectKey: { type: String, default: '', maxlength: 6 },
@@ -107,6 +114,8 @@ aiPlanSchema.index({ workspace: 1, createdBy: 1, createdAt: -1 });
 aiPlanSchema.index({ workspace: 1, createdBy: 1 }, { unique: true, partialFilterExpression: { active: true }, name: 'one_active_plan_per_user' });
 // The daily limit counts a workspace's plans since midnight UTC
 aiPlanSchema.index({ workspace: 1, createdAt: -1 });
+// Finds an earlier analysis of the same document with the same options
+aiPlanSchema.index({ workspace: 1, cacheKey: 1, completedAt: -1 }, { partialFilterExpression: { cacheKey: { $type: 'string', $gt: '' } } });
 aiPlanSchema.index({ createdAt: 1 }, { expireAfterSeconds: AI_PLAN_RETENTION_DAYS * 24 * 60 * 60 });
 
 const AiPlan = mongoose.model<IAiPlan>('AiPlan', aiPlanSchema);
