@@ -60,7 +60,7 @@ describe('TaskFormDialog epic field', () => {
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Epic' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Mobile launch' }));
-    expect(screen.getByLabelText('Project')).toHaveValue('App');
+    expect(screen.getByRole('combobox', { name: 'Project' })).toHaveTextContent('App');
 
     await userEvent.click(screen.getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
@@ -74,9 +74,8 @@ describe('TaskFormDialog epic field', () => {
     );
     expect(screen.getByRole('combobox', { name: 'Epic' })).toHaveTextContent('Checkout revamp');
 
-    const projectInput = screen.getByLabelText('Project');
-    await userEvent.clear(projectInput);
-    await userEvent.type(projectInput, 'App');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Project' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'App' }));
     await userEvent.click(screen.getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ project: 'App', epic: null });

@@ -512,7 +512,10 @@
     "description": "Description",
     "descriptionPlaceholder": "Ajoutez du contexte (facultatif)",
     "project": "Projet",
-    "projectPlaceholder": "Regroupez les tâches dans un projet (facultatif)",
+    "projectPlaceholder": "Sélectionnez un projet",
+    "projectEmpty": "Cet espace de travail n’a encore aucun projet. Une tâche appartient à un projet : créez-en un d’abord.",
+    "projectEmptyLink": "Aller aux projets",
+    "projectEmptyBlocked": "Créez un projet avant d’ajouter une tâche.",
     "labels": "Étiquettes",
     "startDate": "Date de début",
     "dueDate": "Échéance",
@@ -708,6 +711,7 @@
   "form": {
     "errors": {
       "title": "Donnez un titre à la tâche.",
+      "project": "Sélectionnez un projet.",
       "deadline": "Choisissez une date d’échéance.",
       "startDate": "La date de début doit être antérieure ou égale à l’échéance."
     },

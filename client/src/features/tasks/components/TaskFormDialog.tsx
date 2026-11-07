@@ -13,12 +13,18 @@ import type { Project } from '@/features/projects';
 import { useWorkflow } from '@/features/workflow/hooks/useWorkflow';
 import { stageByKey } from '@/features/workflow/lib/stages';
 import type { WorkspaceMember } from '@/features/workspace';
+import { Link, useInRouterContext } from 'react-router-dom';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+// Deep import: the projects index imports the tasks module back
+import { useProjectDirectory } from '@/features/projects/context/ProjectsContext';
 import { getApiErrorMessage } from '../api';
 import { getDependencyCandidates } from '../lib/dependencies';
 import { epicsOf } from '../lib/filters';
 import { collectLabels } from '../lib/labels';
 import {
-  epicFitsProject, sprintBelongsTo, toFormValues, toTaskInput, validateTaskForm, type TaskFormErrors, type TaskFormValues,
+  epicFitsProject, isProjectRequired, projectNameOptions, sprintBelongsTo, toFormValues, toTaskInput, validateTaskForm, type TaskFormErrors, type TaskFormValues,
 } from '../lib/taskForm';
 import type { Task, TaskInput } from '../types';
 import AssigneePicker from './AssigneePicker';
@@ -66,6 +72,8 @@ const TaskFormDialog = ({
 }: TaskFormDialogProps) => {
   const { t } = useTranslation('tasks');
   const { stages } = useWorkflow();
+  const directory = useProjectDirectory();
+  const inRouter = useInRouterContext();
   const [values, setValues] = useState<TaskFormValues>(() => toFormValues(task, defaults));
   const [errors, setErrors] = useState<TaskFormErrors>({});
   const [submitError, setSubmitError] = useState('');
@@ -78,13 +86,13 @@ const TaskFormDialog = ({
   useLiveHold(open && JSON.stringify([values, custom]) !== pristine);
 
   const candidates = useMemo(() => getDependencyCandidates(tasks, task?._id), [tasks, task?._id]);
+  // Non-archived projects; the task's own project and the current choice stay listed (archived or legacy names)
   const projectNames = useMemo(
-    () => [...new Set([
-      ...projects.filter(project => !project.archived).map(project => project.name),
-      ...tasks.map(item => item.project?.trim()).filter((name): name is string => Boolean(name)),
-    ])].sort(),
-    [tasks, projects],
+    () => projectNameOptions(projects, [task?.project, values.project]),
+    [projects, task?.project, values.project],
   );
+  const projectRequired = isProjectRequired(task);
+  const noProjects = projectNames.length === 0;
   const labelSuggestions = useMemo(() => collectLabels(tasks), [tasks]);
   const epics = useMemo(() => epicsOf(tasks), [tasks]);
   const isEdit = Boolean(task);
@@ -107,7 +115,7 @@ const TaskFormDialog = ({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const nextErrors = validateTaskForm(values);
+    const nextErrors = validateTaskForm(values, { requireProject: projectRequired });
     setErrors(nextErrors);
     // Required custom fields are only enforced when a task is created (as the API does)
     const missing = isEdit ? [] : missingRequired(customFields, values.project.trim(), custom);
@@ -193,20 +201,45 @@ const TaskFormDialog = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="task-project" className="text-sm font-medium text-slate-700">{t('taskForm.project')}</Label>
-              <Input
-                id="task-project"
-                value={values.project}
-                onChange={e => setProject(e.target.value)}
-                placeholder={t('taskForm.projectPlaceholder')}
-                className={fieldClass}
-                maxLength={60}
-                list="task-project-options"
-                autoComplete="off"
-              />
-              <datalist id="task-project-options">
-                {projectNames.map(name => <option key={name} value={name} />)}
-              </datalist>
+              <Label htmlFor="task-project" className="text-sm font-medium text-slate-700">
+                {t('taskForm.project')}{projectRequired && <> <span className="text-danger-fg">*</span></>}
+              </Label>
+              {noProjects ? (
+                <p id="task-project-empty" className="text-sm text-slate-600">
+                  {t('taskForm.projectEmpty')}{' '}
+                  {inRouter && directory.slug ? (
+                    <Link to={`/${directory.slug}/projects`} className="font-medium text-primary underline underline-offset-2">
+                      {t('taskForm.projectEmptyLink')}
+                    </Link>
+                  ) : null}
+                </p>
+              ) : (
+                <Select
+                  value={values.project || null}
+                  onValueChange={next => {
+                    if (!next) return;
+                    setProject(next);
+                    setErrors(current => ({ ...current, project: undefined }));
+                  }}
+                  items={projectNames.map(name => ({ value: name, label: name }))}
+                >
+                  <SelectTrigger
+                    id="task-project"
+                    aria-label={t('taskForm.project')}
+                    aria-invalid={Boolean(errors.project)}
+                    aria-describedby={errors.project ? 'task-project-error' : undefined}
+                    className="h-11 w-full border-slate-300 bg-white text-base text-slate-900 shadow-none sm:h-10 sm:text-sm"
+                  >
+                    <SelectValue placeholder={t('taskForm.projectPlaceholder')} />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {projectNames.map(name => (
+                      <SelectItem key={name} value={name} className="text-slate-700">{name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {errors.project && <p id="task-project-error" className="text-xs text-danger-fg">{errors.project}</p>}
             </div>
 
             <TaskScrumFields values={values} onChange={set} projects={projects} epics={epics} isSubtask={Boolean(task?.parent)} />
@@ -329,7 +362,10 @@ const TaskFormDialog = ({
             </fieldset>
           </div>
 
-          <DialogFooter className="!m-0 shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-50 border-t border-slate-200 flex flex-row justify-end gap-2 sm:gap-2 sm:px-6 sm:py-4 sm:pb-4 [&>button]:flex-1 sm:[&>button]:flex-none">
+          <DialogFooter className="!m-0 shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-50 border-t border-slate-200 flex flex-row flex-wrap items-center justify-end gap-2 sm:gap-2 sm:px-6 sm:py-4 sm:pb-4 [&>button]:flex-1 sm:[&>button]:flex-none">
+            {noProjects && projectRequired && (
+              <p id="task-project-blocked" className="w-full text-xs text-slate-500 sm:me-auto sm:w-auto">{t('taskForm.projectEmptyBlocked')}</p>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -340,7 +376,8 @@ const TaskFormDialog = ({
             </Button>
             <Button
               type="submit"
-              disabled={saving}
+              disabled={saving || (noProjects && projectRequired)}
+              aria-describedby={noProjects && projectRequired ? 'task-project-blocked' : undefined}
               className="rounded-lg bg-primary hover:bg-primary-hover text-white h-10 text-sm font-medium shadow-sm px-5"
             >
               {saving ? t('taskForm.saving') : isEdit ? t('taskForm.saveChanges') : t('taskForm.createTask')}

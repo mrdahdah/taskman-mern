@@ -494,7 +494,10 @@
     "description": "Description",
     "descriptionPlaceholder": "Add more context (optional)",
     "project": "Project",
-    "projectPlaceholder": "Group tasks under a project (optional)",
+    "projectPlaceholder": "Select a project",
+    "projectEmpty": "This workspace has no project yet. Tasks belong to a project, so create one first.",
+    "projectEmptyLink": "Go to projects",
+    "projectEmptyBlocked": "Create a project before adding a task.",
     "labels": "Labels",
     "startDate": "Start date",
     "dueDate": "Due date",
@@ -686,6 +689,7 @@
   "form": {
     "errors": {
       "title": "Give the task a title.",
+      "project": "Select a project.",
       "deadline": "Pick a due date.",
       "startDate": "Start date must be on or before the due date."
     },

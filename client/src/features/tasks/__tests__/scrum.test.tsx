@@ -193,7 +193,8 @@ describe('TaskDetailDialog with subtasks', () => {
 });
 
 describe('TaskFormDialog scrum fields', () => {
-  const baseProps = { open: true, onOpenChange: jest.fn(), tasks: [] as Task[], projects: [project] };
+  const mobile = { ...project, _id: 'p-mobile', name: 'Mobile', key: 'MOB', sprints: [] };
+  const baseProps = { open: true, onOpenChange: jest.fn(), tasks: [] as Task[], projects: [project, mobile] };
 
   it('submits type, story points and sprint from the defaults', async () => {
     const onSubmit = jest.fn().mockResolvedValue({});
@@ -226,9 +227,8 @@ describe('TaskFormDialog scrum fields', () => {
       <TaskFormDialog {...baseProps} onSubmit={onSubmit} defaults={{ title: 'Move me', project: 'Website', sprint: 's2' }} />,
     );
 
-    const projectInput = screen.getByLabelText('Project');
-    await userEvent.clear(projectInput);
-    await userEvent.type(projectInput, 'Mobile');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Project' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Mobile' }));
     await userEvent.click(screen.getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ project: 'Mobile', sprint: null });

@@ -37,7 +37,28 @@ export interface TaskFormValues {
   assignees: string[];
 }
 
-export type TaskFormErrors = Partial<Record<'title' | 'deadline' | 'startDate', string>>;
+export type TaskFormErrors = Partial<Record<'title' | 'deadline' | 'startDate' | 'project', string>>;
+
+/**
+ * Whether the form insists on a project. New tasks always need one. When editing, only tasks that already
+ * have a project do: legacy, imported or AI-created tasks without one stay editable (title, dates...) without
+ * being forced to pick a project, and the select offers no way to clear an existing one.
+ */
+export const isProjectRequired = (task?: Pick<Task, 'project'> | null): boolean =>
+  !task || Boolean(task.project?.trim());
+
+/**
+ * Names offered by the project select: the non-archived projects by name, plus every name in `keep`
+ * (the task's current project and the one chosen now) so an archived or legacy name is not dropped on edit.
+ */
+export const projectNameOptions = (projects: Project[], keep: (string | undefined)[] = []): string[] => {
+  const names = new Set(projects.filter(project => !project.archived).map(project => project.name));
+  for (const name of keep) {
+    const trimmed = name?.trim();
+    if (trimmed) names.add(trimmed);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+};
 
 /** Initial form values from an existing task, or blank ones merged with `defaults`. */
 export const toFormValues = (task?: Task | null, defaults: Partial<TaskFormValues> = {}): TaskFormValues => ({
@@ -61,8 +82,9 @@ export const toFormValues = (task?: Task | null, defaults: Partial<TaskFormValue
 });
 
 /** Same rules as the API, checked before submitting. */
-export const validateTaskForm = (values: TaskFormValues): TaskFormErrors => {
+export const validateTaskForm = (values: TaskFormValues, options: { requireProject?: boolean } = {}): TaskFormErrors => {
   const errors: TaskFormErrors = {};
+  if (options.requireProject && !values.project.trim()) errors.project = i18n.t('tasks:form.errors.project');
   if (!values.title.trim()) errors.title = i18n.t('tasks:form.errors.title');
   if (!values.deadline) errors.deadline = i18n.t('tasks:form.errors.deadline');
   if (values.startDate && values.deadline && values.startDate > values.deadline) {
