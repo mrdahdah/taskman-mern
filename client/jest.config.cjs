@@ -25,4 +25,10 @@ module.exports = {
     '\\.(css|less|scss)$': 'identity-obj-proxy',
   },
   clearMocks: true,
+  // The full run is ~200 jsdom suites full of user-event interactions. With Jest's defaults (one worker
+  // per core but one, 5 s per test) a loaded machine pushed single tests past 5 s and whole files to
+  // 100-170 s, so unrelated suites failed at random. Half the cores and a 20 s ceiling keep every test
+  // honest (a real hang still fails) while the run stays fast.
+  maxWorkers: '50%',
+  testTimeout: 20000,
 };
