@@ -152,6 +152,28 @@ Measured on the local container (Docker 29.7.2, Windows):
 | Provider calls, analyzer running without a key | 0, failing as `ANALYZER_UNAVAILABLE` in 2 ms |
 | Latency, provider calls and token cost on real documents | **not measured**: needs a keyed run |
 
+## Hosting on Vercel
+
+Production runs the service as its own Vercel project, `taskman-analyzer`
+(https://taskman-analyzer.vercel.app), next to the `taskman` web/API project. `vercel.json` selects
+the FastAPI preset and gives `app/main.py` a 300 s function; `.vercelignore` keeps tests and local
+virtualenvs out of the bundle (about 350 MB of dependencies, under Vercel's 500 MB limit), and
+`.python-version` pins 3.12, the version Vercel's Python runtime provides.
+
+Environment of `taskman-analyzer` (Production): `ANALYZER_ENV=production` and
+`DOCUMENT_ANALYZER_TOKEN` (32+ random bytes). The `taskman` project holds the same token plus
+`DOCUMENT_ANALYZER_URL=https://taskman-analyzer.vercel.app`; `DOCUMENT_ANALYZER_MODE` stays unset
+(DocuMind). Each plan still runs on the uploading workspace's own AI provider, sent in the request.
+
+Deploy from this folder:
+
+```bash
+vercel deploy --prod
+```
+
+Check it: `GET /healthz` answers `{"status":"ok","sdkVersion":"0.2.2"}`, and `POST /v1/plans:analyze`
+without the token answers 401.
+
 ## Rollback
 
 Set `DOCUMENT_ANALYZER_MODE=ai` on the API service, or enable
