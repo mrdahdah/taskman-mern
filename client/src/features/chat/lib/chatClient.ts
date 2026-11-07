@@ -4,7 +4,9 @@ import { getToken } from '@/utils/session';
 import { chatApi } from '../api';
 import type { ChannelEvent, ChatActivity, ChatChannel, ConnectionStatus, PresenceUpdate } from '../types';
 import { applyActivity, clearUnread, removeChannel, sumUnread, upsertChannel } from './channels';
-import { CHANNEL_POLL_INTERVAL_MS, MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS, SOCKET_PATH, socketOrigin } from './socketConfig';
+import {
+  CHANNEL_POLL_INTERVAL_MS, HIDDEN_DISCONNECT_MS, MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS, SOCKET_PATH, socketOrigin,
+} from './socketConfig';
 
 /**
  * One chat connection per signed-in session: the Socket.IO socket, the channel list with unread counts and
@@ -41,6 +43,10 @@ class ChatClient {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   /** A single slow dial after the fast reconnect attempts are spent (see `reconnect_failed`). */
   private slowRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Closes the socket once the tab has stayed hidden for `HIDDEN_DISCONNECT_MS`. */
+  private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The socket was closed because the tab was hidden; showing the tab dials it again. */
+  private parked = false;
   private active: string | null = null;
   private generation = 0;
 
@@ -71,11 +77,18 @@ class ChatClient {
     this.connect();
     void this.refreshChannels();
     void this.refreshOnline();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibility);
+      this.onVisibility();
+    }
   }
 
   stop(): void {
     this.generation += 1;
     this.clearSlowRetry();
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
+    this.clearHiddenTimer();
+    this.parked = false;
     this.socket?.removeAllListeners();
     this.socket?.close();
     this.socket = null;
@@ -166,10 +179,39 @@ class ChatClient {
     });
   }
 
+  // ---- hidden tab ----------------------------------------------------
+  /** Hidden long enough: close the socket. Shown again: dial it, and the reconnect path catches up. */
+  private onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') {
+      if (this.hiddenTimer || this.parked || !this.socket) return;
+      const generation = this.generation;
+      this.hiddenTimer = setTimeout(() => {
+        this.hiddenTimer = null;
+        const socket = this.socket;
+        if (generation !== this.generation || !socket || document.visibilityState !== 'hidden') return;
+        this.parked = true;
+        this.clearSlowRetry();
+        // A manual close: Socket.IO does not reconnect on its own after it
+        socket.close();
+      }, HIDDEN_DISCONNECT_MS);
+      return;
+    }
+    this.clearHiddenTimer();
+    if (!this.parked) return;
+    this.parked = false;
+    void this.socket?.connect();
+  };
+
+  private clearHiddenTimer(): void {
+    if (!this.hiddenTimer) return;
+    clearTimeout(this.hiddenTimer);
+    this.hiddenTimer = null;
+  }
+
   // ---- fallback polling ---------------------------------------------
   /** One slow dial, then the manager's own attempts resume for that socket. */
   private scheduleSlowRetry(): void {
-    if (this.slowRetryTimer) return;
+    if (this.slowRetryTimer || this.parked) return;
     const generation = this.generation;
     this.slowRetryTimer = setTimeout(() => {
       this.slowRetryTimer = null;

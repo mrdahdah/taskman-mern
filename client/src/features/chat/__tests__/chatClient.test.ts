@@ -1,5 +1,5 @@
 import { chatApi } from '../api';
-import { MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS } from '../lib/socketConfig';
+import { HIDDEN_DISCONNECT_MS, MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS } from '../lib/socketConfig';
 
 // A reconnect that only followed the network can rely on the events to catch the channel list up, so it
 // must not refetch the list and presence again. The fake socket lets a test connect, drop and reconnect.
@@ -185,5 +185,69 @@ describe('chatClient connection', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('chatClient in a hidden tab', () => {
+  let visibility: DocumentVisibilityState = 'visible';
+  const setVisibility = (state: DocumentVisibilityState) => {
+    visibility = state;
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  beforeAll(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+  });
+
+  afterEach(() => {
+    client.stop();
+    visibility = 'visible';
+    jest.useRealTimers();
+  });
+
+  it('closes the socket once the tab has stayed hidden, and dials again when it is shown', async () => {
+    jest.useFakeTimers();
+    client.start('demo', 'u-ana');
+    await flush();
+    const socket = sockets[0];
+    socket.connected = true;
+    socket.emitServer('connect');
+    await flush();
+    expect(channelReads).toBe(1);
+
+    // Each open socket holds a function instance on Vercel; a forgotten background tab kept one all day
+    setVisibility('hidden');
+    await jest.advanceTimersByTimeAsync(HIDDEN_DISCONNECT_MS - 1);
+    expect(socket.close).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(socket.close).toHaveBeenCalledTimes(1);
+    socket.connected = false;
+    socket.emitServer('disconnect');
+    expect(client.getState().status).toBe('offline');
+
+    // Shown again: the same socket dials, and the reconnect catches the lists up once
+    setVisibility('visible');
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+    socket.connected = true;
+    socket.emitServer('connect');
+    await flush();
+    expect(client.getState().status).toBe('connected');
+    expect(channelReads).toBe(2);
+    expect(presenceReads).toBe(2);
+  });
+
+  it('keeps the socket when the tab comes back before the delay', async () => {
+    jest.useFakeTimers();
+    client.start('demo', 'u-ana');
+    await flush();
+    const socket = sockets[0];
+
+    setVisibility('hidden');
+    await jest.advanceTimersByTimeAsync(HIDDEN_DISCONNECT_MS / 2);
+    setVisibility('visible');
+    await jest.advanceTimersByTimeAsync(HIDDEN_DISCONNECT_MS);
+
+    expect(socket.close).not.toHaveBeenCalled();
+    expect(socket.connect).not.toHaveBeenCalled();
   });
 });
