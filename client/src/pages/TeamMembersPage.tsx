@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Clock, Mail, Shield, Trash2, UserPlus, Users, X, Check } from 'lucide-react';
+import { ChevronDown, Clock, Mail, RotateCw, Shield, Trash2, UserPlus, Users, X, Check } from 'lucide-react';
 import InviteMemberModal from '../components/InviteMemberModal';
 import ConfirmActionDialog from '../components/ConfirmActionDialog';
 import { usePermissions } from '../hooks/usePermissions';
-import { Alert, EmptyState, IconTile, PageHeader, SkeletonList, Surface, Tag, UserAvatar } from '@/components/ds';
+import { Alert, EmptyState, IconTile, PageHeader, SkeletonList, Surface, Tag, UserAvatar, toast } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
@@ -122,6 +122,7 @@ const TeamMembersPage = () => {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [changingRole, setChangingRole] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   const canManage = can('users:write');
   const canViewInvitations = can('users:read');
@@ -177,6 +178,23 @@ const TeamMembersPage = () => {
       setError(getApiErrorMessage(err, t('team.changeRoleFailed')));
     } finally {
       setChangingRole(null);
+    }
+  };
+
+  // Emails a fresh link (the previous one stops working) and restarts the expiry
+  const handleResend = async (invitation: Invitation) => {
+    setResendingId(invitation._id);
+    try {
+      const res = await api.post<{ emailSent?: boolean; expiresAt: string }>(
+        `/workspaces/${workspaceSlug}/invitations/${invitation._id}/resend`,
+      );
+      setInvitations((list) => list.map((inv) => (inv._id === invitation._id ? { ...inv, expiresAt: res.data.expiresAt } : inv)));
+      if (res.data.emailSent === false) toast.error(t('team.resendEmailFailed', { email: invitation.email }));
+      else toast.success(t('team.resent', { email: invitation.email }));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t('team.resendFailed')));
+    } finally {
+      setResendingId(null);
     }
   };
 
@@ -327,14 +345,29 @@ const TeamMembersPage = () => {
                   </div>
                 </div>
                 {canManage && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => setPendingConfirm({ kind: 'invitation', id: inv._id, email: inv.email })}
-                    aria-label={t('team.cancelInvitationLabel', { email: inv.email })}
-                    className="size-10 shrink-0 rounded-lg text-slate-500 hover:bg-danger-bg hover:text-danger-fg md:size-8"
-                  >
-                    <X aria-hidden />
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleResend(inv)}
+                      disabled={resendingId === inv._id}
+                      aria-label={t('team.resendInvitationLabel', { email: inv.email })}
+                      className="h-10 gap-1.5 rounded-lg px-2.5 text-slate-600 hover:bg-primary/10 hover:text-primary md:h-8"
+                    >
+                      <RotateCw aria-hidden className={resendingId === inv._id ? 'animate-spin motion-reduce:animate-none' : undefined} />
+                      <span className="hidden sm:inline">{resendingId === inv._id ? t('team.resending') : t('team.resend')}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setPendingConfirm({ kind: 'invitation', id: inv._id, email: inv.email })}
+                      aria-label={t('team.cancelInvitationLabel', { email: inv.email })}
+                      className="h-10 gap-1.5 rounded-lg px-2.5 text-slate-600 hover:bg-danger-bg hover:text-danger-fg md:h-8"
+                    >
+                      <X aria-hidden />
+                      <span className="hidden sm:inline">{t('team.cancelInvitation')}</span>
+                    </Button>
+                  </div>
                 )}
               </li>
             ))}

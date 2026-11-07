@@ -178,3 +178,56 @@ describe('invitations: decline, cancel, replace, expire', () => {
     expect(await isMember(drifter)).toBe(false);
   });
 });
+
+describe('invitations: resend', () => {
+  const resend = (id: string, user: TestUser = owner) =>
+    http().post(`${invitationsUrl()}/${id}/resend`).set(bearer(user.token));
+  /** Moves the last send outside the anti-flood window. */
+  const ageInvitation = (id: string) =>
+    mongoose.connection.collection('invitations').updateOne(
+      { _id: new mongoose.Types.ObjectId(id) },
+      { $set: { updatedAt: new Date(Date.now() - 2 * 60_000) } },
+    );
+
+  it('emails a fresh link, retires the old one and restarts the expiry', async () => {
+    const address = uniqueEmail('resend');
+    const created = await invite(address, roleIds.Viewer);
+    expect(created.status).toBe(201);
+    const oldToken = latestToken(address, 'accept-invite')!;
+
+    await ageInvitation(created.body._id);
+    const res = await resend(created.body._id);
+    expect(res.status).toBe(200);
+    expect(res.body.emailSent).toBe(true);
+    expect(res.body).not.toHaveProperty('token');
+    expect(new Date(res.body.expiresAt).getTime()).toBeGreaterThanOrEqual(new Date(created.body.expiresAt).getTime());
+
+    const newToken = latestToken(address, 'accept-invite')!;
+    expect(newToken).not.toBe(oldToken);
+    expect((await preview(oldToken)).status).toBe(404);
+    expect((await preview(newToken)).status).toBe(200);
+  });
+
+  it('refuses a second email within a minute', async () => {
+    const created = await invite(uniqueEmail('flood'), roleIds.Viewer);
+    const res = await resend(created.body._id);
+    expect(res.status).toBe(429);
+  });
+
+  it('404s cancelled, unknown and malformed invitations', async () => {
+    const created = await invite(uniqueEmail('gone'), roleIds.Viewer);
+    expect((await http().delete(`${invitationsUrl()}/${created.body._id}`).set(bearer(owner.token))).status).toBe(200);
+    await ageInvitation(created.body._id);
+    expect((await resend(created.body._id)).status).toBe(404);
+    expect((await resend(new mongoose.Types.ObjectId().toString())).status).toBe(404);
+    expect((await resend('not-an-id')).status).toBe(404);
+  });
+
+  it('is limited to members who can manage people', async () => {
+    const created = await invite(uniqueEmail('perm'), roleIds.Viewer);
+    await ageInvitation(created.body._id);
+    // bystander is not a member of this workspace
+    expect((await resend(created.body._id, bystander)).status).toBe(403);
+    expect((await http().post(`${invitationsUrl()}/${created.body._id}/resend`)).status).toBe(401);
+  });
+});

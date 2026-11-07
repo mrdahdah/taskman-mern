@@ -15,6 +15,7 @@ import {
   validateCreateInvitation,
   listInvitations,
   cancelInvitation,
+  resendInvitation,
 } from '../controllers/invitationController.js';
 import {
   changeMemberRole,
@@ -161,6 +162,12 @@ router.delete(
   protect,
   requirePermission('users:write'),
   cancelInvitation
+);
+router.post(
+  '/:slug/invitations/:id/resend',
+  protect,
+  requirePermission('users:write'),
+  resendInvitation
 );
 
 // ============================================================
