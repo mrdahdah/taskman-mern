@@ -1,13 +1,16 @@
+import { readConfig } from '../config/env.js';
+
 // ============================================================
 // Shared helpers for controllers
 // ============================================================
 
 /**
- * Base URL of the frontend (Vercel / localhost).
- * Falls back to localhost if CLIENT_URL is not set.
+ * Base URL of the frontend, used in every email link (invite, verify, reset, notifications).
+ * Same rule as the validated config: CLIENT_URL, then Vercel's production domain
+ * (VERCEL_PROJECT_PRODUCTION_URL), then localhost for development. Reading CLIENT_URL alone
+ * sent `http://localhost:5173/...` links from production deployments that rely on the Vercel domain.
  */
-export const getClientUrl = (): string =>
-  process.env.CLIENT_URL || 'http://localhost:5173';
+export const getClientUrl = (): string => readConfig(process.env).config.clientUrl;
 
 /**
  * Whether the app is in "dev auto-verify" mode.
