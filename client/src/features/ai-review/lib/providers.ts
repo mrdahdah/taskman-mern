@@ -21,5 +21,12 @@ export const PROVIDER_PRESETS: Record<AiProviderChoice, ProviderPresetView> = {
 export const PROVIDER_OPTIONS = (Object.keys(PROVIDER_PRESETS) as AiProviderChoice[])
   .map(id => ({ value: id, labelKey: `settings.provider.presets.${id}` }));
 
-/** The default model for a provider; custom has none, so the field starts empty. */
-export const defaultModelOf = (provider: AiProviderChoice): string => PROVIDER_PRESETS[provider].model;
+/**
+ * True for a provider this build knows. The server can name one a cached older client has never
+ * heard of (a new preset just deployed), and the form must not crash on it.
+ */
+export const isProviderChoice = (value: string | null | undefined): value is AiProviderChoice =>
+  typeof value === 'string' && Object.prototype.hasOwnProperty.call(PROVIDER_PRESETS, value);
+
+/** The default model for a provider; custom (and an unknown provider) has none, so the field starts empty. */
+export const defaultModelOf = (provider: AiProviderChoice): string => PROVIDER_PRESETS[provider]?.model ?? '';

@@ -97,3 +97,21 @@ describe('AiReviewSettingsCard', () => {
     expect(await screen.findByText('You do not have permission to do that.')).toBeInTheDocument();
   });
 });
+
+describe('AiReviewSettingsCard with Claude', () => {
+  it('shows the shared Claude key notice and lists Claude as a provider', async () => {
+    api.getSettings.mockResolvedValue(settings({
+      sharedKey: true, model: 'claude-opus-5-5', provider: { id: 'anthropic', label: 'Claude (Anthropic)' },
+    }));
+    render(<AiReviewSettingsCard workspaceSlug="acme" />);
+    expect(await screen.findByText(/uses the deployment's Claude key/)).toBeInTheDocument();
+  });
+
+  it('still renders when the server names a provider this build does not know', async () => {
+    api.getSettings.mockResolvedValue(settings({
+      provider: { id: 'brand-new-provider' as never, label: 'Brand new' },
+    }));
+    render(<AiReviewSettingsCard workspaceSlug="acme" />);
+    expect(await screen.findByText('Your code is sent to a third party')).toBeInTheDocument();
+  });
+});

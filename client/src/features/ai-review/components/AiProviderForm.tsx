@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDateTimeIn } from '@/i18n/format';
 import { OptionSelect } from '@/features/tasks/components/TaskSelects';
-import { PROVIDER_OPTIONS, PROVIDER_PRESETS, defaultModelOf } from '../lib/providers';
+import { PROVIDER_OPTIONS, PROVIDER_PRESETS, defaultModelOf, isProviderChoice } from '../lib/providers';
 import type {
   AiProviderChoice, AiProviderInput, AiProviderTestResult, AiSettings,
 } from '../types';
@@ -39,9 +39,7 @@ const AiProviderForm = ({ settings, onSave, onRemove, onTest }: AiProviderFormPr
   const modelId = useId();
   const baseId = useId();
   const keyId = useId();
-  const configuredProvider: AiProviderChoice | null = settings.provider && settings.provider.id !== 'unknown'
-    ? settings.provider.id
-    : null;
+  const configuredProvider: AiProviderChoice | null = isProviderChoice(settings.provider?.id) ? settings.provider.id : null;
 
   const [provider, setProvider] = useState<AiProviderChoice>(configuredProvider ?? 'qwen');
   const [model, setModel] = useState(settings.model || defaultModelOf(configuredProvider ?? 'qwen'));
