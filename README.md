@@ -449,6 +449,11 @@ https://taskman-mauve.vercel.app after each release (desktop and a 375 px phone 
 ## Known limitations
 
 - Email delivery needs `RESEND_API_KEY` (or SMTP) in the host settings; until then sign-ups are auto-verified.
+- `EMAIL_FROM` must use a domain verified in the **same** Resend account as `RESEND_API_KEY`; otherwise Resend answers 403
+  ("domain is not verified") and every email to an outside address fails. Production sends from
+  `noreply@masencapital.com`. If the sending domain lapses (as `zoonatie.co` did when its registration expired in
+  November 2026), the invite dialog shows the invitation link with a Copy button so the inviter can send it themselves,
+  and resending from the Team page copies the new link.
 - The session token is kept in `localStorage` (an HttpOnly cookie is planned now that the app is same-origin);
   sign-ins last 7 days and can be revoked per device.
 - Task changes by teammates arrive by short polling (a few seconds); only chat uses WebSockets. On a database that is not a

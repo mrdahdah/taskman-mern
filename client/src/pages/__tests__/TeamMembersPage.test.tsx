@@ -77,6 +77,20 @@ describe('TeamMembersPage pending invitations', () => {
     await waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringMatching(/could not be delivered/)));
   });
 
+  it('copies the new link for the inviter to send when the email could not be delivered', async () => {
+    const info = jest.spyOn(toast, 'info');
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const link = 'https://taskman.test/accept-invite/abc123';
+    mockedApi.post.mockResolvedValue({ data: { emailSent: false, expiresAt: invitation.expiresAt, inviteLink: link } });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Resend invitation to teammate@example.com' }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(link));
+    expect(info).toHaveBeenCalledWith(expect.stringMatching(/link was copied/));
+  });
+
   it('cancels an invitation after confirmation', async () => {
     mockedApi.delete.mockResolvedValue({ data: { message: 'Invitation cancelled' } });
     renderPage();

@@ -533,7 +533,9 @@
       "title": "Cancel this invitation?",
       "description": "The invitation sent to {{email}} stops working.",
       "confirm": "Cancel invitation"
-    }
+    },
+    "resendLinkCopied": "The email to {{email}} could not be delivered. A new invitation link was copied: paste it in a message to them.",
+    "resendLinkReady": "The email to {{email}} could not be delivered. Copy the new link: {{link}}"
   },
   "invite": {
     "title": "Invite a member",
@@ -546,7 +548,10 @@
     "emailPlaceholder": "teammate@company.com",
     "role": "Role",
     "rolesFailed": "We could not load the roles. Close this dialog and try again.",
-    "sendFailed": "We could not send the invitation. Try again."
+    "sendFailed": "We could not send the invitation. Try again.",
+    "emailFailedShareLink": "Invitation created, but the email could not be delivered. Copy the link below and send it yourself (Gmail, WhatsApp...). It works once and expires like the email would.",
+    "linkLabel": "Invitation link",
+    "linkHint": "Only the invited address can use it."
   },
   "createWorkspace": {
     "title": "Create a new workspace",

@@ -111,6 +111,25 @@ describe('invitations: email delivery failure', () => {
     const list = await http().get(invitationsUrl()).set(bearer(owner.token));
     expect(list.status).toBe(200);
     expect(JSON.stringify(list.body)).toContain(address);
+    // The list never carries the link
+    expect(JSON.stringify(list.body)).not.toContain('/accept-invite/');
+  });
+
+  it('gives the inviter the link to share themselves, and the link works', async () => {
+    const address = uniqueEmail('bounce');
+    const res = await invite(address, roleIds.Viewer);
+    expect(res.body.emailSent).toBe(false);
+    const link = String(res.body.inviteLink);
+    const token = link.split('/').pop()!;
+    expect(link).toContain('/accept-invite/');
+    const shown = await preview(token);
+    expect(shown.status).toBe(200);
+  });
+
+  it('keeps the link out of the response when the email went out', async () => {
+    const res = await invite(uniqueEmail('delivered'), roleIds.Viewer);
+    expect(res.body.emailSent).toBe(true);
+    expect(res.body).not.toHaveProperty('inviteLink');
   });
 });
 

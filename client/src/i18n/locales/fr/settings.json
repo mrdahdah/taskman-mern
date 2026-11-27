@@ -541,7 +541,9 @@
       "title": "Annuler cette invitation ?",
       "description": "L’invitation envoyée à {{email}} cessera de fonctionner.",
       "confirm": "Annuler l’invitation"
-    }
+    },
+    "resendLinkCopied": "L’e-mail à {{email}} n’a pas pu être envoyé. Un nouveau lien d’invitation a été copié : collez-le dans un message.",
+    "resendLinkReady": "L’e-mail à {{email}} n’a pas pu être envoyé. Copiez le nouveau lien : {{link}}"
   },
   "invite": {
     "title": "Inviter un membre",
@@ -554,7 +556,10 @@
     "emailPlaceholder": "collegue@entreprise.com",
     "role": "Rôle",
     "rolesFailed": "Impossible de charger les rôles. Fermez cette boîte de dialogue et réessayez.",
-    "sendFailed": "Impossible d’envoyer l’invitation. Réessayez."
+    "sendFailed": "Impossible d’envoyer l’invitation. Réessayez.",
+    "emailFailedShareLink": "Invitation créée, mais l’e-mail n’a pas pu être envoyé. Copiez le lien ci-dessous et envoyez-le vous-même (Gmail, WhatsApp...). Il ne sert qu’une fois et expire comme l’e-mail.",
+    "linkLabel": "Lien d’invitation",
+    "linkHint": "Seule l’adresse invitée peut l’utiliser."
   },
   "createWorkspace": {
     "title": "Créer un espace de travail",

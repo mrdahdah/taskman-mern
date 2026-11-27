@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../utils/api';
 import { Alert, Field, fieldMessageId } from '@/components/ds';
 import { Input } from '@/components/ui/input';
+import { CopyButton } from '@/features/developers/components/CopyButton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { validateEmail } from '@/components/auth/validation';
 import FormDialog from './FormDialog';
@@ -41,6 +42,8 @@ const InviteMemberModal = ({
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [emailWarning, setEmailWarning] = useState(false);
+  // Returned by the API only when the email could not be sent, so the inviter can share it themselves
+  const [inviteLink, setInviteLink] = useState('');
 
   const emailError = emailTouched ? validateEmail(email) : '';
 
@@ -89,16 +92,19 @@ const InviteMemberModal = ({
     setLoading(true);
 
     setEmailWarning(false);
+    setInviteLink('');
 
     try {
-      const response = await api.post<{ emailSent?: boolean }>(`/workspaces/${workspaceSlug}/invitations`, {
+      const response = await api.post<{ emailSent?: boolean; inviteLink?: string }>(`/workspaces/${workspaceSlug}/invitations`, {
         email: email.trim(),
         roleId,
       });
 
       // The invitation exists either way; only auto-close when the email really went out
-      if (response.data?.emailSent === false) setEmailWarning(true);
-      else setSuccess(true);
+      if (response.data?.emailSent === false) {
+        setEmailWarning(true);
+        setInviteLink(response.data.inviteLink ?? '');
+      } else setSuccess(true);
       setEmail('');
       setEmailTouched(false);
       if (onInvited) onInvited();
@@ -117,6 +123,7 @@ const InviteMemberModal = ({
       setError('');
       setSuccess(false);
       setEmailWarning(false);
+      setInviteLink('');
     }
     onOpenChange(isOpen);
   };
@@ -138,7 +145,26 @@ const InviteMemberModal = ({
       error={error}
     >
       {success && <Alert tone="success">{t('invite.sent')}</Alert>}
-      {emailWarning && <Alert tone="warning">{t('invite.emailFailed')}</Alert>}
+      {emailWarning && (
+        <Alert tone="warning">
+          {inviteLink ? t('invite.emailFailedShareLink') : t('invite.emailFailed')}
+        </Alert>
+      )}
+      {inviteLink && (
+        <Field label={t('invite.linkLabel')} htmlFor="invite-link" hint={t('invite.linkHint')}>
+          <div className="flex gap-2">
+            <Input
+              id="invite-link"
+              readOnly
+              value={inviteLink}
+              onFocus={(e) => e.currentTarget.select()}
+              aria-describedby={fieldMessageId('invite-link')}
+              className="h-11 min-w-0 flex-1 rounded-lg border-slate-300 bg-slate-50 font-mono text-sm shadow-none sm:h-9"
+            />
+            <CopyButton value={inviteLink} label={t('invite.linkLabel')} />
+          </div>
+        </Field>
+      )}
 
       <Field label={t('invite.email')} htmlFor="invite-email" required error={emailError}>
         <div className="relative">
