@@ -14,6 +14,29 @@ jest.mock('../api', () => ({
 
 const mockedApi = notificationsApi as jest.Mocked<typeof notificationsApi>;
 
+// A stand-in for the workspace socket: tests set its status and fire server events
+jest.mock('@/features/chat/lib/chatClient', () => {
+  const handlers = new Map<string, Set<(payload: unknown) => void>>();
+  let status = 'idle';
+  return {
+    chatClient: {
+      getState: () => ({ status }),
+      subscribe: () => () => undefined,
+      on: (event: string, handler: (payload: unknown) => void) => {
+        if (!handlers.has(event)) handlers.set(event, new Set());
+        handlers.get(event)!.add(handler);
+        return () => handlers.get(event)!.delete(handler);
+      },
+      setStatus: (next: string) => { status = next; },
+      fire: (event: string, payload: unknown = {}) => handlers.get(event)?.forEach(handler => handler(payload)),
+    },
+  };
+});
+const socket = jest.requireMock('@/features/chat/lib/chatClient').chatClient as {
+  setStatus: (status: string) => void;
+  fire: (event: string, payload?: unknown) => void;
+};
+
 const Where = () => {
   const location = useLocation();
   return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
@@ -123,6 +146,7 @@ describe('useNotificationFeed polling', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => {
     setHidden(false);
+    socket.setStatus('idle');
     jest.useRealTimers();
   });
 
@@ -141,6 +165,41 @@ describe('useNotificationFeed polling', () => {
     setHidden(false);
     await act(async () => { window.dispatchEvent(new Event('focus')); });
     expect(mockedApi.list).toHaveBeenCalledTimes(3);
+  });
+
+  it('makes no request while the socket is up: new notifications and reads arrive by push', async () => {
+    socket.setStatus('connected');
+    const { result } = renderHook(() => useNotificationFeed());
+    await act(async () => { await Promise.resolve(); });
+    expect(mockedApi.list).toHaveBeenCalledTimes(1);
+
+    const fresh = makeNotification({ _id: 'pushed', summary: 'Fix the login bug' });
+    await act(async () => { socket.fire('notifications:changed', { items: [fresh], unreadCount: 7 }); });
+    expect(result.current.items[0]._id).toBe('pushed');
+    expect(result.current.unreadCount).toBe(7);
+
+    await act(async () => { socket.fire('notifications:changed', { read: ['pushed'], unreadCount: 6 }); });
+    expect(result.current.items[0].readAt).not.toBeNull();
+    expect(result.current.unreadCount).toBe(6);
+
+    // No minute poll, no refetch on focus
+    await act(async () => { jest.advanceTimersByTime(POLL_INTERVAL_MS * 10); });
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(mockedApi.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('refetches after a reconnection only when the server state differs', async () => {
+    socket.setStatus('connected');
+    const { result } = renderHook(() => useNotificationFeed());
+    await act(async () => { await Promise.resolve(); });
+    const newest = result.current.items[0]?._id ?? null;
+    const unread = result.current.unreadCount;
+
+    await act(async () => { socket.fire('live:hello', { notifications: { unreadCount: unread, latest: newest } }); });
+    expect(mockedApi.list).toHaveBeenCalledTimes(1);
+
+    await act(async () => { socket.fire('live:hello', { notifications: { unreadCount: unread + 1, latest: 'other' } }); });
+    expect(mockedApi.list).toHaveBeenCalledTimes(2);
   });
 
   it('stops polling when unmounted', async () => {

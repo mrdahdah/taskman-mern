@@ -49,3 +49,20 @@ export const hiddenActions = (permissions: readonly string[]): string[] => [
   ...(permissions.includes('settings:manage') ? [] : actionsOf(AUDIT_AREAS)),
   ...(permissions.includes('projects:read') ? [] : actionsOf(PROJECT_AREAS)),
 ];
+
+/** Who may see an entry of the change feed: every reader, readers of projects, or workspace managers. */
+export type ChangeVisibility = 'task' | 'project' | 'audit';
+
+export const visibilityOf = (action: string): ChangeVisibility => {
+  const area = action.split('.')[0];
+  if (AUDIT_AREAS.includes(area)) return 'audit';
+  if (PROJECT_AREAS.includes(area)) return 'project';
+  return 'task';
+};
+
+/** The visibilities a member with these permissions may read (the same rule as `hiddenActions`). */
+export const visibleKinds = (permissions: readonly string[]): ChangeVisibility[] => [
+  'task',
+  ...(permissions.includes('projects:read') ? ['project' as const] : []),
+  ...(permissions.includes('settings:manage') ? ['audit' as const] : []),
+];

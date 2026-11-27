@@ -2,6 +2,7 @@ import { Request } from 'express';
 import mongoose from 'mongoose';
 import Task from '../models/taskModel.js';
 import Notification, { MAX_NOTIFICATION_SUMMARY, NotificationType } from '../models/notificationModel.js';
+import { pushNotifications } from '../realtime/liveSignals.js';
 import User from '../models/userModel.js';
 import { notificationTemplate } from './emailTemplates.js';
 import { getClientUrl } from './requestHelpers.js';
@@ -174,6 +175,7 @@ const deliver = async (delivery: Delivery, plans: PlannedNotification[]): Promis
       summary: task.title.slice(0, MAX_NOTIFICATION_SUMMARY),
     })));
     stored = true;
+    await pushNotifications(created.map(row => row._id));
   } catch (error) {
     console.error('notify insert error:', (error as Error).message);
   }

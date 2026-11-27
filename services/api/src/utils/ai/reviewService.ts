@@ -3,6 +3,7 @@ import { waitUntil } from '@vercel/functions';
 import Activity from '../../models/activityModel.js';
 import AiReview, { MAX_OMITTED_FILES, type IAiReview } from '../../models/aiReviewModel.js';
 import Notification from '../../models/notificationModel.js';
+import { pushChange, pushNotifications } from '../../realtime/liveSignals.js';
 import Project from '../../models/projectModel.js';
 import Task, { type ITask } from '../../models/taskModel.js';
 import User from '../../models/userModel.js';
@@ -183,7 +184,7 @@ const failReview = async (reviewId: Id, message: string): Promise<void> => {
 const tellRequester = async (review: IAiReview, workspaceSlug: string, taskTitle: string): Promise<void> => {
   if (!review.requestedBy) return;
   try {
-    await Notification.create({
+    const created = await Notification.create({
       user: review.requestedBy,
       workspace: review.workspace,
       actor: review.requestedBy,
@@ -191,6 +192,7 @@ const tellRequester = async (review: IAiReview, workspaceSlug: string, taskTitle
       task: review.task,
       summary: taskTitle.slice(0, 140),
     });
+    await pushNotifications([created._id]);
     const user = await User.findById(review.requestedBy).select('notifications').lean();
     if (isPushConfigured() && user?.notifications?.push !== false) {
       await sendPushToUser(String(review.requestedBy), {
@@ -300,7 +302,7 @@ export const runReview = async (reviewId: Id | string): Promise<void> => {
     if (!saved) return;
 
     try {
-      await Activity.create({
+      const entry = await Activity.create({
         workspace: saved.workspace,
         actor: saved.requestedBy ?? undefined,
         action: 'ai.review_completed',
@@ -308,6 +310,8 @@ export const runReview = async (reviewId: Id | string): Promise<void> => {
         task: saved.task,
         changes: [{ field: 'verdict', to: result.verdict }],
       });
+      const requester = saved.requestedBy ? await User.findById(saved.requestedBy).select('name').lean() : null;
+      await pushChange({ _id: saved.workspace }, { ...entry.toObject(), actor: requester ? { _id: requester._id, name: requester.name } : null });
     } catch (error) {
       console.error('ai review activity error:', (error as Error).message);
     }

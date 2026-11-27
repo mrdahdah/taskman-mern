@@ -18,7 +18,7 @@ We acknowledge reports within 3 working days.
 | Input | express-validator on every write; NoSQL operator injection rejected; request bodies limited to 100 kB |
 | Abuse | Rate limits on authentication, sensitive actions and the whole API |
 | Transport and browser | HTTPS with HSTS, strict Content Security Policy, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` |
-| Realtime chat | Sockets authenticate with the session JWT and a valid database session (API tokens refused), re-check access every 30 seconds, and are rate limited. See below |
+| Realtime (chat and live updates) | Sockets authenticate with the session JWT and a valid database session (API tokens refused), re-check access every 30 seconds, and are rate limited. See below |
 | Files | Upload type allow-list (no SVG/HTML), size limit, members-only downloads served as attachments |
 | Audit | Append-only activity log (who, what, when, IP, device) for tasks, projects, sprints, members, invitations, settings and exports, kept 365 days; owners and admins can filter and export it |
 | Data exposure | Users never serialize password or token hashes; public user fields only (name, avatar) on tasks |
@@ -254,6 +254,11 @@ requirements document to the same third-party provider as the code review, so it
   receive short previews (100 characters); private channels and direct messages are announced to their members' `user:`
   rooms only. The REST API applies the same rule (`canAccessChannel`), answers 404 for channels that are not visible and
   always filters by the workspace of the request.
+- **Live updates follow the feed's permissions.** Activity entries are pushed to `live:<workspaceId>:<kind>` rooms
+  (`task`, `project`, `audit`). A socket joins a kind's room only if its member could read those entries over HTTP
+  (`tasks:read`; `projects:read` for projects and sprints; `settings:manage` for audit, token and webhook entries) and
+  meets the workspace's two-factor policy, and the 30-second sweep leaves rooms whose access was lost. Notifications and
+  reads go only to the recipient's `user:` room. `live:hello` holds feed positions and counts, no content.
 - **Staying authorized.** Every 30 seconds each live socket is re-checked: a signed-out or revoked session is
   disconnected, workspaces the person left are dropped from its rooms, and channel rooms they can no longer read are left.
   A socket also ends when the function's maximum duration is reached.

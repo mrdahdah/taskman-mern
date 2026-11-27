@@ -1,6 +1,7 @@
 import { Request } from 'express';
 import mongoose from 'mongoose';
 import Activity, { ActivityAction, IActivityChange, MAX_CHANGE_VALUE } from '../models/activityModel.js';
+import { pushChange } from '../realtime/liveSignals.js';
 
 type Id = mongoose.Types.ObjectId | string;
 
@@ -100,6 +101,9 @@ export const recordActivity = async (req: Request, input: ActivityInput): Promis
       ip: req.ip?.slice(0, 64),
       userAgent: req.get('user-agent')?.slice(0, 200),
     });
+    // Members who may see the entry get it at once over the workspace socket
+    const actor = req.user ? { _id: req.user._id, name: (req.user as { name?: string }).name ?? '' } : null;
+    await pushChange(req.workspace as { _id: Id; slug?: string }, { ...entry.toObject(), actor });
     if (listeners.length > 0) {
       await notifyListeners(req, { ...input, workspace, actor: req.user?._id as Id | undefined, createdAt: entry.createdAt });
     }
