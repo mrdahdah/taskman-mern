@@ -15,6 +15,7 @@ import {
   type ChatContext,
 } from '../utils/chatService.js';
 import { hashToken } from '../utils/tokens.js';
+import { LIVE_HELLO, liveHello, liveMemberships, liveRoomsOf } from './liveSignals.js';
 import { eventsCollection, hasBackplane, rooms, setLocalServer } from './publish.js';
 import { createSocketLimiter, createThrottle, isPlainObject } from './rateLimiter.js';
 
@@ -48,6 +49,8 @@ interface SocketData {
   tokenHash: string;
   workspaces: string[];
   channels: Map<string, string>;
+  /** Live update rooms (`live:<workspace>:<kind>`) this member may receive, re-checked by the sweep. */
+  live: string[];
 }
 
 const dataOf = (socket: Socket): SocketData => socket.data as SocketData;
@@ -126,7 +129,7 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
         next(new Error('too many connections'));
         return;
       }
-      socket.data = { userId, name: user.name, tokenHash, workspaces: [], channels: new Map() } satisfies SocketData;
+      socket.data = { userId, name: user.name, tokenHash, workspaces: [], channels: new Map(), live: [] } satisfies SocketData;
       next();
     } catch {
       next(new Error('unauthorized'));
@@ -230,9 +233,12 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
 
     // Rooms and presence come after the handlers are in place, so early events are not lost
     (async () => {
-      const workspaces = await memberWorkspaceIds(data.userId);
+      const [workspaces, memberships] = await Promise.all([memberWorkspaceIds(data.userId), liveMemberships(data.userId)]);
       data.workspaces = workspaces;
-      await socket.join([rooms.user(data.userId), ...workspaces.map(rooms.workspace)]);
+      data.live = liveRoomsOf(memberships);
+      await socket.join([rooms.user(data.userId), ...workspaces.map(rooms.workspace), ...data.live]);
+      // What changed while this browser was away (it compares and reads the feed only if it missed something)
+      socket.emit(LIVE_HELLO, await liveHello(data.userId, memberships));
       await presenceUp(workspaces, data.userId, instance);
       // Closed while setting up: the disconnect handler may have run before the count went up
       if (socket.disconnected) await presenceDown(workspaces, data.userId, instance);
@@ -266,6 +272,16 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
         if (!data.workspaces.includes(workspace)) await socket.join(rooms.workspace(workspace));
       }
       data.workspaces = [...current];
+
+      // Live rooms follow role changes, removals and the two-factor policy
+      const live = new Set(liveRoomsOf(await liveMemberships(data.userId)));
+      for (const room of data.live) {
+        if (!live.has(room)) await socket.leave(room);
+      }
+      for (const room of live) {
+        if (!data.live.includes(room)) await socket.join(room);
+      }
+      data.live = [...live];
 
       for (const [channelId, workspace] of [...data.channels]) {
         const key = `${data.userId}:${workspace}`;

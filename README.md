@@ -82,8 +82,8 @@ Docs: [Presentation guide](docs/PRESENTATION_GUIDE.md) (demo script, architectur
 - **Single sign-on**: "Continue with Google / Microsoft" (OpenID Connect with PKCE), off until configured
 - **Wiki** (sidebar → Wiki, or the project's Wiki tab): nested Markdown pages per workspace or project, live preview,
   task keys become links, version history with restore, edit conflicts detected
-- **Live updates**: changes by teammates appear without reloading (a light change feed, no websockets needed), with an
-  "Also viewing" indicator on tasks
+- **Live updates**: changes by teammates appear within a second without reloading (pushed over the workspace
+  WebSocket, with a polling fallback), with an "Also viewing" indicator on tasks
 - **List columns and filters**: choose list columns (including custom fields), filter by custom fields and releases,
   and save those filters in views
 
@@ -416,6 +416,25 @@ Typing `@` suggests members; a tagged member gets a bell notification (and a dev
 `chat:message_updated`, `chat:message_deleted`, `chat:activity` (unread badges), `chat:channel`, `chat:typing` and
 `presence:update`.
 
+The same connection carries the live views of the whole app, so a connected browser polls nothing:
+
+- `live:change` `{ workspace, cursor, change }`: every entry written to the activity log (`recordActivity`, the GitHub
+  webhook, AI reviews) is pushed to the room of its visibility in its workspace, `live:<workspaceId>:task|project|audit`.
+  A socket joins those rooms only when its member may read that kind of entry in the HTTP feed (`tasks:read`, plus
+  `projects:read` for projects and sprints, `settings:manage` for the audit trail, tokens and webhooks) and meets the
+  workspace's two-factor policy; the 30-second sweep re-checks this after role changes.
+- `notifications:changed`: new notifications (serialized like `GET /api/notifications`) and the unread total go to the
+  recipient's `user:<id>` room, and so do reads, so other tabs and devices follow.
+- `live:hello`: sent on every connection (Vercel ends a socket after `maxDuration`, so every 5 minutes): the newest feed
+  position per workspace and the notification state. The browser reads the feed or its notifications over HTTP only when
+  they differ from what it has, i.e. only when it really missed something while disconnected.
+- `plan:updated` reports the progress of a document plan to the person who uploaded it.
+
+Code: `services/api/src/realtime/liveSignals.ts` (server), `client/src/features/live/hooks/useLiveChanges.ts` and
+`client/src/features/notifications/hooks/useNotificationFeed.ts` (client). When the socket is down (or has not connected
+8 seconds after the page loads) the feed falls back to polling every 10 seconds (pausing after 2 minutes without
+interaction) and the bell to polling every minute; both stop again once the socket is back.
+
 - **Locally** the Socket.IO server is attached to the API's HTTP server (`services/api/src/server.ts`), nothing else to run.
 - **On Vercel** a second function, `api/socket.ts`, exports an `http.Server` running Socket.IO (Vercel Functions accept
   WebSocket upgrades, but not long polling, hence websocket-only). `vercel.json` routes `/api/socket/*` to it before the
@@ -456,8 +475,8 @@ https://taskman-mauve.vercel.app after each release (desktop and a 375 px phone 
   and resending from the Team page copies the new link.
 - The session token is kept in `localStorage` (an HttpOnly cookie is planned now that the app is same-origin);
   sign-ins last 7 days and can be revoked per device.
-- Task changes by teammates arrive by short polling (a few seconds); only chat uses WebSockets. On a database that is not a
-  replica set, chat runs as a single server instance.
+- Live updates are pushed over the workspace WebSocket. On a database that is not a replica set the socket runs as a single
+  server instance, and a REST function that is not that instance cannot push: browsers then rely on the polling fallback.
 - Offline mode is read-only (the app shell and last data are cached; edits need a connection).
 - Deleting a task asks for confirmation and can still be undone for 6 seconds.
 

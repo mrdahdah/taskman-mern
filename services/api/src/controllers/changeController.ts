@@ -5,6 +5,7 @@ import Activity from '../models/activityModel.js';
 import Presence, { PRESENCE_TTL_SECONDS } from '../models/presenceModel.js';
 import Task from '../models/taskModel.js';
 import { EMPTY_CURSOR, afterCursor, formatCursor, hiddenActions, parseCursor } from '../utils/changeCursor.js';
+import { toChange, type ChangeEntry } from '../utils/changeView.js';
 import { PUBLIC_USER_FIELDS, handleError, hasValidationErrors, workspaceOf } from './taskController.js';
 
 // More new entries than this and the client reloads everything instead of replaying them
@@ -80,20 +81,7 @@ export const getChanges = async (req: Request, res: Response): Promise<void> => 
     const last = entries[entries.length - 1];
     res.status(200).json({
       cursor: last ? formatCursor(last) : rawSince,
-      changes: entries.map(entry => {
-        const actor = entry.actor as unknown as { _id: mongoose.Types.ObjectId; name?: string } | null;
-        return {
-          id: String(entry._id),
-          action: entry.action,
-          task: entry.task ? String(entry.task) : undefined,
-          project: entry.project ? String(entry.project) : undefined,
-          sprint: entry.sprint ? String(entry.sprint) : undefined,
-          actor: actor?._id ? { _id: String(actor._id), name: actor.name ?? '' } : null,
-          summary: entry.summary,
-          fields: (entry.changes ?? []).map(({ field, from, to }) => ({ field, from, to })),
-          at: entry.createdAt.toISOString(),
-        };
-      }),
+      changes: entries.map(entry => toChange(entry as unknown as ChangeEntry)),
     });
   } catch (error) {
     handleError(res, error, 'getChanges');

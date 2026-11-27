@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Activity from '../models/activityModel.js';
+import { pushChange } from '../realtime/liveSignals.js';
 import Project from '../models/projectModel.js';
 import Task, { ITaskLink, MAX_TASK_LINKS } from '../models/taskModel.js';
 import Workspace from '../models/workspaceModel.js';
@@ -56,7 +57,7 @@ const transitionTask = async (workspaceId: Id, taskId: Id, transition: GithubTra
   ).lean();
   if (!before) return;
   try {
-    await Activity.create({
+    const entry = await Activity.create({
       workspace: workspaceId,
       // No actor: the change came from GitHub, not from a member
       action: 'task.updated',
@@ -64,6 +65,7 @@ const transitionTask = async (workspaceId: Id, taskId: Id, transition: GithubTra
       task: taskId,
       changes: [{ field: 'status', from: before.status, to: rule.to }],
     });
+    await pushChange({ _id: workspaceId }, { ...entry.toObject(), actor: null });
   } catch (error) {
     console.error('github webhook activity error:', (error as Error).message);
   }

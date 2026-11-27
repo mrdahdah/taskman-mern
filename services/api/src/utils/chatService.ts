@@ -8,6 +8,7 @@ import Role from '../models/roleModel.js';
 import User from '../models/userModel.js';
 import Workspace from '../models/workspaceModel.js';
 import { emitToRooms, rooms } from '../realtime/publish.js';
+import { pushNotifications } from '../realtime/liveSignals.js';
 import { parseChatMentions, previewOf } from './chat.js';
 import { loadMentionCandidates, wantsPush } from './notify.js';
 import { isPushConfigured, sendPushToUser } from './webPush.js';
@@ -222,6 +223,7 @@ const notifyMentioned = async (ctx: ChatContext, channel: IChatChannel, mentione
     const created = await Notification.insertMany(recipients.map(user => ({
       user, workspace: ctx.workspace._id, actor: ctx.userId, type: 'chat.mention', channel: channel._id, summary,
     })));
+    await pushNotifications(created.map(row => row._id));
     if (!isPushConfigured()) return;
     const users = await User.find({ _id: { $in: recipients } }).select('notifications');
     await Promise.allSettled(users.map(async user => {

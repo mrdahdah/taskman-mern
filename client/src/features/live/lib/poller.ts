@@ -24,19 +24,32 @@ export interface Poller {
   setVisible: (visible: boolean) => void;
   /** Focus or reconnect: poll now instead of waiting for the timer. */
   pollNow: () => void;
+  /**
+   * Read once now, also while pushed (catching up after a disconnection). A request made during a poll runs one more
+   * poll right after it, so nothing is missed.
+   */
+  catchUp: () => void;
+  /**
+   * Changes arrive by push (the workspace socket is connected): no timer and no poll on focus, visibility or activity;
+   * only `catchUp` reads. False goes back to regular polling, starting with a poll at once.
+   */
+  setPushed: (pushed: boolean) => void;
 }
 
 /**
  * Schedules polls without any DOM knowledge (the hook feeds it events, tests feed it fake timers).
  * Every `intervalMs` while the tab is visible and the user was active in the last `idleAfterMs`;
- * after `n` failures in a row the delay doubles up to `maxBackoffMs`.
+ * after `n` failures in a row the delay doubles up to `maxBackoffMs`. Nothing at all while pushed.
  */
 export const createPoller = ({
   poll, onState, intervalMs = POLL_INTERVAL_MS, idleAfterMs = IDLE_AFTER_MS, maxBackoffMs = MAX_BACKOFF_MS, now = Date.now,
 }: PollerOptions): Poller => {
   let running = false;
   let visible = true;
+  let pushed = false;
   let inflight = false;
+  // A poll was asked for while one was running
+  let again = false;
   let failures = 0;
   let lastActivity = now();
   let lastSyncAt: number | null = null;
@@ -58,6 +71,11 @@ export const createPoller = ({
   const schedule = () => {
     clearTimer();
     if (!running) return;
+    if (pushed) {
+      // Updates keep arriving by push, also while the user is idle
+      setState(failures > 0 ? 'reconnecting' : 'live');
+      return;
+    }
     if (!visible || idle()) {
       setState('paused');
       return;
@@ -66,7 +84,11 @@ export const createPoller = ({
   };
 
   async function run(): Promise<void> {
-    if (inflight || !running) return;
+    if (!running) return;
+    if (inflight) {
+      again = true;
+      return;
+    }
     inflight = true;
     clearTimer();
     try {
@@ -82,6 +104,11 @@ export const createPoller = ({
       setState('reconnecting');
     } finally {
       inflight = false;
+    }
+    if (again && running) {
+      again = false;
+      void run();
+      return;
     }
     schedule();
   }
@@ -101,21 +128,23 @@ export const createPoller = ({
       if (running) return;
       running = true;
       lastActivity = now();
-      void run();
+      if (pushed) schedule();
+      else void run();
     },
     stop() {
       running = false;
+      again = false;
       clearTimer();
       setState('off');
     },
     activity() {
       const wasIdle = running && idle();
       lastActivity = now();
-      if (wasIdle && visible && !inflight) void run();
+      if (wasIdle && visible && !inflight && !pushed) void run();
     },
     setVisible(next) {
       visible = next;
-      if (!running) return;
+      if (!running || pushed) return;
       if (!next) {
         clearTimer();
         setState('paused');
@@ -125,11 +154,29 @@ export const createPoller = ({
       }
     },
     pollNow() {
-      if (!running || !visible) return;
+      if (!running || !visible || pushed) return;
       // A fresh connection should not wait out a long backoff
       failures = 0;
       lastActivity = now();
       void run();
+    },
+    catchUp() {
+      if (!running) return;
+      void run();
+    },
+    setPushed(next) {
+      if (next === pushed) return;
+      pushed = next;
+      if (!running) return;
+      if (pushed) {
+        if (!inflight) schedule();
+      } else if (visible) {
+        // Back to polling: read at once, what was pushed until now may have stopped mid-way
+        lastActivity = now();
+        void run();
+      } else {
+        schedule();
+      }
     },
   };
 };

@@ -185,4 +185,63 @@ describe('createPoller', () => {
     expect(states).toEqual([]);
     expect(poll).toHaveBeenCalledTimes(1);
   });
+
+  describe('pushed (the workspace socket is connected)', () => {
+    it('never polls on its own: no timer, no poll on focus, visibility or activity, and no idle pause', async () => {
+      const { poll, poller, states } = setup();
+      poller.setPushed(true);
+      poller.start();
+      await flush();
+      expect(poll).not.toHaveBeenCalled();
+      expect(states).toEqual(['live']);
+
+      await advance(IDLE_AFTER_MS + POLL_INTERVAL_MS * 20);
+      poller.pollNow();
+      poller.activity();
+      poller.setVisible(false);
+      poller.setVisible(true);
+      await flush();
+      expect(poll).not.toHaveBeenCalled();
+      expect(states).toEqual(['live']);
+    });
+
+    it('reads once on catchUp, and a catchUp during a poll runs a single follow-up', async () => {
+      let release: () => void = () => undefined;
+      const poll = jest.fn()
+        .mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve; }))
+        .mockResolvedValue(undefined);
+      const { poller } = setup(poll);
+      poller.setPushed(true);
+      poller.start();
+      poller.catchUp();
+      poller.catchUp();
+      poller.catchUp();
+      expect(poll).toHaveBeenCalledTimes(1);
+
+      release();
+      await flush();
+      await flush();
+      expect(poll).toHaveBeenCalledTimes(2);
+      await advance(POLL_INTERVAL_MS * 5);
+      expect(poll).toHaveBeenCalledTimes(2);
+    });
+
+    it('polls at once and then every 10 s when the socket goes away', async () => {
+      const { poll, poller } = setup();
+      poller.setPushed(true);
+      poller.start();
+      await flush();
+
+      poller.setPushed(false);
+      await flush();
+      expect(poll).toHaveBeenCalledTimes(1);
+      await advance(POLL_INTERVAL_MS);
+      expect(poll).toHaveBeenCalledTimes(2);
+
+      // And stops again once the socket is back
+      poller.setPushed(true);
+      await advance(POLL_INTERVAL_MS * 3);
+      expect(poll).toHaveBeenCalledTimes(2);
+    });
+  });
 });
