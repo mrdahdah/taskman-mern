@@ -49,8 +49,11 @@ const sendInvitationEmail = async (
   }
 };
 
-/** Public shape of an invitation after create / resend (never the token). */
-const invitationResponse = (invitation: IInvitation, emailSent: boolean) => ({
+/**
+ * Public shape of an invitation after create / resend. The link is returned to the inviter only when the email
+ * could not be sent (provider down, domain not verified), so they can share it themselves; otherwise it stays in the email.
+ */
+const invitationResponse = (invitation: IInvitation, emailSent: boolean, token: string) => ({
   _id: invitation._id,
   email: invitation.email,
   roleId: invitation.roleId,
@@ -58,6 +61,7 @@ const invitationResponse = (invitation: IInvitation, emailSent: boolean) => ({
   expiresAt: invitation.expiresAt,
   // Lets the inviter know the invitee will not get the email (provider down or not configured)
   emailSent,
+  ...(emailSent ? {} : { inviteLink: buildInviteLink(token) }),
 });
 
 /** Same email normalisation as signup, so the invited address matches the account address. */
@@ -135,7 +139,7 @@ export const createInvitation = async (req: Request, res: Response): Promise<voi
     });
 
     const emailSent = await sendInvitationEmail(workspace.name, role.name, inviterId, normalizedEmail, token);
-    res.status(201).json(invitationResponse(invitation, emailSent));
+    res.status(201).json(invitationResponse(invitation, emailSent, token));
   } catch (error) {
     console.error('createInvitation error:', error);
     res.status(500).json({ message: 'Server error' });
@@ -248,7 +252,7 @@ export const resendInvitation = async (req: Request, res: Response): Promise<voi
     });
 
     const emailSent = await sendInvitationEmail(workspace.name, role.name, inviterId, invitation.email, token);
-    res.status(200).json(invitationResponse(invitation, emailSent));
+    res.status(200).json(invitationResponse(invitation, emailSent, token));
   } catch (error) {
     console.error('resendInvitation error:', error);
     res.status(500).json({ message: 'Server error' });

@@ -13,6 +13,7 @@ import {
 import api, { getApiErrorMessage } from '../utils/api';
 import { roleDisplayName } from '../components/settings/rbac';
 import { currentLocale } from '@/i18n/format';
+import { copyToClipboard } from '@/features/tasks/lib/taskKey';
 
 interface Member {
   user: { _id: string; name: string; email: string };
@@ -185,12 +186,17 @@ const TeamMembersPage = () => {
   const handleResend = async (invitation: Invitation) => {
     setResendingId(invitation._id);
     try {
-      const res = await api.post<{ emailSent?: boolean; expiresAt: string }>(
+      const res = await api.post<{ emailSent?: boolean; expiresAt: string; inviteLink?: string }>(
         `/workspaces/${workspaceSlug}/invitations/${invitation._id}/resend`,
       );
       setInvitations((list) => list.map((inv) => (inv._id === invitation._id ? { ...inv, expiresAt: res.data.expiresAt } : inv)));
-      if (res.data.emailSent === false) toast.error(t('team.resendEmailFailed', { email: invitation.email }));
-      else toast.success(t('team.resent', { email: invitation.email }));
+      if (res.data.emailSent === false) {
+        // The API hands back the link when the email failed: copy it so the inviter can send it themselves
+        const link = res.data.inviteLink;
+        if (!link) toast.error(t('team.resendEmailFailed', { email: invitation.email }));
+        else if (await copyToClipboard(link)) toast.info(t('team.resendLinkCopied', { email: invitation.email }));
+        else toast.error(t('team.resendLinkReady', { email: invitation.email, link }));
+      } else toast.success(t('team.resent', { email: invitation.email }));
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('team.resendFailed')));
     } finally {
