@@ -28,6 +28,7 @@ import {
   updateCustomRole,
   deleteCustomRole,
 } from '../controllers/roleController.js';
+import { resetWorkspaceData, transferOwnership } from '../controllers/workspaceAdminController.js';
 import { protect, rejectApiToken } from '../middleware/authMiddleware.js';
 import { requirePermission } from '../middleware/permissionMiddleware.js';
 import { getWorkspaceActivity } from '../controllers/activityController.js';
@@ -112,6 +113,10 @@ router.post(
   requirePermission('settings:manage'),
   regenerateInviteCode
 );
+
+// Owner-only (the controller checks workspace.owner and answers 403 OWNER_ONLY)
+router.post('/:slug/transfer-ownership', protect, requirePermission('settings:manage'), transferOwnership);
+router.post('/:slug/reset', protect, requirePermission('settings:manage'), resetWorkspaceData);
 
 // ============================================================
 // Board settings (WIP limits): read with tasks:read, change with settings:manage

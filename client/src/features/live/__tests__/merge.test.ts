@@ -32,6 +32,10 @@ describe('planRefresh', () => {
       .toEqual({ tasks: false, projects: false, notifications: false });
   });
 
+  it('reloads tasks, projects and notifications when the workspace data is reset', () => {
+    expect(planRefresh(batch([change('1', 'workspace.reset')]))).toEqual({ tasks: true, projects: true, notifications: true });
+  });
+
   it('reloads everything on reset', () => {
     expect(planRefresh(batch([], true))).toEqual({ tasks: true, projects: true, notifications: true });
   });
