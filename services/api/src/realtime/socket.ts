@@ -91,24 +91,35 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
   });
   setLocalServer(io);
 
-  const backplane = (async () => {
-    try {
-      await options.ready?.();
+  // The database and the cross-instance adapter are set up on the first connection that needs them and
+  // retried on the next one when that fails (a transient Atlas outage at cold start must not leave this
+  // instance refusing every socket until it is recycled).
+  let adapterReady: Promise<void> | null = null;
+  const ensureAdapter = (): Promise<void> => {
+    adapterReady ??= (async () => {
       if (await hasBackplane()) {
         // The adapter wants the native driver collection; mongoose bundles a compatible driver
         io.adapter(createAdapter((await eventsCollection()) as never, { addCreatedAtField: true }));
       }
-    } catch (error) {
-      console.error('realtime backplane error:', (error as Error).message);
-    }
-  })();
+    })().catch(error => {
+      adapterReady = null;
+      throw error;
+    });
+    return adapterReady;
+  };
+  const ensureDatabase = async (): Promise<void> => {
+    await options.ready?.();
+    await ensureAdapter();
+  };
+  // Warm up at start; a failure here is retried by the first socket
+  ensureDatabase().catch(error => console.error('realtime backplane error:', (error as Error).message));
 
   // ---------------------------------------------------------------
   // Authentication (same checks as the protect middleware)
   // ---------------------------------------------------------------
   io.use(async (socket, next) => {
     try {
-      await backplane;
+      await ensureDatabase();
       const token = (socket.handshake.auth as { token?: unknown } | undefined)?.token;
       if (typeof token !== 'string' || token.length === 0 || token.length > MAX_TOKEN_LENGTH || token.startsWith(API_TOKEN_PREFIX)) {
         next(new Error('unauthorized'));
@@ -255,6 +266,9 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
   // (sign-out of the session, removal from a workspace, a private channel changing)
   // ---------------------------------------------------------------
   const sweep = async (): Promise<void> => {
+    // Nobody connected: nothing to refresh (and no database round trip on an idle instance)
+    if (io.sockets.sockets.size === 0) return;
+    await ensureDatabase();
     await presenceTouch(instance);
     const contexts = new Map<string, Promise<ChatContext | null>>();
     for (const socket of io.sockets.sockets.values()) {
