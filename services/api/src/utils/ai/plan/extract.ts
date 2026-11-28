@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { pageText, type PdfTextItem } from './pdfText.js';
 import { normalizeText } from './text.js';
 
 // Turns an uploaded requirements document into plain text. The file type is decided by its extension AND its first
@@ -147,11 +148,6 @@ const readDocx = async (buffer: Buffer): Promise<string> => {
   }
 };
 
-interface PdfTextItem {
-  str?: string;
-  hasEOL?: boolean;
-}
-
 const readPdf = async (buffer: Buffer): Promise<string> => {
   // Loaded on first use: the PDF reader is large and most requests never need it
   const { getDocumentProxy } = await import('unpdf');
@@ -173,12 +169,8 @@ const readPdf = async (buffer: Buffer): Promise<string> => {
     for (let number = 1; number <= last && collected < MAX_COLLECTED_CHARS; number += 1) {
       const page = await pdf.getPage(number);
       const content = await page.getTextContent();
-      let text = '';
-      for (const item of content.items as PdfTextItem[]) {
-        if (typeof item.str !== 'string') continue;
-        text += item.str;
-        text += item.hasEOL ? '\n' : ' ';
-      }
+      // Lines in reading order (right-to-left scripts included), see pdfText.ts
+      const text = pageText(content.items as PdfTextItem[]);
       pages.push(text);
       collected += text.length;
       page.cleanup();
