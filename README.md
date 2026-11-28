@@ -7,7 +7,7 @@ A MERN task manager for teams: users sign up, create or join workspaces, and pla
 |---|---|
 | Web (`client/`) | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn (Base UI), axios |
 | API (`services/api/`) | Node.js, Express 5, TypeScript, Mongoose 9 (MongoDB), JWT + DB sessions |
-| Analyzer (`services/document-analyzer/`) | Python 3.12, uv, FastAPI, DocuMind SDK 0.2.2 |
+| Analyzer (`services/document-analyzer/`) | Python 3.12, uv, FastAPI: the rules engine of the "Python" mode (no AI) |
 | Contracts (`packages/contracts/`) | JSON Schema + golden fixture shared by Node and Python |
 | Tests | Jest (`@swc/jest`), Testing Library |
 | Tooling | pnpm workspace, ESLint, GitHub Actions CI |
@@ -210,14 +210,28 @@ pnpm dev       # API on http://localhost:5000
 pnpm --filter client dev                 # web app on http://localhost:5173
 ```
 
-### Optional: document analyzer service
+### Create a project from a document: AI mode and Python mode
 
-The standard document-to-plan path is a small Python service in `services/document-analyzer/`. It uses
-the DocuMind SDK, which **generates** a Markdown plan from the cleaned document text; it is not an
-analysis/OCR API, and its internal pipeline may make several provider calls. It is the default engine
-(`DOCUMENT_ANALYZER_MODE=documind`), and it runs each plan on the provider of the workspace that
-uploaded the document — that workspace's endpoint, model and key travel with the request. Set
-`DOCUMENT_ANALYZER_MODE=ai` to use the single-call v1 workspace-provider path instead.
+Upload a PDF, Word (.docx), PowerPoint (.pptx), Markdown or text file (up to 4 MB, because Vercel refuses larger
+request bodies, and 200 pages or slides) and review a full plan (epics, tasks with points and acceptance criteria,
+subtasks, sprints) before anything is created. The upload screen has a toggle between two engines, each making
+**exactly one request** per plan:
+
+- **AI**: one call to Claude through the deployment's `CLAUDE_API_KEY` (there are no per-workspace keys; the workspace
+  only turns AI on or off). Up to `AI_PLAN_MAX_CHARS` (150,000) characters of text. A PDF without a text layer that
+  shows pictures (a scan, an infographic) is sent to Claude as the PDF itself, which reads its pages; a blank PDF is
+  refused without a request.
+- **Python**: one `POST /v1/plans:extract` to the Python analyzer below, a deterministic rules engine with no AI: headings
+  become epics, list items and requirement sentences (must/shall/should, user stories, MoSCoW tags) become tasks,
+  following statements become acceptance criteria, priorities come from the modal verbs, points from heuristics, and
+  sprints are filled up to the team's capacity. Up to `AI_PLAN_RULES_MAX_CHARS` (100,000). Picture-only PDFs are
+  refused with a message pointing to AI mode. It is the default when AI is not available.
+
+Text extraction stays in Node (`services/api/src/utils/ai/plan/extract.ts`): file type by content, page limits, PDF
+lines rebuilt in reading order (right-to-left included), PowerPoint slides in presentation order with titles as
+headings, bullets as list items and speaker notes.
+
+### Optional: document analyzer service (Python mode)
 
 ```bash
 pnpm dev:analyzer                         # from the repo root; uv syncs on first run
@@ -232,7 +246,7 @@ uv sync
 uv run --env-file .env uvicorn app.main:app --port 8000
 ```
 
-Then in `services/api/.env` set `DOCUMENT_ANALYZER_MODE=documind`,
+Then in `services/api/.env` set
 `DOCUMENT_ANALYZER_URL=http://127.0.0.1:8000` and the same 32+ byte
 `DOCUMENT_ANALYZER_TOKEN`. See the service README for the API, limits and rollback.
 

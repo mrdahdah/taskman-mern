@@ -1,7 +1,8 @@
-"""HTTP surface: one analysis route and a health check, nothing else."""
+"""HTTP surface: the two plan routes (AI and rules) and a health check, nothing else."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -15,10 +16,18 @@ from fastapi.responses import JSONResponse
 from .analyze import analyze
 from .auth import authorize
 from .config import DEVELOPMENT, SDK_VERSION, Settings, load_settings
-from .contracts import AnalyzeRequest, AnalyzerError, AnalyzeResponse
+from .contracts import (
+    AnalyzeRequest,
+    AnalyzerError,
+    AnalyzeResponse,
+    AnalyzerInfo,
+    ExtractRequest,
+    PlanContract,
+)
 from .engine import begin_provider_call_count, provider_call_count
 from .idempotency import ResponseCache
 from .limits import Limiter, with_timeout
+from .rules import extract_plan
 
 logger = logging.getLogger("document_analyzer")
 
@@ -192,6 +201,55 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             engine=result.analyzer.engine,
             model=result.analyzer.model,
             providerCalls=provider_call_count(),
+            latencyMs=result.analyzer.latencyMs,
+            items=len(result.plan.items),
+        )
+        return result
+
+    def run_rules(payload: ExtractRequest) -> AnalyzeResponse:
+        started = time.monotonic()
+        plan, warnings = extract_plan(payload.document.text, payload.document.fileName, payload.options)
+        return AnalyzeResponse(
+            requestId=payload.requestId,
+            plan=PlanContract.model_validate(plan),
+            analyzer=AnalyzerInfo(
+                engine="rules",
+                sdkVersion="rules-1",
+                model="rules",
+                latencyMs=int((time.monotonic() - started) * 1000),
+            ),
+            warnings=warnings,
+        )
+
+    @app.post("/v1/plans:extract", response_model=AnalyzeResponse)
+    async def extract_route(
+        request: Request,
+        payload: ExtractRequest,
+        _: None = Depends(require_token),
+    ) -> AnalyzeResponse:
+        """The deterministic engine: no model, no network, no provider credentials."""
+        active: Settings = getattr(request.app.state, "settings", None) or settings or load_settings()
+        limiter: Limiter = getattr(request.app.state, "limiter", None) or Limiter(
+            active.max_concurrency
+        )
+        if len(payload.document.text) > active.rules_max_chars:
+            raise AnalyzerError(
+                422,
+                "ANALYZER_INVALID_REQUEST",
+                f"The document text is longer than {active.rules_max_chars} characters.",
+            )
+        try:
+            async with limiter.slot():
+                result = await with_timeout(
+                    asyncio.to_thread(run_rules, payload), active.timeout_seconds
+                )
+        except AnalyzerError as error:
+            _log("extract_failed", requestId=payload.requestId, code=error.code)
+            raise
+        _log(
+            "extract_ok",
+            requestId=payload.requestId,
+            engine=result.analyzer.engine,
             latencyMs=result.analyzer.latencyMs,
             items=len(result.plan.items),
         )

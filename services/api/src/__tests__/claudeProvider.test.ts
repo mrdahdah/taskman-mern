@@ -4,53 +4,36 @@ import {
 } from '../utils/ai/anthropicClient.js';
 import { AI_PROVIDER_PRESETS, DEFAULT_CLAUDE_MODEL } from '../utils/ai/providers.js';
 import { generateJson } from '../utils/ai/provider.js';
-import { encryptSecret } from '../utils/secretBox.js';
-import { resolveWorkspaceAiConfig, sharedClaudeKeyFor } from '../utils/ai/workspaceConfig.js';
+import { resolveWorkspaceAiConfig } from '../utils/ai/workspaceConfig.js';
 import { z } from 'zod';
 
-const ENV = { CLAUDE_API_KEY: 'sk-ant-test-shared', AI_SHARED_KEY_WORKSPACES: 'masen, 64b000000000000000000001' };
+const ENV = { CLAUDE_API_KEY: 'sk-ant-test-shared' };
 
-describe('shared Claude key', () => {
-  it('is only handed to the workspaces the operator listed, by slug or id, case-insensitively', () => {
-    expect(sharedClaudeKeyFor({ id: 'x', slug: 'masen' }, ENV)).toBe('sk-ant-test-shared');
-    expect(sharedClaudeKeyFor({ id: 'x', slug: 'MASEN' }, ENV)).toBe('sk-ant-test-shared');
-    expect(sharedClaudeKeyFor({ id: '64b000000000000000000001' }, ENV)).toBe('sk-ant-test-shared');
-    expect(sharedClaudeKeyFor({ id: 'x', slug: 'stranger' }, ENV)).toBe('');
-    expect(sharedClaudeKeyFor({ id: 'x', slug: 'masen' }, { AI_SHARED_KEY_WORKSPACES: 'masen' })).toBe('');
-    expect(sharedClaudeKeyFor({ id: 'x', slug: 'masen' }, { CLAUDE_API_KEY: 'sk' })).toBe('');
+describe('the deployment Claude key', () => {
+  it('gives every workspace a ready Claude configuration', () => {
+    const config = resolveWorkspaceAiConfig('ws-1', undefined, ENV);
+    expect(config).toMatchObject({
+      available: true, protocol: 'anthropic', apiKey: 'sk-ant-test-shared',
+      provider: { id: 'anthropic', label: 'Claude (Anthropic)' }, model: DEFAULT_CLAUDE_MODEL,
+      baseURL: AI_PROVIDER_PRESETS.anthropic.baseURL, keyHint: null, problem: null,
+    });
+    expect(resolveWorkspaceAiConfig('another-workspace', { enabled: true }, ENV).apiKey).toBe('sk-ant-test-shared');
   });
 
-  it('gives a listed workspace without its own key a ready Claude configuration', () => {
-    const config = resolveWorkspaceAiConfig('ws-1', undefined, ENV, 'masen');
+  it('ignores anything a workspace stored from the old per-workspace provider', () => {
+    const config = resolveWorkspaceAiConfig('ws-2', {
+      provider: 'openai', model: 'gpt-4o', baseURL: 'https://evil.example/v1', apiKeyEncrypted: 'ciphertext', keyHint: 'abcd',
+    }, ENV);
     expect(config).toMatchObject({
-      available: true, protocol: 'anthropic', sharedKey: true, apiKey: 'sk-ant-test-shared',
-      provider: { id: 'anthropic', label: 'Claude (Anthropic)' }, model: DEFAULT_CLAUDE_MODEL,
-      baseURL: AI_PROVIDER_PRESETS.anthropic.baseURL, keySet: false, keyHint: null, problem: null,
+      apiKey: 'sk-ant-test-shared', model: DEFAULT_CLAUDE_MODEL, protocol: 'anthropic', keyHint: null,
+      baseURL: AI_PROVIDER_PRESETS.anthropic.baseURL,
     });
   });
 
-  it('keeps the model the workspace chose for Claude', () => {
-    expect(resolveWorkspaceAiConfig('ws-1', { provider: 'anthropic', model: 'claude-sonnet-5-5' }, ENV, 'masen').model).toBe('claude-sonnet-5-5');
-  });
-
-  it('never replaces a key the workspace saved, and stays off for other workspaces', () => {
-    const saved = process.env.TWO_FACTOR_KEY;
-    process.env.TWO_FACTOR_KEY = 'test-only-key-material-for-the-secret-box-0001';
-    const own = resolveWorkspaceAiConfig('ws-2', {
-      provider: 'openai', apiKeyEncrypted: encryptSecret('sk-own', 'ws-2'),
-    }, ENV, 'masen');
-    if (saved === undefined) delete process.env.TWO_FACTOR_KEY; else process.env.TWO_FACTOR_KEY = saved;
-    expect(own.apiKey).toBe('sk-own');
-    expect(own.sharedKey).toBe(false);
-    expect(own.provider?.id).toBe('openai');
-
-    const stranger = resolveWorkspaceAiConfig('ws-3', undefined, ENV, 'stranger');
-    expect(stranger).toMatchObject({ available: false, sharedKey: false, problem: 'AI_NOT_CONFIGURED' });
-  });
-
-  it('marks every own configuration with its wire protocol', () => {
-    expect(resolveWorkspaceAiConfig('ws-4', { provider: 'qwen' }, {}).protocol).toBe('openai');
-    expect(resolveWorkspaceAiConfig('ws-4', { provider: 'anthropic' }, {}).protocol).toBe('anthropic');
+  it('is unavailable (AI_NOT_CONFIGURED) when the server has no key', () => {
+    expect(resolveWorkspaceAiConfig('ws-3', { enabled: true }, {})).toMatchObject({
+      available: false, apiKey: '', problem: 'AI_NOT_CONFIGURED',
+    });
   });
 });
 

@@ -4,24 +4,22 @@ import {
 } from './harness.js';
 import { signBody } from '../utils/githubEvents.js';
 import { decryptSecret } from '../utils/secretBox.js';
-import { reviewWithModel, testAiConnection } from '../utils/ai/provider.js';
+import { reviewWithModel } from '../utils/ai/provider.js';
 
 // The model provider is replaced: no request ever leaves for Alibaba Cloud. GitHub is replaced with a fetch spy.
 jest.mock('../utils/ai/provider.js', () => ({
   __esModule: true,
   reviewWithModel: jest.fn(),
-  testAiConnection: jest.fn(),
 }));
 
-// The settings answer reports where document plans run. These tests expect the single-call provider
-// path; DocuMind (the default engine since c241b55) would report analyzer_unconfigured without a hosted analyzer.
-process.env.DOCUMENT_ANALYZER_MODE = 'ai';
+// Every workspace runs AI on the deployment's own Claude account (CLAUDE_API_KEY); nothing is saved per workspace.
+const CLAUDE_KEY = 'sk-ant-test-never-logged';
+process.env.CLAUDE_API_KEY = CLAUDE_KEY;
 
 beforeAll(startApp);
 afterAll(stopApp);
 
 const provider = reviewWithModel as unknown as jest.Mock;
-const testConnection = testAiConnection as unknown as jest.Mock;
 const GITHUB_TOKEN = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789';
 
 let team: Awaited<ReturnType<typeof createTeam>>;
@@ -41,11 +39,6 @@ const run = (user: TestUser, body: Record<string, unknown> = {}, id = webTask._i
 const settings = (user: TestUser) => http().get(aiUrl()).set(bearer(user.token));
 const patchSettings = (user: TestUser | { token: string }, body: Record<string, unknown>) =>
   http().patch(aiUrl()).set(bearer(user.token)).send(body);
-// AI is workspace BYOK: the provider and key live on the workspace, not in AI_*/DASHSCOPE_* environment variables.
-const configure = (user: TestUser, body: Record<string, unknown> = { provider: 'qwen', apiKey: 'sk-test-never-logged' }) =>
-  http().put(`${aiUrl()}/provider`).set(bearer(user.token)).send(body);
-const unconfigure = (user: TestUser) =>
-  http().delete(`${aiUrl()}/provider`).set(bearer(user.token));
 
 // ----------------------------------------------------------------
 // GitHub fake
@@ -127,8 +120,6 @@ const runAndWait = async (user: TestUser, body: Record<string, unknown> = {}, ta
 
 /** Makes a suite independent of the AI switches and provider left on by earlier suites. */
 const ensureReviewEnabled = async () => {
-  const current = await settings(team.owner);
-  if (!current.body.available) expect((await configure(team.owner)).status).toBe(200);
   expect((await patchSettings(team.owner, { enabled: true })).body.enabled).toBe(true);
 };
 
@@ -163,7 +154,6 @@ beforeAll(async () => {
   other = await createTeam();
   outsider = await registerUser('Nina Notmember');
   slug = team.workspace.slug;
-  expect((await configure(team.owner)).status).toBe(200);
 
   const project = await http().post(`/api/workspaces/${slug}/projects`).set(bearer(team.owner.token)).send({ name: 'Web Site', key: 'WEB' });
   if (project.status !== 201) throw new Error(`project failed: ${project.status}`);
@@ -235,21 +225,26 @@ describe('AI settings', () => {
     const res = await settings(team.viewer);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      available: true, enabled: false, autoReview: false, model: 'qwen-plus', dailyLimit: 50, usedToday: 0, githubTokenSet: false,
-      provider: { id: 'qwen', label: 'Qwen' }, problem: null, sharedKey: false, planSource: 'provider',
-      plan: { dailyLimit: 20, usedToday: 0, maxChars: 60_000, maxBytes: 20 * 1024 * 1024 },
+      available: true, enabled: false, autoReview: false, model: 'claude-opus-5-5', dailyLimit: 50, usedToday: 0, githubTokenSet: false,
+      provider: { id: 'anthropic', label: 'Claude (Anthropic)' }, problem: null,
+      plan: { dailyLimit: 20, usedToday: 0, maxChars: 150_000, maxBytes: 4 * 1024 * 1024, engines: { ai: false, rules: false } },
     });
-    expect(JSON.stringify(res.body)).not.toContain('sk-test');
+    expect(JSON.stringify(res.body)).not.toContain(CLAUDE_KEY);
     expect((await http().get(aiUrl())).status).toBe(401);
     expect((await settings(outsider)).status).toBeGreaterThanOrEqual(403);
   });
 
-  it('AC-023: reports the feature as unavailable when the workspace has no saved provider', async () => {
-    expect((await unconfigure(team.owner)).status).toBe(200);
-    expect((await settings(team.owner)).body).toMatchObject({ available: false, enabled: false, problem: 'AI_NOT_CONFIGURED' });
-    // Saving again starts from consent off, which the next tests rely on.
-    expect((await configure(team.owner)).status).toBe(200);
-    expect((await settings(team.owner)).body).toMatchObject({ available: true, enabled: false, model: 'qwen-plus' });
+  it('AC-023: reports the feature as unavailable when the server has no Claude key', async () => {
+    delete process.env.CLAUDE_API_KEY;
+    try {
+      expect((await settings(team.owner)).body).toMatchObject({ available: false, enabled: false, problem: 'AI_NOT_CONFIGURED' });
+      const turnOn = await patchSettings(team.owner, { enabled: true });
+      expect(turnOn.status).toBe(400);
+      expect(turnOn.body.code).toBe('AI_NOT_CONFIGURED');
+    } finally {
+      process.env.CLAUDE_API_KEY = CLAUDE_KEY;
+    }
+    expect((await settings(team.owner)).body).toMatchObject({ available: true, enabled: false, model: 'claude-opus-5-5' });
   });
 
   it('AC-022: can only be changed with settings:manage, never through an API token', async () => {
@@ -295,7 +290,7 @@ describe('AI settings', () => {
       await http().get(`/api/workspaces/${slug}/activity`).set(bearer(team.owner.token)),
     ];
     for (const body of bodies) expect(JSON.stringify(body.body)).not.toContain(GITHUB_TOKEN);
-    expect(Object.keys(bodies[0].body).sort()).toEqual(['autoReview', 'available', 'dailyLimit', 'enabled', 'githubTokenSet', 'model', 'plan', 'planSource', 'problem', 'provider', 'sharedKey', 'usedToday']);
+    expect(Object.keys(bodies[0].body).sort()).toEqual(['autoReview', 'available', 'dailyLimit', 'enabled', 'githubTokenSet', 'model', 'plan', 'problem', 'provider', 'usedToday']);
   });
 
   it('AC-026: clears the token with null and audits every change without the token', async () => {
@@ -314,164 +309,33 @@ describe('AI settings', () => {
 });
 
 // ================================================================
-describe('workspace AI provider (BYOK)', () => {
-  it('TEST-022 AC-022: saves a preset with its endpoint and model, and never returns the key', async () => {
-    const res = await configure(team.owner, { provider: 'deepseek', apiKey: 'sk-owner-secret-9876' });
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
-      available: true, enabled: false, autoReview: false, problem: null,
-      provider: { id: 'deepseek', label: 'DeepSeek' }, model: 'deepseek-chat',
-      config: { keySet: true, keyHint: '9876', baseURL: 'https://api.deepseek.com/v1' },
-    });
-    expect(JSON.stringify(res.body)).not.toContain('sk-owner-secret');
-
-    // Only settings:manage may read the metadata or change the provider; everyone else can see availability
-    const read = await settings(team.viewer);
-    expect(read.status).toBe(200);
-    expect(read.body).toMatchObject({ available: true });
-    expect(read.body.config).toBeUndefined();
-    expect((await configure(team.viewer, { provider: 'openai', apiKey: 'sk-viewer-secret' })).status).toBe(403);
-
-    const stored = await mongoose.connection.collection('workspaces').findOne({ slug });
-    const box = stored?.ai?.apiKeyEncrypted as string;
-    expect(box).toMatch(/^v1\./);
-    expect(box).not.toContain('sk-owner-secret');
-    expect(decryptSecret(box, String(stored?._id))).toBe('sk-owner-secret-9876');
-    expect(() => decryptSecret(box, 'another-workspace')).toThrow();
-  });
-
-  it('AC-022: keeps the saved key when none is entered, replaces it when one is, and accepts a model override', async () => {
-    const kept = await configure(team.owner, { provider: 'deepseek' });
-    expect(kept.status).toBe(200);
-    expect(kept.body.config.keyHint).toBe('9876');
-
-    const replaced = await configure(team.owner, { provider: 'deepseek', apiKey: 'sk-replaced-4321', model: 'deepseek-reasoner' });
-    expect(replaced.body).toMatchObject({ model: 'deepseek-reasoner', config: { keySet: true, keyHint: '4321' } });
-
-    expect((await configure(team.owner, { provider: 'nope', apiKey: 'x' })).status).toBe(400);
-    expect((await configure(team.owner, { provider: 'custom', apiKey: 'sk-custom' })).status).toBe(400);
-  });
-
-  it('AC-029: a custom endpoint must be HTTPS, credential-free, query-free and public', async () => {
-    const attempt = (baseURL: string) => configure(team.owner, { provider: 'custom', baseURL, apiKey: 'sk-custom', model: 'm' });
-
-    for (const baseURL of [
-      'http://api.example.com/v1',
-      'https://user:pw@api.example.com/v1',
-      'https://api.example.com/v1?token=1',
-      'https://api.example.com/v1#fragment',
-    ]) {
-      const refused = await attempt(baseURL);
-      expect(refused.status).toBe(400);
-      expect(refused.body.code).toBe('BASE_URL_INVALID');
+describe('no per-workspace provider or key', () => {
+  it('has no provider routes any more, and the settings refuse provider, model, endpoint and key', async () => {
+    const attempt = { provider: 'openai', apiKey: 'sk-owner-secret-9876', model: 'gpt-4o', baseURL: 'https://api.openai.com/v1' };
+    expect([404, 405]).toContain((await http().put(`${aiUrl()}/provider`).set(bearer(team.owner.token)).send(attempt)).status);
+    expect([404, 405]).toContain((await http().delete(`${aiUrl()}/provider`).set(bearer(team.owner.token))).status);
+    expect([404, 405]).toContain((await http().post(`${aiUrl()}/provider/test`).set(bearer(team.owner.token)).send({})).status);
+    for (const field of ['provider', 'apiKey', 'model', 'baseURL', 'baseUrl']) {
+      const res = await patchSettings(team.owner, { enabled: false, [field]: 'x' });
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body)).toContain('no longer set per workspace');
     }
-
-    for (const host of ['127.0.0.1', '10.1.2.3', '172.16.5.4', '192.168.1.10', '169.254.169.254', '100.64.0.1', '[::1]', '[fd00::1]']) {
-      const refused = await attempt(`https://${host}/v1`);
-      expect(refused.status).toBe(400);
-      expect(refused.body.code).toBe('BASE_URL_PRIVATE');
-    }
-
-    // Every refusal happened before the stored configuration changed, so the key was never sent anywhere
-    expect((await settings(team.owner)).body).toMatchObject({ provider: { id: 'deepseek' }, model: 'deepseek-reasoner' });
-  });
-
-  it('TEST-028 AC-028: tests the connection with the saved configuration, records the result and time, and sends no workspace content', async () => {
-    testConnection.mockResolvedValueOnce({ ok: true, code: 'OK' });
-    const passed = await http().post(`${aiUrl()}/provider/test`).set(bearer(team.owner.token)).send({});
-    expect(passed.status).toBe(200);
-    expect(passed.body).toMatchObject({ ok: true, code: 'OK' });
-    expect(passed.body.testedAt).toEqual(expect.any(String));
-
-    const config = testConnection.mock.calls.at(-1)?.[0] as Record<string, unknown>;
-    expect(config).toMatchObject({
-      available: true, provider: { id: 'deepseek' }, model: 'deepseek-reasoner', baseURL: 'https://api.deepseek.com/v1',
-    });
-    expect(Object.keys(config).sort()).toEqual(['apiKey', 'available', 'baseURL', 'keyHint', 'keySet', 'limits', 'model', 'problem', 'protocol', 'provider', 'sharedKey']);
-    expect(JSON.stringify(config)).not.toMatch(/workspace|ticket|document|prompt/i);
-    expect((await settings(team.owner)).body.config).toMatchObject({ lastTestStatus: 'success', lastTestCode: 'OK', lastTestedAt: expect.any(String) });
-
-    testConnection.mockResolvedValueOnce({ ok: false, code: 'AI_UNAVAILABLE' });
-    const failed = await http().post(`${aiUrl()}/provider/test`).set(bearer(team.owner.token)).send({});
-    expect(failed.body).toMatchObject({ ok: false, code: 'AI_UNAVAILABLE' });
-    expect((await settings(team.owner)).body.config).toMatchObject({ lastTestStatus: 'failed', lastTestCode: 'AI_UNAVAILABLE' });
-
-    // Unsaved values can be tested without replacing what is stored
-    testConnection.mockResolvedValueOnce({ ok: true, code: 'OK' });
-    const entered = await http().post(`${aiUrl()}/provider/test`).set(bearer(team.owner.token))
-      .send({ provider: 'openai', apiKey: 'sk-unsaved-0000' });
-    expect(entered.body).toMatchObject({ ok: true, code: 'OK' });
-    expect(testConnection.mock.calls.at(-1)?.[0]).toMatchObject({ provider: { id: 'openai' }, model: 'gpt-4o-mini' });
-    expect((await settings(team.owner)).body).toMatchObject({ provider: { id: 'deepseek' }, config: { keyHint: '4321' } });
-  });
-
-  it('AC-028: rate-limits connection tests per member and workspace', async () => {
-    expect((await http().put(`/api/workspaces/${other.workspace.slug}/ai/provider`).set(bearer(other.owner.token))
-      .send({ provider: 'qwen', apiKey: 'sk-other-0000' })).status).toBe(200);
-    testConnection.mockResolvedValue({ ok: true, code: 'OK' });
-    const url = `/api/workspaces/${other.workspace.slug}/ai/provider/test`;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      expect((await http().post(url).set(bearer(other.owner.token)).send({})).status).toBe(200);
-    }
-    const limited = await http().post(url).set(bearer(other.owner.token)).send({});
-    expect(limited.status).toBe(429);
-    expect(limited.body.code).toBe('AI_TEST_RATE_LIMIT');
-  });
-
-  it('TEST-026 AC-026: removing the configuration clears the key and provider, turns AI and automatic review off, and keeps history readable', async () => {
-    expect((await patchSettings(team.owner, { enabled: true, autoReview: true })).body).toMatchObject({ enabled: true, autoReview: true });
-
-    // History written earlier stays readable after the provider is gone
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const reviewId = new mongoose.Types.ObjectId();
-    await mongoose.connection.collection('aireviews').insertOne({
-      _id: reviewId,
-      workspace: new mongoose.Types.ObjectId(team.workspace.id), task: new mongoose.Types.ObjectId(plainTask._id),
-      pr: { repo: 'a/b', number: 42, url: 'https://github.com/a/b/pull/42', title: '', headSha: 'old' },
-      status: 'completed', verdict: 'match', summary: '', criteria: [], issues: [], counts: { met: 0, partial: 0, missing: 0, issues: 0 },
-      truncated: false, omittedFiles: [], model: 'm', usage: { inputTokens: 0, outputTokens: 0 }, error: '', requestedBy: null,
-      createdAt: yesterday, updatedAt: yesterday,
-    });
-    const planId = new mongoose.Types.ObjectId();
-    await mongoose.connection.collection('aiplans').insertOne({
-      _id: planId,
-      workspace: new mongoose.Types.ObjectId(team.workspace.id), createdBy: new mongoose.Types.ObjectId(team.owner.id),
-      status: 'ready', model: 'm', active: false, creating: false, deletedAt: null, plan: null,
-      source: { fileName: 'old.txt', mimeType: 'text/plain', size: 3, chars: 3, truncated: false, preview: '' },
-      options: {
-        projectName: 'Old plan', projectKey: 'OLD', sprintLengthWeeks: 2, startDate: '2032-05-03', teamSize: 3,
-        language: 'en', notes: '', targetProjectId: null,
-      },
-      createdAt: yesterday, updatedAt: yesterday,
-    });
-
-    const removed = await unconfigure(team.owner);
-    expect(removed.status).toBe(200);
-    expect(removed.body).toMatchObject({
-      available: false, enabled: false, autoReview: false, provider: null, problem: 'AI_NOT_CONFIGURED',
-      config: { keySet: false, keyHint: null },
-    });
-
     const stored = await mongoose.connection.collection('workspaces').findOne({ slug });
     expect(stored?.ai?.apiKeyEncrypted).toBeUndefined();
-    expect(stored?.ai?.provider).toBeUndefined();
-    expect(stored?.ai?.baseURL).toBeUndefined();
-    expect(stored?.ai?.model).toBeUndefined();
+    expect(JSON.stringify((await settings(team.owner)).body)).not.toContain('sk-owner-secret');
+  });
 
-    expect((await http().get(`${listUrl(plainTask._id)}/${reviewId}`).set(bearer(team.owner.token))).status).toBe(200);
-    expect((await http().get(`${plansUrl()}/${planId}`).set(bearer(team.owner.token))).status).toBe(200);
-
-    const log = await http().get(`/api/workspaces/${slug}/activity?area=ai`).set(bearer(team.owner.token));
-    const entry = (log.body.items as { action: string; changes: { field: string; from?: string; to?: string }[] }[])
-      .find(item => item.action === 'ai.settings_updated' && item.changes.some(change => change.field === 'provider' && change.to === 'none'));
-    expect(entry).toBeDefined();
-    expect(entry?.changes).toEqual(expect.arrayContaining([{ field: 'apiKey', from: 'set', to: 'cleared' }]));
-    expect(JSON.stringify(log.body)).not.toContain('sk-replaced');
-    expect(JSON.stringify(log.body)).not.toContain('https://api.deepseek.com');
-
-    // Restore for the rest of the suite. A first configuration always starts with consent off.
-    expect((await configure(team.owner)).status).toBe(200);
-    expect((await settings(team.owner)).body).toMatchObject({ available: true, enabled: false, autoReview: false });
+  it('ignores a provider and key an old version stored on a workspace, and leaves them in the database', async () => {
+    const legacy = await registerUser('Lena Legacy');
+    const workspace = await createWorkspace(legacy, 'Legacy HQ');
+    await mongoose.connection.collection('workspaces').updateOne({ slug: workspace.slug }, {
+      $set: { 'ai.provider': 'deepseek', 'ai.model': 'deepseek-chat', 'ai.baseURL': 'https://api.deepseek.com/v1', 'ai.apiKeyEncrypted': 'v1.old', 'ai.keyHint': '9876' },
+    });
+    const view = await http().get(`/api/workspaces/${workspace.slug}/ai`).set(bearer(legacy.token));
+    expect(view.body).toMatchObject({ available: true, provider: { id: 'anthropic' }, model: 'claude-opus-5-5' });
+    expect(JSON.stringify(view.body)).not.toMatch(/9876|deepseek|v1\.old/);
+    const stored = await mongoose.connection.collection('workspaces').findOne({ slug: workspace.slug });
+    expect(stored?.ai?.apiKeyEncrypted).toBe('v1.old');
   });
 });
 
@@ -486,16 +350,17 @@ describe('running a review: refusals', () => {
     expect(await reviewCount(webTask._id)).toBe(0);
   });
 
-  it('AC-023: answers 503 AI_NOT_CONFIGURED when the workspace has no saved provider, even when it opted in', async () => {
+  it('AC-023: answers 503 AI_NOT_CONFIGURED when the server has no Claude key, even when the workspace opted in', async () => {
     expect((await patchSettings(team.owner, { enabled: true })).body.enabled).toBe(true);
-    expect((await unconfigure(team.owner)).status).toBe(200);
-    const res = await run(team.developer);
-    expect(res.status).toBe(503);
-    expect(res.body.code).toBe('AI_NOT_CONFIGURED');
-    expect(provider).not.toHaveBeenCalled();
-    // Restore for the rest of the suite: saving a provider resets consent, so turn it back on.
-    expect((await configure(team.owner)).status).toBe(200);
-    expect((await patchSettings(team.owner, { enabled: true })).body.enabled).toBe(true);
+    delete process.env.CLAUDE_API_KEY;
+    try {
+      const res = await run(team.developer);
+      expect(res.status).toBe(503);
+      expect(res.body.code).toBe('AI_NOT_CONFIGURED');
+      expect(provider).not.toHaveBeenCalled();
+    } finally {
+      process.env.CLAUDE_API_KEY = CLAUDE_KEY;
+    }
   });
 
   it('AC-023: needs tasks:write to start and tasks:read to look', async () => {
@@ -537,7 +402,7 @@ describe('running a review: success', () => {
     const queued = await run(team.developer);
     expect(queued.status).toBe(202);
     expect(queued.body).toMatchObject({
-      status: 'queued', verdict: null, model: 'qwen-plus',
+      status: 'queued', verdict: null, model: 'claude-opus-5-5',
       pr: { repo: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' },
       requestedBy: { name: 'Dan Developer' },
     });
@@ -843,29 +708,12 @@ describe('simultaneous requests', () => {
   });
 });
 
-describe('shared Claude key', () => {
-  afterEach(() => {
-    delete process.env.CLAUDE_API_KEY;
-    delete process.env.AI_SHARED_KEY_WORKSPACES;
-  });
-
-  it('runs a listed workspace without its own key on Claude, and nobody else', async () => {
-    // A workspace that never saved a provider (both workspaces above saved their own key)
-    const owner = await registerUser('Cleo Claude');
-    const fresh = await createWorkspace(owner, 'Shared Key HQ');
-    process.env.CLAUDE_API_KEY = 'sk-ant-shared-never-returned';
-    process.env.AI_SHARED_KEY_WORKSPACES = fresh.slug;
-
-    const listed = await http().get(`/api/workspaces/${fresh.slug}/ai`).set(bearer(owner.token));
-    expect(listed.status).toBe(200);
-    expect(listed.body).toMatchObject({
-      available: true, sharedKey: true, provider: { id: 'anthropic', label: 'Claude (Anthropic)' }, model: 'claude-opus-5-5', problem: null,
-    });
-    expect(JSON.stringify(listed.body)).not.toContain('sk-ant-shared-never-returned');
-
-    // The team workspace saved its own provider earlier in this file, so it keeps it
-    const unlisted = await settings(team.owner);
-    expect(unlisted.body.sharedKey).toBe(false);
-    expect(unlisted.body.provider?.id).not.toBe('anthropic');
+describe('the Claude account', () => {
+  it('runs a workspace that saved no key of its own on the deployment key through Claude', async () => {
+    await ensureReviewEnabled();
+    const done = await runAndWait(team.developer);
+    expect(done.status).toBe('completed');
+    const options = provider.mock.calls[0][1] as { config: Record<string, unknown> };
+    expect(options.config).toMatchObject({ apiKey: CLAUDE_KEY, protocol: 'anthropic', model: 'claude-opus-5-5' });
   });
 });

@@ -126,7 +126,7 @@ describe('searchCommands', () => {
   });
 
   it('offers to create a project from a document with AI, only to people who can write projects', () => {
-    expect(searchCommands('ai document', items)[0]).toMatchObject({ label: 'Create project with AI', href: '/acme/projects/new/ai' });
+    expect(searchCommands('ai document', items)[0]).toMatchObject({ label: 'Create project from a document', href: '/acme/projects/new/ai' });
     const readOnly = buildCommandItems('acme', permission => permission === 'projects:read', tasks);
     expect(searchCommands('ai document', readOnly).some(item => item.href.endsWith('/projects/new/ai'))).toBe(false);
   });

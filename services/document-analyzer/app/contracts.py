@@ -61,6 +61,7 @@ class Locale(StrEnum):
 class DocumentMime(StrEnum):
     PDF = "application/pdf"
     DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
     TEXT = "text/plain"
     MARKDOWN = "text/markdown"
 
@@ -159,8 +160,17 @@ class AnalyzeRequest(StrictModel):
     llm: WorkspaceLlm
 
 
+class ExtractRequest(StrictModel):
+    """The rules engine request: an ``AnalyzeRequest`` without ``llm`` (no model is ever called)."""
+
+    contractVersion: Literal[1]
+    requestId: str = Field(min_length=8, max_length=64)
+    document: DocumentPayload
+    options: PlanOptions
+
+
 class AnalyzerInfo(StrictModel):
-    engine: Literal["documind"] = "documind"
+    engine: Literal["documind", "rules"] = "documind"
     sdkVersion: str
     model: str
     latencyMs: int = Field(ge=0)

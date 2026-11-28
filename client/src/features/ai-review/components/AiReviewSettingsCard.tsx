@@ -5,7 +5,6 @@ import { Alert, IconTile, SectionHeader, Spinner, Surface, SwitchField, toast } 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatNumber } from '@/i18n/format';
-import AiProviderForm from './AiProviderForm';
 import { useAiSettings } from '../hooks/useAiSettings';
 import type { AiSettingsPatch } from '../types';
 
@@ -14,22 +13,19 @@ const OUTLINE_BTN = 'h-11 gap-2 rounded-lg border-slate-300 text-sm text-slate-7
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,255}$/;
 
 /**
- * Workspace settings card for every AI feature (code review and document plans). Turning it on is the
- * opt-in to send workspace content to the configured AI provider, so the notice sits above the switch.
+ * Workspace settings card for every AI feature (code review and document plans). AI runs on TaskMan's own
+ * Claude account, so there is no provider or key to set; turning it on is the opt-in to send workspace content
+ * to that provider, so the notice sits above the switch.
  * The GitHub token field is write-only. Only mount it for members who hold settings:manage (the API
  * requires it to change anything).
  */
 const AiReviewSettingsCard = ({ workspaceSlug }: { workspaceSlug: string }) => {
   const { t } = useTranslation('ai');
   const tokenId = useId();
-  const { settings, loading, error, reload, update, saveProvider, removeProvider, testProvider } = useAiSettings(workspaceSlug);
-  // Planning can be switched on with the document analyzer alone; code review still needs the key.
-  const canEnable = settings?.available === true || settings?.planSource === 'analyzer';
-  const providerLabel = settings?.provider && settings.provider.id !== 'unknown'
-    ? settings.provider.id === 'custom'
-      ? t('settings.customProvider')
-      : settings.provider.label
-    : t('settings.providerFallback');
+  const { settings, loading, error, reload, update } = useAiSettings(workspaceSlug);
+  // AI runs on TaskMan's Claude account; the only thing a workspace decides is whether to opt in
+  const canEnable = settings?.available === true;
+  const providerLabel = settings?.provider && settings.provider.id !== 'unknown' ? settings.provider.label : t('settings.providerFallback');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [token, setToken] = useState('');
@@ -92,30 +88,11 @@ const AiReviewSettingsCard = ({ workspaceSlug }: { workspaceSlug: string }) => {
           <p role="status" className="flex items-center gap-2 text-sm text-slate-600"><Spinner decorative />{t('settings.loading')}</p>
         ) : (
           <div className="space-y-5">
-            <AiProviderForm
-              key={`${settings.provider?.id ?? 'none'}:${settings.model}:${settings.config?.baseURL ?? ''}:${settings.config?.keySet ? 'key' : 'nokey'}`}
-              settings={settings}
-              onSave={saveProvider}
-              onRemove={removeProvider}
-              onTest={testProvider}
-            />
+            <p className="text-sm text-text-body">{t('settings.claudeAccount')}</p>
 
-            {settings.sharedKey && (
-              <Alert tone="info">
-                <p>{t('settings.sharedKey')}</p>
-              </Alert>
-            )}
-
-            {!settings.available && settings.planSource === 'analyzer' && (
+            {!settings.available && (
               <Alert tone="warning">
-                <p>{t('settings.analyzerPlans')}</p>
-              </Alert>
-            )}
-
-            {!settings.available && settings.planSource !== 'analyzer' && (
-              <Alert tone="warning">
-                <p>{t(settings.planSource === 'analyzer_unconfigured' ? 'settings.analyzerNotConfigured' : 'settings.unavailable')}</p>
-                {settings.problem && <p className="mt-1 text-xs">{t(`settings.problems.${settings.problem}`)}</p>}
+                <p>{t('settings.unavailable')}</p>
               </Alert>
             )}
 

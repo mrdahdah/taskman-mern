@@ -107,6 +107,59 @@ block". The provider's own message is never echoed.
 
 `GET /healthz` is unauthenticated and returns only the status and SDK version.
 
+## Rules engine (no AI)
+
+`POST /v1/plans:extract` builds a plan from the document text with fixed rules: no model, no network and
+no provider key. It has the same bearer token, request-id header, size limits, concurrency slot, timeout
+and error envelope as `plans:analyze`. The request is `plans:analyze` without the `llm` block (a request
+that carries one is refused, because the contract is strict):
+
+```json
+{
+  "contractVersion": 1,
+  "requestId": "0f0b2f7c-1a11-4c0e-9a0e-9f1c2f7e6f4a",
+  "document": { "fileName": "spec.md", "mimeType": "text/markdown", "text": "..." },
+  "options": { "projectName": "", "projectKey": "", "sprintLengthWeeks": 2, "startDate": "2026-11-02",
+               "teamSize": 5, "extraInstructions": "", "language": "en", "existingProject": false }
+}
+```
+
+The answer has the `plans:analyze` shape with `analyzer = { engine: "rules", sdkVersion: "rules-1",
+model: "rules", latencyMs }` and `warnings` containing `rules-engine` (plus `items-capped`, `epics-capped`
+or `sprints-capped` when a plan limit dropped something). The same text and options always give the same plan.
+
+What it extracts (`app/rules.py`):
+
+- **Structure:** markdown and numbered headings, short Title Case / ALL CAPS / colon lines, bullets of any
+  kind (`-`, `*`, bullets from PDF or DOCX, `1.`, `1)`, `a)`, `(i)`), hard-wrapped lines; page numbers and
+  repeated headers or footers are dropped. Introduction, overview, scope, glossary, references, appendix
+  and revision-history sections yield no items (the introduction still feeds the project description).
+- **Epics:** one per top-level section that holds items. **Items:** each bullet and each requirement
+  sentence (shall, must, should, can, "As a ... I want ... so that ...", and the French and Arabic
+  equivalents), de-duplicated. Title, type, priority (must = high, should = medium, could / optional /
+  later = low, which goes to the backlog), Fibonacci story points, up to three labels, 2 to 4
+  acceptance criteria and subtasks are derived from the wording.
+- **Sprints:** capacity is `teamSize (default 4) x sprintLengthWeeks x 3` points; high priority first, then
+  medium, in document order; low priority and overflow stay in the backlog.
+- **Language:** `options.language` (`en`, `fr`, `ar`) sets every generated phrase (criteria, subtasks, sprint
+  names and goals, default assumption); text taken from the document is left as written.
+- **PDF text:** text extracted from a PDF has no bullet markers, so a plain line that follows a requirement
+  and holds no modal verb ("A booked slot is no longer shown as free.") becomes one of its acceptance
+  criteria (at most 6). A short line followed by requirements is a heading. `Must:`, `Should:`, `Could:`,
+  `Later:`, `(Must)` and the French `Doit :` / `Optionnel :` tags set the priority and are removed from the
+  title. Narrative ("We agreed ... and will meet again") and past tense are not requirements; `will` only
+  counts with a system or user subject. Criteria come from the document (the following lines, `so that`
+  clauses, measurable fragments); when it gives none, one criterion restates the requirement as a check
+  ("Verify that ...", "Vérifier que ...", "التحقق من أن ...").
+- **Size:** the rules endpoint has its own limit, `ANALYZER_RULES_MAX_CHARS` (default 100,000), because it
+  reads text with plain code and not through a model context; `ANALYZER_MAX_CHARS` only applies to
+  `plans:analyze`.
+- **Limits:** at most 120 items, 12 epics, 8 sprints, 12 notes; titles up to 90 characters, descriptions
+  up to 300. A document with no requirement is refused with `422 RULES_NO_REQUIREMENTS`.
+
+It reads structure, not meaning: estimates are rough and prose without headings, bullets or modal verbs
+yields little. Use `plans:analyze` when the workspace has an AI provider.
+
 ## Security and limits
 
 - The service has no database and no tenant routes; only the API server calls it.

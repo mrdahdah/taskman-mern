@@ -1,5 +1,6 @@
 import { addDays, isDateKey, nextMonday, sprintWindow } from '../utils/ai/plan/dates.js';
-import { planSourceOf, readAnalyzerConfig, readPlanConfig } from '../utils/ai/plan/config.js';
+import { readAnalyzerConfig, readPlanConfig } from '../utils/ai/plan/config.js';
+import { defaultPlanEngine } from '../utils/ai/plan/service.js';
 import { draftTasks } from '../utils/ai/plan/create.js';
 import {
   PLAN_LIMITS, countPlan, editedPlanSchema, finalizePlan, modelPlanSchema, snapStoryPoints, uniqueKey, uniqueName, type PlanContent,
@@ -260,44 +261,32 @@ describe('dates', () => {
 
 describe('readPlanConfig', () => {
   it('has the documented defaults and clamps bad numbers', () => {
-    expect(readPlanConfig({})).toEqual({ dailyLimit: 20, maxChars: 60_000, maxBytes: 20 * 1024 * 1024, maxOutputTokens: 8192, timeoutMs: 300_000, maxChunks: 20 });
+    expect(readPlanConfig({})).toEqual({ dailyLimit: 20, maxChars: 150_000, rulesMaxChars: 100_000, maxBytes: 4 * 1024 * 1024, maxOutputTokens: 8192, timeoutMs: 300_000 });
     expect(readPlanConfig({ AI_PLAN_DAILY_LIMIT: '3', AI_PLAN_MAX_CHARS: '1000', AI_PLAN_MAX_MB: '2', AI_PLAN_TIMEOUT_SECONDS: '9999' }))
       .toMatchObject({ dailyLimit: 3, maxChars: 1000, maxBytes: 2 * 1024 * 1024, timeoutMs: 780_000 });
-    expect(readPlanConfig({ AI_PLAN_DAILY_LIMIT: '-1', AI_PLAN_MAX_CHARS: 'x' })).toMatchObject({ dailyLimit: 20, maxChars: 60_000 });
-    // The page cap is bounded like every other number: a bad value falls back, a huge one is clamped
-    expect(readPlanConfig({ AI_PLAN_MAX_CHUNKS: 'x' }).maxChunks).toBe(20);
-    expect(readPlanConfig({ AI_PLAN_MAX_CHUNKS: '5' }).maxChunks).toBe(5);
+    expect(readPlanConfig({ AI_PLAN_DAILY_LIMIT: '-1', AI_PLAN_MAX_CHARS: 'x' })).toMatchObject({ dailyLimit: 20, maxChars: 150_000 });
   });
 });
 
-describe('planSourceOf', () => {
+describe('readAnalyzerConfig', () => {
   const token = 'a'.repeat(40);
 
-  it('says provider only when the mode is explicitly ai', () => {
-    expect(planSourceOf(readAnalyzerConfig({ DOCUMENT_ANALYZER_MODE: 'ai' }))).toBe('provider');
+  it('is configured with an https URL and a 32+ byte token, and ignores DOCUMENT_ANALYZER_MODE', () => {
+    const env = { DOCUMENT_ANALYZER_URL: 'https://analyzer.example.com/', DOCUMENT_ANALYZER_TOKEN: token };
+    expect(readAnalyzerConfig(env)).toMatchObject({ configured: true, url: 'https://analyzer.example.com' });
+    expect(readAnalyzerConfig({ ...env, DOCUMENT_ANALYZER_MODE: 'ai' }).configured).toBe(true);
   });
 
-  it('says the analyzer needs setting up by default, because documind is the engine', () => {
-    // No URL and no token: the engine is DocuMind but this deployment cannot reach it yet
-    expect(readAnalyzerConfig({}).mode).toBe('documind');
-    expect(planSourceOf(readAnalyzerConfig({}))).toBe('analyzer_unconfigured');
+  it('accepts http only on loopback outside production', () => {
+    const env = { DOCUMENT_ANALYZER_URL: 'http://127.0.0.1:8000', DOCUMENT_ANALYZER_TOKEN: token };
+    expect(readAnalyzerConfig({ ...env, NODE_ENV: 'development' }).configured).toBe(true);
+    expect(readAnalyzerConfig({ ...env, NODE_ENV: 'production' }).configured).toBe(false);
   });
 
-  it('says analyzer when the service is usable', () => {
-    expect(planSourceOf(readAnalyzerConfig({
-      DOCUMENT_ANALYZER_MODE: 'documind',
-      DOCUMENT_ANALYZER_URL: 'http://127.0.0.1:8000',
-      DOCUMENT_ANALYZER_TOKEN: token,
-      NODE_ENV: 'development',
-    }))).toBe('analyzer');
-  });
-
-  it('says the analyzer still needs setting up when documind is on without a token', () => {
-    expect(planSourceOf(readAnalyzerConfig({
-      DOCUMENT_ANALYZER_MODE: 'documind',
-      DOCUMENT_ANALYZER_URL: 'http://127.0.0.1:8000',
-      NODE_ENV: 'development',
-    }))).toBe('analyzer_unconfigured');
+  it('is not configured without a URL, with a short token or with a placeholder', () => {
+    expect(readAnalyzerConfig({}).configured).toBe(false);
+    expect(readAnalyzerConfig({ DOCUMENT_ANALYZER_URL: 'https://a.example.com', DOCUMENT_ANALYZER_TOKEN: 'short' }).configured).toBe(false);
+    expect(readAnalyzerConfig({ DOCUMENT_ANALYZER_URL: 'https://a.example.com', DOCUMENT_ANALYZER_TOKEN: `replace-with-${'a'.repeat(40)}` }).configured).toBe(false);
   });
 });
 
@@ -337,5 +326,13 @@ describe('draftTasks', () => {
     expect(drafts.map(draft => draft.position)).toEqual([1000, 1001, 1002, 1003, 1004]);
     expect(drafts.every(draft => String(draft.owner) === String(userId) && String(draft.workspace) === String(workspaceId) && draft.project === 'Bookshop')).toBe(true);
     expect(new Set(drafts.map(draft => String(draft._id))).size).toBe(drafts.length);
+  });
+});
+
+describe('rules engine options', () => {
+  it('defaults to AI, falling back to rules only when AI cannot run and the analyzer can', () => {
+    expect(defaultPlanEngine(true, true)).toBe('ai');
+    expect(defaultPlanEngine(false, true)).toBe('rules');
+    expect(defaultPlanEngine(false, false)).toBe('ai');
   });
 });

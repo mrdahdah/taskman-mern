@@ -7,6 +7,10 @@ import type { PlanContent, PlanLanguage } from '../utils/ai/plan/schema.js';
 export const AI_PLAN_STATUSES = ['queued', 'running', 'ready', 'failed', 'created'] as const;
 export type AiPlanStatus = (typeof AI_PLAN_STATUSES)[number];
 
+/** How a plan is made: the workspace AI, or the deterministic rules engine (no AI involved). */
+export const PLAN_ENGINES = ['ai', 'rules'] as const;
+export type PlanEngine = (typeof PLAN_ENGINES)[number];
+
 export const MAX_PLAN_PREVIEW = 2000;
 /** Plans (and their previews) are removed after this long. */
 export const AI_PLAN_RETENTION_DAYS = 30;
@@ -32,6 +36,8 @@ export interface IAiPlan extends Omit<Document, 'model'> {
     teamSize: number | null;
     extraInstructions: string;
     language: PlanLanguage;
+    /** The engine asked for; records written before it existed read as 'ai'. */
+    engine?: PlanEngine;
     /** Project the plan is added to; null creates a new project. */
     targetProjectId: mongoose.Types.ObjectId | null;
   };
@@ -39,7 +45,7 @@ export interface IAiPlan extends Omit<Document, 'model'> {
   model: string;
   usage: { inputTokens: number; outputTokens: number };
   /** Which path produced the plan; existing records and older fixtures may omit it. */
-  analyzer?: 'documind' | 'ai';
+  analyzer?: 'documind' | 'ai' | 'rules';
   /**
    * Coarse progress while a document is being generated page by page, so the waiting screen can show
    * how far the run is. Null for a single-call plan (and for older records), which reports no phases.
@@ -80,6 +86,7 @@ const aiPlanSchema = new Schema<IAiPlan>({
     teamSize: { type: Number, default: null, min: 1, max: 200 },
     extraInstructions: { type: String, default: '', maxlength: 500 },
     language: { type: String, enum: ['en', 'fr', 'ar'], default: 'en' },
+    engine: { type: String, enum: PLAN_ENGINES, default: 'ai' },
     targetProjectId: { type: Schema.Types.ObjectId, ref: 'Project', default: null },
   },
   // Validated by zod (utils/ai/plan/schema.ts) before every write
@@ -89,7 +96,7 @@ const aiPlanSchema = new Schema<IAiPlan>({
     inputTokens: { type: Number, default: 0 },
     outputTokens: { type: Number, default: 0 },
   },
-  analyzer: { type: String, enum: ['documind', 'ai'], default: 'ai' },
+  analyzer: { type: String, enum: ['documind', 'ai', 'rules'], default: 'ai' },
   progress: {
     type: new Schema(
       {

@@ -1,0 +1,18 @@
+Mini Shop – Product Requirements
+Goals
+Sell handmade goods online with a simple catalogue, a cart and card payments.
+Catalogue
+1. Must: list products with photos, price and stock.
+2. Must: search products by name.
+3. Should: filter by category and price range.
+4. Could: show related products on the product page.
+Cart and checkout
+1. Must: add, remove and change quantities in the cart.
+2. Must: pay by card through a payment provider integration.
+Failed payments show a clear message and keep the cart.
+A paid order sends a receipt by email.
+3. Should: apply a discount code at checkout.
+Admin
+1. Must: the owner can create, edit and archive products.
+2. Should: export orders as CSV for accounting.
+3. Later: integrate with a shipping carrier API.

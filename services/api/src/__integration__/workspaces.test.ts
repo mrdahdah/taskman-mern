@@ -228,3 +228,42 @@ describe('leaving a workspace', () => {
     expect(stranger.status).toBe(404);
   });
 });
+
+describe('workspaces: changing the address', () => {
+  it('renames and moves a workspace to a new address, keeping its members and data', async () => {
+    const owner = await registerUser('Ghayth Owner');
+    const riaya = await createWorkspace(owner, 'Riaya');
+    const member = await registerUser('Rad Member');
+    await joinAs(riaya, owner, member, 'Developer');
+    await createTask(owner, riaya.slug, { title: 'Kept across the move' });
+    const wanted = `nibras-${Date.now().toString(36)}`;
+
+    const res = await http().put(`/api/workspaces/${riaya.slug}`).set(bearer(owner.token)).send({ name: 'Nibras', slug: `  ${wanted.toUpperCase()} ` });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ name: 'Nibras', slug: wanted });
+
+    // The new address works for every member, with the same tasks; the old one is gone
+    const tasks = await get(member, `/api/workspaces/${wanted}/tasks`);
+    expect(tasks.status).toBe(200);
+    expect(JSON.stringify(tasks.body)).toContain('Kept across the move');
+    expect((await get(owner, `/api/workspaces/${riaya.slug}`)).status).not.toBe(200);
+
+    const activity = await get(owner, `/api/workspaces/${wanted}/activity?limit=20`);
+    expect(JSON.stringify(activity.body)).toContain(`"to":"${wanted}"`);
+  });
+
+  it('refuses a taken, reserved or malformed address, and members without settings:manage', async () => {
+    const put = (slug: unknown, user = team.owner) =>
+      http().put(`/api/workspaces/${team.workspace.slug}`).set(bearer(user.token)).send({ name: 'Team', slug });
+    const other = await createWorkspace(creator, 'Taken Address');
+    expect((await put(other.slug)).body.code).toBe('SLUG_TAKEN');
+    expect((await put(other.slug)).status).toBe(409);
+    expect((await put('settings')).body.code).toBe('SLUG_RESERVED');
+    for (const bad of ['-start', 'end-', 'a', 'spaces here', 'ünïcode', 'x'.repeat(41), { $ne: 1 }]) {
+      expect((await put(bad)).status).toBe(400);
+    }
+    expect((await put('fine-address', team.developer)).status).toBe(403);
+    // Keeping the current address is not a change
+    expect((await put(team.workspace.slug)).status).toBe(200);
+  });
+});

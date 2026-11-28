@@ -2,6 +2,8 @@
 
 export type AiPlanStatus = 'queued' | 'running' | 'ready' | 'failed' | 'created';
 export type PlanLanguage = 'en' | 'fr' | 'ar';
+/** `ai` runs on the workspace AI provider; `rules` is deterministic, on TaskMan's own analyzer, with no AI. */
+export type PlanEngine = 'ai' | 'rules';
 export type PlanDestination = 'new' | 'existing';
 export type PlanItemType = 'story' | 'task' | 'bug' | 'spike';
 export type PlanPriority = 'low' | 'medium' | 'high';
@@ -87,6 +89,8 @@ export interface PlanOptions {
   teamSize: number | null;
   extraInstructions: string;
   language: PlanLanguage;
+  /** The engine the plan was made with; absent on plans made before the rules engine existed (AI). */
+  engine?: PlanEngine;
   /** The project the plan is added to; null or absent creates a new project. */
   targetProjectId?: string | null;
 }
@@ -109,7 +113,7 @@ export interface AiPlan {
   model: string;
   usage: { inputTokens: number; outputTokens: number };
   /** Which engine produced the plan. */
-  analyzer?: 'documind' | 'ai';
+  analyzer?: 'documind' | 'ai' | 'rules';
   /**
    * Page-by-page progress while a long document is generated (how many chunks are done of how many).
    * Absent for a single-call plan and older records, which report no phases.
@@ -147,6 +151,8 @@ export interface PlanUploadOptions {
   teamSize: string;
   extraInstructions: string;
   language: PlanLanguage;
+  /** Absent = the server default (AI when the workspace can run it, otherwise rules). */
+  engine?: PlanEngine;
   /** Where the plan goes: a new project, or a project that already exists. Absent means a new project. */
   destination?: PlanDestination;
   /** The chosen existing project; null for a new project. */

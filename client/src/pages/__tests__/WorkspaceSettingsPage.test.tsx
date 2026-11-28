@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import WorkspaceSettingsPage from '../WorkspaceSettingsPage';
+import { workspaceApi } from '@/features/workspace';
 import api from '@/utils/api';
 import { aiReviewApi } from '@/features/ai-review/api';
 import { settings as aiSettings } from '@/features/ai-review/__tests__/fixtures';
@@ -115,13 +116,14 @@ describe('WorkspaceSettingsPage roles', () => {
     expect(await screen.findByRole('button', { name: 'Edit role Auditor' })).toBeInTheDocument();
   });
 
-  it('AC-022: mounts the AI provider settings only for members who can manage settings', async () => {
+  it('AC-022: mounts the AI settings only for members who can manage settings', async () => {
     const { unmount } = renderPage();
     expect(await screen.findByRole('region', { name: 'AI assistant' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'AI provider' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('combobox', { name: 'Provider' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText(/API key/)[0]).toHaveAttribute('type', 'password');
-    expect(screen.getAllByRole('button', { name: 'Test connection' }).length).toBeGreaterThan(0);
+    // AI runs on TaskMan's Claude account: no provider or API key fields any more
+    expect(screen.queryByRole('combobox', { name: 'Provider' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^API key/)).not.toBeInTheDocument();
+    expect((await screen.findAllByRole('switch', { name: 'Enable AI features' })).length).toBeGreaterThan(0);
     unmount();
 
     granted = [];
@@ -129,7 +131,7 @@ describe('WorkspaceSettingsPage roles', () => {
     expect(await screen.findByRole('region', { name: 'Permission matrix' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'AI assistant' })).not.toBeInTheDocument();
     expect(screen.queryAllByRole('heading', { name: 'AI provider' })).toHaveLength(0);
-    expect(screen.queryAllByRole('combobox', { name: 'Provider' })).toHaveLength(0);
+    expect(screen.queryAllByRole('switch', { name: 'Enable AI features' })).toHaveLength(0);
   });
 
   it('hides edit controls from read-only users but still shows the matrix', async () => {
@@ -164,5 +166,45 @@ describe('WorkspaceSettingsPage roles', () => {
     await userEvent.clear(search);
     await userEvent.type(search, 'zzz');
     expect(await screen.findByText(/No roles match/)).toBeInTheDocument();
+  });
+});
+
+describe('workspace address', () => {
+  const renderAt = () =>
+    render(
+      <MemoryRouter initialEntries={['/demo/settings']}>
+        <Routes>
+          <Route path="/:workspaceSlug/settings" element={<WorkspaceSettingsPage />} />
+          <Route path="/nibras/settings" element={<p>moved to nibras</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it('renames the workspace and moves it to its new address', async () => {
+    (workspaceApi.update as jest.Mock).mockResolvedValue({ _id: 'w1', name: 'Nibras', slug: 'nibras', inviteCode: 'ABC123' });
+    renderAt();
+    const name = await screen.findByLabelText('Workspace name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Nibras');
+    const address = screen.getByLabelText('Address');
+    await userEvent.clear(address);
+    await userEvent.type(address, 'Nibras App');
+    // Typed text is turned into a valid address as you type
+    expect(address).toHaveValue('nibras-app');
+    await userEvent.clear(address);
+    await userEvent.type(address, 'nibras');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+
+    await waitFor(() => expect(workspaceApi.update).toHaveBeenCalledWith('demo', { name: 'Nibras', slug: 'nibras' }));
+    expect(await screen.findByText('moved to nibras')).toBeInTheDocument();
+  });
+
+  it('explains an invalid address and keeps Save disabled', async () => {
+    renderAt();
+    const address = await screen.findByLabelText('Address');
+    await userEvent.clear(address);
+    await userEvent.type(address, '-x');
+    expect(screen.getByText(/2 to 40 lowercase letters/)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Save changes' })[0]).toBeDisabled();
   });
 });

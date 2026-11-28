@@ -130,7 +130,7 @@
     "deleteBody": "The project and its sprints are deleted. Its tasks are kept, without a project or sprint.",
     "deleteConfirm": "Delete project",
     "deleting": "Deleting...",
-    "createWithAi": "Create with AI"
+    "createWithAi": "Create from a document"
   },
   "detail": {
     "loading": "Loading project",

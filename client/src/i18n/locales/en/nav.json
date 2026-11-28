@@ -69,7 +69,7 @@
     "settings": "Settings",
     "audit": "Audit log",
     "automations": "Automations",
-    "aiProject": "Create project with AI",
+    "aiProject": "Create project from a document",
     "import": "Import",
     "developers": "Developers",
     "help": "Help"

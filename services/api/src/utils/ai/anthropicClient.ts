@@ -44,7 +44,16 @@ export const toClaudeMessages = (messages: ChatMessage[]): { system: string; tur
   system: messages.filter(message => message.role === 'system').map(message => message.content).join('\n\n'),
   turns: messages
     .filter(message => message.role !== 'system')
-    .map(message => ({ role: message.role === 'assistant' ? 'assistant' : 'user', content: message.content })),
+    .map(message => ({
+      role: message.role === 'assistant' ? 'assistant' : 'user',
+      // A PDF goes first as a document block (Claude reads its pages, images included), then the instructions
+      content: message.pdf
+        ? [
+          { type: 'document' as const, source: { type: 'base64' as const, media_type: 'application/pdf' as const, data: message.pdf } },
+          { type: 'text' as const, text: message.content },
+        ]
+        : message.content,
+    })),
 });
 
 /** The minimal slice of the SDK used here, so tests can pass a fake. */

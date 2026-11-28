@@ -1,17 +1,17 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import multer from 'multer';
 import { body, validationResult } from 'express-validator';
-import AiPlan, { type IAiPlan } from '../models/aiPlanModel.js';
+import AiPlan, { PLAN_ENGINES, type IAiPlan, type PlanEngine } from '../models/aiPlanModel.js';
 import Workspace, { IWorkspace } from '../models/workspaceModel.js';
 import { sanitizeFilename } from '../middleware/uploadMiddleware.js';
 import { readAnalyzerConfig, readPlanConfig } from '../utils/ai/plan/config.js';
 import { createFromPlan as writePlan } from '../utils/ai/plan/create.js';
 import { isDateKey, nextMonday } from '../utils/ai/plan/dates.js';
-import { DocumentError, extractDocument } from '../utils/ai/plan/extract.js';
+import { DOCUMENT_MIME, DocumentError, extractDocument, pdfHasPictures, type ExtractedDocument } from '../utils/ai/plan/extract.js';
 import {
-  assertCanQueuePlan, assertPlanFeatureOn, countPlansUsedToday, createQueuedPlan, createReusedPlan, findReusablePlan, runPlan,
+  assertCanQueuePlan, countPlansUsedToday, createQueuedPlan, createReusedPlan, defaultPlanEngine, findReusablePlan, isWorkspaceAiUsable, runPlan,
   type PlanOptionsInput, type QueuePlanInput,
 } from '../utils/ai/plan/service.js';
 import { contentHashOf, planCacheKey } from '../utils/ai/plan/planCache.js';
@@ -89,24 +89,6 @@ export const requireTaskWrite = (req: Request, res: Response, next: NextFunction
   next();
 };
 
-/** Answers 503 before the file is read when AI is off, so nothing large is processed for nothing. */
-export const ensurePlansEnabled = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const analyzer = readAnalyzerConfig();
-    if (analyzer.mode === 'documind' && !analyzer.configured) {
-      throw new AiQueueError(503, 'ANALYZER_NOT_CONFIGURED', 'The document analyzer is not configured. An operator must set DOCUMENT_ANALYZER_URL and DOCUMENT_ANALYZER_TOKEN.');
-    }
-    const workspaceId = workspaceOf(req)._id as Id;
-    const stored = await Workspace.findById(workspaceId).select('+ai.apiKeyEncrypted').lean();
-    // Both engines run on the workspace's provider: DocuMind included, since the request carries
-    // that workspace's endpoint, model and key.
-    assertPlanFeatureOn(workspaceId, stored?.ai, workspaceOf(req).slug);
-    next();
-  } catch (error) {
-    failure(res, error, 'ensurePlansEnabled');
-  }
-};
-
 /**
  * Parses one multipart "file" into req.file, written to a temporary file so the body is not held in
  * memory while it arrives. The limit is read per request so it can follow the environment.
@@ -149,6 +131,8 @@ export const validateUploadPlan = [
   body('language').optional({ values: 'falsy' }).isIn(PLAN_LANGUAGES).withMessage('Choose English, French or Arabic'),
   body('targetProjectId').optional({ values: 'falsy' }).isString().trim().isMongoId().withMessage('Choose a valid project'),
   // "true" analyzes the document again even when an identical earlier analysis exists
+  // Absent = AI when the workspace can run it, otherwise the rules engine (no AI involved)
+  body('engine').optional({ values: 'falsy' }).isIn(PLAN_ENGINES).withMessage('engine must be ai or rules'),
   body('reanalyze').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('reanalyze must be true or false'),
 ];
 
@@ -161,14 +145,17 @@ export const validateCreateFromPlan = [
 // @route POST /api/workspaces/:slug/ai/plans (multipart: file + options) -> 202 with the queued plan
 // ================================================================
 export const uploadPlan = async (req: Request, res: Response): Promise<void> => {
+  // Every early answer below leaves the temporary file behind unless it is removed here
+  const discard = (): void => { if (req.file?.path) void removeUpload(req.file.path); };
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    discard();
     const targetInvalid = errors.array().some(error => (error as { path?: string }).path === 'targetProjectId');
     res.status(400).json({ errors: errors.array(), message: errors.array()[0]?.msg, ...(targetInvalid ? { code: 'TARGET_INVALID' } : {}) });
     return;
   }
   if (!req.file) {
-    res.status(400).json({ message: 'Choose a PDF, DOCX, TXT or Markdown file to upload.', code: 'NO_FILE' });
+    res.status(400).json({ message: 'Choose a PDF, Word (.docx), PowerPoint (.pptx), text or Markdown file to upload.', code: 'NO_FILE' });
     return;
   }
   try {
@@ -177,16 +164,35 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     const userId = userIdOf(req);
     const config = readPlanConfig();
 
-    const stored = await Workspace.findById(workspaceId).select('+ai.apiKeyEncrypted').lean();
-    const ai = await assertCanQueuePlan({ workspaceId, userId, settings: stored?.ai, workspaceSlug: workspace.slug });
-
+    const stored = await Workspace.findById(workspaceId).select('ai').lean();
     const field = (name: string): string => (typeof req.body?.[name] === 'string' ? (req.body[name] as string).trim() : '');
+    const requested = field('engine');
+    const engine = (PLAN_ENGINES as readonly string[]).includes(requested)
+      ? requested as PlanEngine
+      : defaultPlanEngine(isWorkspaceAiUsable(workspaceId, stored?.ai), readAnalyzerConfig().configured);
+    const ai = await assertCanQueuePlan({ workspaceId, userId, settings: stored?.ai, engine });
     const targetProject = field('targetProjectId') ? await resolveTargetProject(workspaceId, field('targetProjectId')) : null;
 
     const fileName = sanitizeFilename(req.file.originalname);
-    // Disk -> Buffer -> text; the temporary file is removed whether extraction succeeds or not
-    const extracted = await consumeUpload(req.file.path, buffer => extractDocument(fileName, buffer));
-    const shortened = shortenForModel(extracted.text, config.maxChars);
+    // Disk -> Buffer -> text; the temporary file is removed whether extraction succeeds or not. A PDF without a text
+    // layer (a scan, an infographic) is refused by the Python engine, but the AI engine sends the PDF itself to
+    // Claude, which reads the pages, in the same single request.
+    const read = await consumeUpload(req.file.path, async (buffer): Promise<{ extracted: ExtractedDocument; pdf?: Buffer }> => {
+      try {
+        return { extracted: await extractDocument(fileName, buffer) };
+      } catch (error) {
+        const noTextPdf = error instanceof DocumentError && error.code === 'EMPTY_DOCUMENT' && fileName.toLowerCase().endsWith('.pdf');
+        // A blank PDF stays refused (and costs nothing); only one that shows pictures can be read from its pages
+        if (!noTextPdf || !(await pdfHasPictures(buffer))) throw error;
+        if (engine !== 'ai') {
+          throw new DocumentError(422, 'IMAGE_ONLY_PDF', 'This PDF is a picture (a scan or an infographic) with no text to read. Switch to AI mode, which reads the pages, or upload a document with text.');
+        }
+        return { extracted: { kind: 'pdf', mimeType: DOCUMENT_MIME.pdf, text: '' }, pdf: Buffer.from(buffer) };
+      }
+    });
+    const { extracted, pdf } = read;
+    const textBudget = engine === 'rules' ? config.rulesMaxChars : config.maxChars;
+    const shortened = shortenForModel(extracted.text, textBudget);
 
     const options: PlanOptionsInput = {
       projectName: field('projectName'),
@@ -196,10 +202,13 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
       teamSize: Number.parseInt(field('teamSize'), 10) || null,
       extraInstructions: field('extraInstructions'),
       language: (PLAN_LANGUAGES as readonly string[]).includes(field('language')) ? field('language') as PlanLanguage : 'en',
+      engine,
       targetProjectId: targetProject ? new mongoose.Types.ObjectId(targetProject._id) : null,
     };
 
-    const contentHash = contentHashOf(extracted.text);
+    const model = ai ? ai.model : 'rules';
+    // A picture-only PDF has no text to compare: its bytes identify it
+    const contentHash = pdf ? createHash('sha256').update(pdf).digest('hex') : contentHashOf(extracted.text);
     const queueInput: QueuePlanInput = {
       workspaceId,
       userId,
@@ -207,9 +216,9 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
         fileName, mimeType: extracted.mimeType, size: req.file.size, chars: extracted.text.length, truncated: shortened.truncated, text: extracted.text,
       },
       options,
-      model: ai.model,
+      model,
       contentHash,
-      cacheKey: planCacheKey({ contentHash, options, model: ai.model, analyzer: readAnalyzerConfig().mode, truncated: shortened.truncated }),
+      cacheKey: planCacheKey({ contentHash, options, model, analyzer: engine, truncated: shortened.truncated }),
     };
 
     // The same document with the same options was analyzed before: hand back a copy of that plan
@@ -227,7 +236,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
 
     const plan = await createQueuedPlan(queueInput);
     // The work continues after the response (kept alive by waitUntil on Vercel); the text lives only in this closure
-    runInBackground(runPlan(plan._id as Id, { text: shortened.text, truncated: shortened.truncated }));
+    runInBackground(runPlan(plan._id as Id, { text: shortened.text, truncated: shortened.truncated, ...(pdf ? { pdf } : {}) }));
     // Today's allowance travels with the answer, so the client does not have to re-read the whole
     // settings object just to know how much of the plan quota is left
     res.status(202).json({
@@ -235,6 +244,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
       planUsage: { dailyLimit: config.dailyLimit, usedToday: await countPlansUsedToday(workspaceId) },
     });
   } catch (error) {
+    discard();
     failure(res, error, 'uploadPlan');
   }
 };

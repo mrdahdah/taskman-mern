@@ -41,7 +41,7 @@ describe('AiReviewSettingsCard', () => {
   it('AC-024/AC-031: cannot be switched on while the server has no key', async () => {
     api.getSettings.mockResolvedValue(settings({ available: false, enabled: false }));
     render(<AiReviewSettingsCard workspaceSlug="acme" />);
-    expect(await screen.findByText(/No usable AI provider is configured/)).toBeInTheDocument();
+    expect(await screen.findByText(/AI is not available on this server/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Enable AI features' })).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -98,26 +98,19 @@ describe('AiReviewSettingsCard', () => {
   });
 });
 
-describe('AiReviewSettingsCard with Claude', () => {
-  it('shows the shared Claude key notice and lists Claude as a provider', async () => {
+describe('AiReviewSettingsCard on the Claude account', () => {
+  it('has no provider, model, endpoint or key fields, and says AI runs on the TaskMan Claude account', async () => {
     api.getSettings.mockResolvedValue(settings({
-      sharedKey: true, model: 'claude-opus-5-5', provider: { id: 'anthropic', label: 'Claude (Anthropic)' },
+      model: 'claude-opus-5-5', provider: { id: 'anthropic', label: 'Claude (Anthropic)' },
     }));
     render(<AiReviewSettingsCard workspaceSlug="acme" />);
-    expect(await screen.findByText(/uses the deployment's Claude key/)).toBeInTheDocument();
-  });
-
-  it('tests the shared Claude key without asking for a key of its own', async () => {
-    api.getSettings.mockResolvedValue(settings({
-      sharedKey: true, model: 'claude-opus-5-5', provider: { id: 'anthropic', label: 'Claude (Anthropic)' },
-      config: { keySet: false, keyHint: null, baseURL: 'https://api.anthropic.com', configuredAt: null, configuredBy: null, lastTestedAt: null, lastTestStatus: null, lastTestCode: null },
-    } as never));
-    const testProvider = jest.fn().mockResolvedValue({ ok: true, code: 'OK' });
-    (api as unknown as { testProvider: jest.Mock }).testProvider = testProvider;
-    render(<AiReviewSettingsCard workspaceSlug="acme" />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Test connection' }));
-    expect(screen.queryByText('Enter an API key.')).not.toBeInTheDocument();
-    await waitFor(() => expect(testProvider).toHaveBeenCalled());
+    expect(await screen.findByText(/AI runs on TaskMan's Claude account/)).toBeInTheDocument();
+    expect(screen.getByText('Model: claude-opus-5-5')).toBeInTheDocument();
+    expect(screen.queryByLabelText('API key')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Base URL')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Test connection' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save provider' })).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Enable AI features' })).toBeInTheDocument();
   });
 
   it('still renders when the server names a provider this build does not know', async () => {

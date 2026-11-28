@@ -418,7 +418,11 @@
       "requireDescription": "Members without two-factor authentication cannot open this workspace until they turn it on. They can do that in their own Security settings, and they cannot turn it off while this is on.",
       "ownersOnly": "Only owners and admins can change this setting.",
       "changeFailed": "We could not change this setting. Try again."
-    }
+    },
+    "address": "Address",
+    "addressHint": "Members open the workspace at this address. Changing it breaks old links and bookmarks, and the GitHub webhook URL must be updated.",
+    "addressInvalid": "Use 2 to 40 lowercase letters, digits or dashes, not starting or ending with a dash.",
+    "addressUpdated": "Workspace updated. It now opens at its new address."
   },
   "roles": {
     "system": {

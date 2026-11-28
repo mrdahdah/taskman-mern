@@ -244,6 +244,7 @@ const recordPlanCreated = async (
     project: projectId,
     changes: [
       { field: 'file', to: plan.source.fileName },
+      { field: 'engine', to: plan.options.engine ?? 'ai' },
       { field: 'destination', to: destination },
       ...(destination === 'existing' ? [{ field: 'target', to: projectName }] : []),
       { field: 'sprints', to: String(counts.sprints) },
