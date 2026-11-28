@@ -51,3 +51,34 @@ export const REQUIREMENTS = [
   '2. Customers can add books to a basket and pay by card.',
   '3. Staff can add new books and update stock levels.',
 ];
+
+const slideXml = (title: string, lines: string[]): string =>
+  `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree>`
+  + `<p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>${title}</a:t></a:r></a:p></p:txBody></p:sp>`
+  + `<p:sp><p:nvSpPr><p:nvPr><p:ph idx="1"/></p:nvPr></p:nvSpPr><p:txBody>${lines.map(line => `<a:p><a:r><a:t>${line}</a:t></a:r></a:p>`).join('')}</p:txBody></p:sp>`
+  + `<p:sp><p:nvSpPr><p:nvPr><p:ph type="sldNum"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>7</a:t></a:r></a:p></p:txBody></p:sp>`
+  + `</p:spTree></p:cSld></p:sld>`;
+
+/**
+ * A minimal .pptx. `order` lists the slide files in presentation order (decks are often reordered, so it can differ
+ * from the file numbering); `notes` maps a slide file number to its speaker notes.
+ */
+export const makePptx = async (
+  slides: { title: string; lines: string[] }[],
+  options: { order?: number[]; notes?: Record<number, string> } = {},
+): Promise<Buffer> => {
+  const zip = new JSZip();
+  const order = options.order ?? slides.map((_slide, index) => index + 1);
+  zip.file('ppt/presentation.xml', `<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst>${order.map(n => `<p:sldId id="${255 + n}" r:id="rId${n}"/>`).join('')}</p:sldIdLst></p:presentation>`);
+  zip.file('ppt/_rels/presentation.xml.rels', `<Relationships>${slides.map((_slide, index) => `<Relationship Id="rId${index + 1}" Target="slides/slide${index + 1}.xml"/>`).join('')}</Relationships>`);
+  slides.forEach((slide, index) => {
+    const n = index + 1;
+    zip.file(`ppt/slides/slide${n}.xml`, slideXml(slide.title, slide.lines));
+    const note = options.notes?.[n];
+    if (note) {
+      zip.file(`ppt/slides/_rels/slide${n}.xml.rels`, `<Relationships><Relationship Id="rId9" Target="../notesSlides/notesSlide${n}.xml"/></Relationships>`);
+      zip.file(`ppt/notesSlides/notesSlide${n}.xml`, `<p:notes xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr></p:sp><p:sp><p:nvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>${note}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:notes>`);
+    }
+  });
+  return zip.generateAsync({ type: 'nodebuffer' });
+};
