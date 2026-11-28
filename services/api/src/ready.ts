@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import mongoose from 'mongoose';
 import connectDB from './config/db.js';
 import { seedSystemRoles, repairMemberRoles } from './utils/seedRoles.js';
 
@@ -14,6 +15,9 @@ import { seedSystemRoles, repairMemberRoles } from './utils/seedRoles.js';
 let ready: Promise<void> | null = null;
 
 export const ensureReady = (): Promise<void> => {
+  // A long-lived process (the socket function, a warm instance) can lose its connection after it was
+  // ready: start over instead of reporting ready forever while every query buffers and times out.
+  if (ready && mongoose.connection.readyState === mongoose.ConnectionStates.disconnected) ready = null;
   ready ??= (async () => {
     await connectDB();
     await seedSystemRoles();
