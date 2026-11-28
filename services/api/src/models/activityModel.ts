@@ -15,6 +15,7 @@ export const ACTIVITY_ACTIONS = [
   'page.created', 'page.updated', 'page.deleted',
   'chat.channel_created', 'chat.channel_updated', 'chat.channel_deleted',
   'ai.review_completed', 'ai.settings_updated', 'ai.plan_created',
+  'workspace.ownership_transferred', 'workspace.reset',
 ] as const;
 
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];

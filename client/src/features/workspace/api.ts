@@ -20,4 +20,12 @@ export const workspaceApi = {
     const { data } = await api.post(`${workspaceUrl(slug)}/invite-code`);
     return data;
   },
+  transferOwnership: async (slug: string, userId: string): Promise<{ owner: string }> => {
+    const { data } = await api.post(`${workspaceUrl(slug)}/transfer-ownership`, { userId });
+    return data;
+  },
+  reset: async (slug: string, confirm: string): Promise<{ deleted: Record<string, number> }> => {
+    const { data } = await api.post(`${workspaceUrl(slug)}/reset`, { confirm });
+    return data;
+  },
 };

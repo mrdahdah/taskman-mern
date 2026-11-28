@@ -14,6 +14,8 @@ export interface WorkspaceDetails {
   _id: string;
   name: string;
   slug: string;
+  /** User id of the owner */
+  owner?: string | { _id: string };
   inviteCode: string;
   createdAt?: string;
   /** Workspace-wide policy; absent on workspaces saved before it existed */

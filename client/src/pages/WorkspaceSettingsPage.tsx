@@ -37,6 +37,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { getApiErrorMessage } from '@/utils/api';
 import { useWorkspaceData, workspaceApi } from '@/features/workspace';
 import { WorkspaceSecurityCard } from '@/features/workspace/components/WorkspaceSecurityCard';
+import { WorkspaceDangerZone } from '@/features/workspace/components/WorkspaceDangerZone';
 import { GitHubIntegrationCard } from '@/features/integrations';
 import { AiReviewSettingsCard } from '@/features/ai-review';
 import api from '../utils/api';
@@ -130,9 +131,9 @@ const RoleCard = ({ role, canManage = false, onEdit, onDelete }: RoleCardProps) 
 const WorkspaceSettingsPage = () => {
   const { t } = useTranslation('settings');
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
-  const { can } = usePermissions();
+  const { can, user, refresh } = usePermissions();
 
-  const { workspace, setWorkspace, loading, error } = useWorkspaceData(workspaceSlug);
+  const { workspace, setWorkspace, members, loading, error } = useWorkspaceData(workspaceSlug);
 
   const canManage = can('settings:manage');
 
@@ -484,6 +485,17 @@ const WorkspaceSettingsPage = () => {
               )}
             </form>
           </Surface>
+
+          {/* ==================== Danger zone (owner only) ==================== */}
+          <WorkspaceDangerZone
+            workspace={workspace}
+            members={members}
+            currentUserId={user?._id}
+            onTransferred={(newOwnerId) => {
+              setWorkspace((current) => current && { ...current, owner: newOwnerId });
+              void refresh();
+            }}
+          />
 
           {/* ==================== 2. Invite code ==================== */}
           <Surface as="section" aria-labelledby="invite-heading" className="sm:p-6">

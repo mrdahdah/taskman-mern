@@ -415,6 +415,33 @@
         }
       }
     },
+    "danger": {
+      "title": "Zone de danger",
+      "transfer": {
+        "title": "Transférer la propriété",
+        "description": "Confiez cet espace de travail à un autre membre. Il en devient le propriétaire avec le rôle Product Owner. Vous restez membre avec le même rôle, mais vous perdez les actions réservées au propriétaire.",
+        "label": "Nouveau propriétaire",
+        "placeholder": "Choisir un membre",
+        "noMembers": "Aucun autre membre",
+        "action": "Transférer la propriété",
+        "confirmTitle": "Transférer la propriété à {{name}} ?",
+        "confirmDescription": "{{name}} deviendra propriétaire de cet espace de travail. Vous conservez votre rôle, mais vous ne pourrez plus transférer la propriété ni réinitialiser les données de l’espace. Seul le nouveau propriétaire pourra annuler cette action.",
+        "confirm": "Transférer la propriété",
+        "busy": "Transfert en cours...",
+        "done": "{{name}} est maintenant propriétaire de cet espace de travail.",
+        "failed": "Impossible de transférer la propriété. Réessayez."
+      },
+      "reset": {
+        "title": "Réinitialiser les données de l’espace",
+        "deletes": "Supprime toutes les tâches, tous les projets, sprints, versions, temps saisis, plans et revues IA, vues enregistrées et notifications de tâches de cet espace, ainsi que les pièces jointes des tâches. Cette action est irréversible.",
+        "keeps": "Conserve les membres, les rôles, les invitations, le chat, les pages du wiki, les automatisations, les champs personnalisés, les webhooks, les jetons d’API, le journal d’activité et les paramètres.",
+        "confirmLabel": "Saisissez {{slug}} pour confirmer",
+        "action": "Réinitialiser les données",
+        "busy": "Réinitialisation...",
+        "done": "Données réinitialisées : {{tasks}} tâches, {{projects}} projets et {{sprints}} sprints supprimés.",
+        "failed": "Impossible de réinitialiser l’espace de travail. Réessayez."
+      }
+    },
     "security": {
       "title": "Sécurité",
       "ownFirstTitle": "Activez d’abord l’authentification à deux facteurs sur votre propre compte",

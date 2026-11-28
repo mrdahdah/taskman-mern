@@ -23,6 +23,8 @@ const NOTIFY_ACTIONS = new Set(['task.created', 'task.updated', 'task.commented'
 /** What a batch means for the caches. A reset reloads everything. */
 export const planRefresh = (batch: Pick<LiveBatch, 'changes' | 'reset'>): RefreshPlan => {
   if (batch.reset) return { tasks: true, projects: true, notifications: true };
+  // A workspace reset deletes tasks, projects and the notifications about them
+  if (batch.changes.some(change => change.action === 'workspace.reset')) return { tasks: true, projects: true, notifications: true };
   const has = (test: (action: string) => boolean) => batch.changes.some(change => test(change.action));
   return {
     tasks: has(action => TASK_ACTIONS.has(action) || TASK_AREAS.some(prefix => action.startsWith(prefix))),

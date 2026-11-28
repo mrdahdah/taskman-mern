@@ -409,6 +409,33 @@
         }
       }
     },
+    "danger": {
+      "title": "Danger zone",
+      "transfer": {
+        "title": "Transfer ownership",
+        "description": "Hand this workspace to another member. They become the owner with the Product Owner role. You stay a member with the same role, but you lose the owner-only actions.",
+        "label": "New owner",
+        "placeholder": "Choose a member",
+        "noMembers": "No other members",
+        "action": "Transfer ownership",
+        "confirmTitle": "Transfer ownership to {{name}}?",
+        "confirmDescription": "{{name}} will become the owner of this workspace. You keep your role, but you can no longer transfer ownership or reset the workspace data. Only the new owner can undo this.",
+        "confirm": "Transfer ownership",
+        "busy": "Transferring...",
+        "done": "{{name}} is now the owner of this workspace.",
+        "failed": "We could not transfer ownership. Try again."
+      },
+      "reset": {
+        "title": "Reset workspace data",
+        "deletes": "Deletes every task, project, sprint, release, time entry, AI plan and review, saved view and task notification in this workspace, along with task attachments. This cannot be undone.",
+        "keeps": "Keeps members, roles, invitations, chat, wiki pages, automations, custom fields, webhooks, API tokens, the activity log and the settings.",
+        "confirmLabel": "Type {{slug}} to confirm",
+        "action": "Reset workspace data",
+        "busy": "Resetting...",
+        "done": "Workspace data reset: {{tasks}} tasks, {{projects}} projects and {{sprints}} sprints deleted.",
+        "failed": "We could not reset the workspace. Try again."
+      }
+    },
     "security": {
       "title": "Security",
       "ownFirstTitle": "Turn on two-factor authentication for your own account first",
