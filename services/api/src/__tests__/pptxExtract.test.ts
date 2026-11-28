@@ -15,9 +15,9 @@ describe('PowerPoint (.pptx) documents', () => {
     expect(mimeType).toBe('application/vnd.openxmlformats-officedocument.presentationml.presentation');
     expect(text.indexOf('## Teacher dashboard')).toBeLessThan(text.indexOf('## Student app'));
     expect(text.indexOf('## Student app')).toBeLessThan(text.indexOf('## Security'));
-    expect(text).toContain('Teachers must create a class\nTeachers should see progress');
-    expect(text).toContain('The dashboard must load within 2 seconds.');
-    expect(text).not.toMatch(/^7$/m);
+    // Bullets as list items (they rarely end with a period), notes as plain lines after them
+    expect(text).toContain('- Teachers must create a class\n- Teachers should see progress\nThe dashboard must load within 2 seconds.');
+    expect(text).not.toMatch(/^(- )?7$/m);
   });
 
   it('keeps the title apart from the body of a slide', () => {

@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Trans, useTranslation } from 'react-i18next';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { t as translate } from '@/i18n';
 import { Shield, Plus, Pencil, Trash2, Lock, KeyRound, Copy, Check, LayoutGrid, Table2, ScrollText, ChevronRight, Zap, Code2, Columns3, TextCursorInput, Upload } from 'lucide-react';
 import {
@@ -138,6 +138,8 @@ const WorkspaceSettingsPage = () => {
 
   // ==================== Rename workspace state ====================
   const [draftName, setDraftName] = useState<string | null>(null);
+  const [draftSlug, setDraftSlug] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<FeedbackMessage | null>(null);
 
@@ -165,7 +167,11 @@ const WorkspaceSettingsPage = () => {
   const rolesView: RolesView = chosenView ?? (wideScreen ? 'matrix' : 'cards');
 
   const name = draftName ?? workspace?.name ?? '';
-  const unchanged = name.trim() === (workspace?.name ?? '');
+  // The address the workspace is reached at (/<slug>/...): lowercase letters, digits and dashes, 2 to 40 characters
+  const slug = draftSlug ?? workspace?.slug ?? '';
+  const slugValid = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/.test(slug);
+  const slugChanged = slug !== (workspace?.slug ?? '');
+  const unchanged = name.trim() === (workspace?.name ?? '') && !slugChanged;
 
   // Fetch roles
   const fetchRoles = useCallback(async () => {
@@ -204,16 +210,19 @@ const WorkspaceSettingsPage = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!workspaceSlug || !name.trim() || unchanged) return;
+    if (!workspaceSlug || !name.trim() || unchanged || !slugValid) return;
     setSaving(true);
     setSaveMessage(null);
     try {
-      const updated = await workspaceApi.update(workspaceSlug, { name: name.trim() });
+      const updated = await workspaceApi.update(workspaceSlug, { name: name.trim(), ...(slugChanged ? { slug } : {}) });
       setWorkspace((current) =>
-        current ? { ...current, name: updated.name } : updated
+        current ? { ...current, name: updated.name, slug: updated.slug } : updated
       );
       setDraftName(null);
-      setSaveMessage({ type: 'success', text: t('workspace.nameUpdated') });
+      setDraftSlug(null);
+      setSaveMessage({ type: 'success', text: t(slugChanged ? 'workspace.addressUpdated' : 'workspace.nameUpdated') });
+      // The workspace now lives at its new address: move there so every link on the page is current
+      if (updated.slug && updated.slug !== workspaceSlug) navigate(`/${updated.slug}/settings`, { replace: true });
     } catch (err) {
       setSaveMessage({
         type: 'error',
@@ -426,7 +435,6 @@ const WorkspaceSettingsPage = () => {
               <Field
                 label={t('workspace.name')}
                 htmlFor="workspace-name"
-                hint={<Trans t={t} i18nKey="workspace.nameHint" values={{ slug: workspace.slug }} components={{ c: <code className="font-mono" /> }} />}
               >
                 <Input
                   id="workspace-name"
@@ -440,11 +448,35 @@ const WorkspaceSettingsPage = () => {
                   className={INPUT}
                 />
               </Field>
+              <Field
+                label={t('workspace.address')}
+                htmlFor="workspace-address"
+                hint={t('workspace.addressHint')}
+                error={slug && !slugValid ? t('workspace.addressInvalid') : undefined}
+              >
+                <div className="flex min-w-0 items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+                  <span aria-hidden className="flex shrink-0 items-center border-e border-slate-200 bg-slate-50 px-3 text-sm text-text-subtle">
+                    {window.location.host}/
+                  </span>
+                  <input
+                    id="workspace-address"
+                    aria-describedby={fieldMessageId('workspace-address')}
+                    aria-invalid={Boolean(slug) && !slugValid}
+                    value={slug}
+                    onChange={(e) => setDraftSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40))}
+                    readOnly={!canManage}
+                    autoComplete="off"
+                    spellCheck={false}
+                    dir="ltr"
+                    className="h-11 min-w-0 flex-1 bg-transparent px-3 font-mono text-base text-slate-900 outline-none sm:h-10 sm:text-sm"
+                  />
+                </div>
+              </Field>
               <Feedback message={saveMessage} />
               {canManage && (
                 <Button
                   type="submit"
-                  disabled={saving || !name.trim() || unchanged}
+                  disabled={saving || !name.trim() || unchanged || !slugValid}
                   className="h-11 w-full rounded-lg bg-primary px-5 text-sm font-medium text-white shadow-sm hover:bg-primary-hover sm:h-10 sm:w-auto"
                 >
                   {saving ? t('profile.saving') : t('profile.save')}

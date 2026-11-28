@@ -158,9 +158,10 @@ export const ReviewStep = ({
       />
 
       <p className="px-1 text-xs text-text-subtle">
-        {plan.analyzer === 'documind'
-          ? t('review.engine.documind', { model: plan.model })
-          : t('review.engine.ai', { model: plan.model })}
+        {plan.analyzer === 'rules'
+          ? t('review.engine.rules')
+          : t(plan.analyzer === 'documind' ? 'review.engine.documind' : 'review.engine.ai', { model: plan.model })}
+        {/* Plans made before the switch to one Claude request (DocuMind) report no token usage */}
         {plan.analyzer === 'documind' && <> · {t('review.usageUnavailable')}</>}
       </p>
 

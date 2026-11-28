@@ -12,6 +12,14 @@ import { PERMISSIONS } from '../config/permissions.js';
 const generateInviteCode = (): string =>
   crypto.randomBytes(6).toString('hex').toUpperCase();
 
+/** A workspace address: lowercase letters, digits and dashes, 2 to 40 characters, no dash at either end. */
+export const WORKSPACE_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
+/** First path segments the web app uses for its own pages, so a workspace cannot take them. */
+export const RESERVED_WORKSPACE_SLUGS = new Set([
+  'api', 'app', 'admin', 'assets', 'login', 'signup', 'logout', 'sso', 'verify-email', 'forgot-password', 'reset-password',
+  'onboarding', 'join', 'accept-invite', 'invite', 'settings', 'design-system', 'help', 'dashboard', 'new', 'static',
+]);
+
 const generateSlug = async (name: string): Promise<string> => {
   const base =
     name
@@ -273,6 +281,9 @@ export const validateUpdateWorkspace = [
     .isLength({ max: 60 })
     .withMessage('Workspace name must be 60 characters or fewer'),
   body('require2fa').optional().isBoolean({ strict: true }).withMessage('require2fa must be true or false'),
+  body('slug').optional().isString().withMessage('The address must be text').trim().toLowerCase()
+    .matches(WORKSPACE_SLUG_PATTERN)
+    .withMessage('The address can use lowercase letters, digits and dashes (2 to 40 characters), and cannot start or end with a dash'),
 ];
 
 // ================================================================
@@ -328,7 +339,7 @@ export const getWorkspaceMembers = async (req: Request, res: Response): Promise<
 };
 
 // ================================================================
-// @desc    Rename a workspace (slug unchanged)
+// @desc    Rename a workspace, and optionally change its address (slug)
 // @route   PUT /api/workspaces/:slug
 // @desc    Requires settings:manage (enforced by route middleware)
 // ================================================================
@@ -354,11 +365,29 @@ export const updateWorkspace = async (req: Request, res: Response): Promise<void
       return;
     }
 
+    // A new address: free, not reserved. Everything else refers to the workspace by id, so only links change
+    const previousSlug = workspace.slug;
+    const wantedSlug = typeof req.body.slug === 'string' ? req.body.slug : undefined;
+    if (wantedSlug !== undefined && wantedSlug !== previousSlug) {
+      if (RESERVED_WORKSPACE_SLUGS.has(wantedSlug)) {
+        res.status(400).json({ message: 'This address is reserved. Choose another one.', code: 'SLUG_RESERVED' });
+        return;
+      }
+      if (await Workspace.exists({ slug: { $eq: wantedSlug }, _id: { $ne: workspace._id } })) {
+        res.status(409).json({ message: 'Another workspace already uses this address. Choose another one.', code: 'SLUG_TAKEN' });
+        return;
+      }
+      workspace.slug = wantedSlug;
+    }
+
     if (req.body.name !== undefined) workspace.name = req.body.name;
     if (wantsRequired !== undefined) workspace.set('security.require2fa', wantsRequired);
     await workspace.save();
     if (previousName !== workspace.name) {
       await recordActivity(req, { action: 'workspace.updated', summary: workspace.name, changes: [{ field: 'name', from: previousName, to: workspace.name }] });
+    }
+    if (previousSlug !== workspace.slug) {
+      await recordActivity(req, { action: 'workspace.updated', summary: workspace.name, changes: [{ field: 'slug', from: previousSlug, to: workspace.slug }] });
     }
     if (wantsRequired !== undefined && wantsRequired !== wasRequired) {
       await recordActivity(req, {

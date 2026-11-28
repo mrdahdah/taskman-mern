@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import WorkspaceSettingsPage from '../WorkspaceSettingsPage';
+import { workspaceApi } from '@/features/workspace';
 import api from '@/utils/api';
 import { aiReviewApi } from '@/features/ai-review/api';
 import { settings as aiSettings } from '@/features/ai-review/__tests__/fixtures';
@@ -165,5 +166,45 @@ describe('WorkspaceSettingsPage roles', () => {
     await userEvent.clear(search);
     await userEvent.type(search, 'zzz');
     expect(await screen.findByText(/No roles match/)).toBeInTheDocument();
+  });
+});
+
+describe('workspace address', () => {
+  const renderAt = () =>
+    render(
+      <MemoryRouter initialEntries={['/demo/settings']}>
+        <Routes>
+          <Route path="/:workspaceSlug/settings" element={<WorkspaceSettingsPage />} />
+          <Route path="/nibras/settings" element={<p>moved to nibras</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it('renames the workspace and moves it to its new address', async () => {
+    (workspaceApi.update as jest.Mock).mockResolvedValue({ _id: 'w1', name: 'Nibras', slug: 'nibras', inviteCode: 'ABC123' });
+    renderAt();
+    const name = await screen.findByLabelText('Workspace name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Nibras');
+    const address = screen.getByLabelText('Address');
+    await userEvent.clear(address);
+    await userEvent.type(address, 'Nibras App');
+    // Typed text is turned into a valid address as you type
+    expect(address).toHaveValue('nibras-app');
+    await userEvent.clear(address);
+    await userEvent.type(address, 'nibras');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+
+    await waitFor(() => expect(workspaceApi.update).toHaveBeenCalledWith('demo', { name: 'Nibras', slug: 'nibras' }));
+    expect(await screen.findByText('moved to nibras')).toBeInTheDocument();
+  });
+
+  it('explains an invalid address and keeps Save disabled', async () => {
+    renderAt();
+    const address = await screen.findByLabelText('Address');
+    await userEvent.clear(address);
+    await userEvent.type(address, '-x');
+    expect(screen.getByText(/2 to 40 lowercase letters/)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Save changes' })[0]).toBeDisabled();
   });
 });

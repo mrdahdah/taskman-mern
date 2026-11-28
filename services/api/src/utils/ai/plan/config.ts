@@ -2,9 +2,15 @@
 // The provider, key and model are the ones of the AI code review (see ../config.ts).
 
 export const DEFAULT_PLAN_DAILY_LIMIT = 20;
-export const DEFAULT_PLAN_MAX_CHARS = 60_000;
-/** Uploads stream to a temporary file, so a large brief no longer has to fit the old 4 MB Vercel body limit. */
-export const DEFAULT_PLAN_MAX_MB = 20;
+/** Characters the AI engine sends in its one request (about 40k tokens: a 50-page specification fits). */
+export const DEFAULT_PLAN_MAX_CHARS = 150_000;
+/** Characters the Python (rules) engine reads; it costs no tokens, so it matches the analyzer's own limit. */
+export const DEFAULT_RULES_MAX_CHARS = 100_000;
+/**
+ * Vercel refuses request bodies above 4.5 MB before the function runs (streaming the upload to a temporary file does
+ * not change that), so the default stays under it; raise it only on a host without that limit.
+ */
+export const DEFAULT_PLAN_MAX_MB = 4;
 /** Output budget for one plan. qwen-plus accepts up to 8192 in every mode; raise it for models that allow more. */
 export const DEFAULT_PLAN_MAX_OUTPUT_TOKENS = 8192;
 /* One generation may take this long before it is given up. The Vercel function limit is 300 s, and a
@@ -16,6 +22,8 @@ export interface PlanConfig {
   dailyLimit: number;
   /** Characters of the document sent to the model; the rest is left out and the plan is marked partial. */
   maxChars: number;
+  /** Characters of the document sent to the Python (rules) engine. */
+  rulesMaxChars: number;
   /** Largest upload in bytes. Vercel itself refuses request bodies above 4.5 MB. */
   maxBytes: number;
   maxOutputTokens: number;
@@ -30,6 +38,7 @@ const positiveInt = (value: string | undefined, fallback: number, max: number): 
 export const readPlanConfig = (source: NodeJS.ProcessEnv = process.env): PlanConfig => ({
   dailyLimit: positiveInt(source.AI_PLAN_DAILY_LIMIT, DEFAULT_PLAN_DAILY_LIMIT, 10_000),
   maxChars: positiveInt(source.AI_PLAN_MAX_CHARS, DEFAULT_PLAN_MAX_CHARS, 400_000),
+  rulesMaxChars: positiveInt(source.AI_PLAN_RULES_MAX_CHARS, DEFAULT_RULES_MAX_CHARS, 400_000),
   maxBytes: positiveInt(source.AI_PLAN_MAX_MB, DEFAULT_PLAN_MAX_MB, 100) * 1024 * 1024,
   maxOutputTokens: positiveInt(source.AI_PLAN_MAX_OUTPUT_TOKENS, DEFAULT_PLAN_MAX_OUTPUT_TOKENS, 65_536),
   timeoutMs: positiveInt(source.AI_PLAN_TIMEOUT_SECONDS, DEFAULT_PLAN_TIMEOUT_SECONDS, 780) * 1000,

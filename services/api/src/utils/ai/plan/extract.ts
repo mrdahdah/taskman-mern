@@ -301,7 +301,9 @@ const readPptx = async (buffer: Buffer): Promise<string> => {
       }
 
       if (!title && lines.length === 0 && notes.length === 0) continue;
-      const section = [`## ${title || `Slide ${index + 1}`}`, ...lines, ...notes].join('\n');
+      // Bullets as Markdown list items: slide bullets rarely end with a period, and without the marker a reader
+      // cannot tell two bullets from one wrapped sentence. Speaker notes stay plain lines after them.
+      const section = [`## ${title || `Slide ${index + 1}`}`, ...lines.map(line => `- ${line}`), ...notes].join('\n');
       sections.push(section);
       collected += section.length;
     }
@@ -348,6 +350,34 @@ const readPdf = async (buffer: Buffer): Promise<string> => {
     throw new DocumentError(422, 'UNREADABLE', 'This PDF could not be read.');
   } finally {
     await pdf.loadingTask.destroy().catch(() => undefined);
+  }
+};
+
+/** Pages checked for pictures: a scan or an infographic shows them on its first pages. */
+const PICTURE_SCAN_PAGES = 10;
+
+/**
+ * Whether a PDF draws any picture (a scan, an infographic, a photo) on its first pages. Used for PDFs without a text
+ * layer: those with pictures can be read by the AI engine, a blank one is refused without spending a request.
+ */
+export const pdfHasPictures = async (buffer: Buffer): Promise<boolean> => {
+  const { getDocumentProxy, getResolvedPDFJS } = await import('unpdf');
+  const { OPS } = await getResolvedPDFJS();
+  const pictures = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat]);
+  let pdf: Awaited<ReturnType<typeof getDocumentProxy>> | null = null;
+  try {
+    pdf = await getDocumentProxy(new Uint8Array(buffer), { isEvalSupported: false, useSystemFonts: false, verbosity: 0 } as never);
+    for (let number = 1; number <= Math.min(pdf.numPages, PICTURE_SCAN_PAGES); number += 1) {
+      const page = await pdf.getPage(number);
+      const operators = await page.getOperatorList();
+      page.cleanup();
+      if (operators.fnArray.some(op => pictures.has(op))) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  } finally {
+    await pdf?.loadingTask.destroy().catch(() => undefined);
   }
 };
 

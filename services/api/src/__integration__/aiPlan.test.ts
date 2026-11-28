@@ -7,7 +7,7 @@ import { generateJson } from '../utils/ai/provider.js';
 import { modelPlanSchema } from '../utils/ai/plan/schema.js';
 import { DEFAULT_PLAN_TIMEOUT_SECONDS } from '../utils/ai/plan/config.js';
 import { AiReviewError } from '../utils/ai/types.js';
-import { makeDocx, makePdf, makeZip, REQUIREMENTS } from '../__tests__/helpers/documents.js';
+import { makeDocx, makePdf, makePicturePdf, makePptx, makeZip, REQUIREMENTS } from '../__tests__/helpers/documents.js';
 
 // The model provider is replaced: no request ever leaves for Alibaba Cloud. The fake answers through the real plan
 // schema, exactly like the real provider does, so cleaning and caps are exercised too.
@@ -184,7 +184,7 @@ describe('AI is opt-in', () => {
 
   it('AC-022: shows the plan limits with the AI settings', async () => {
     const res = await settings(team.viewer);
-    expect(res.body.plan).toMatchObject({ dailyLimit: 1000, usedToday: expect.any(Number), maxChars: 60_000, maxBytes: 20 * 1024 * 1024 });
+    expect(res.body.plan).toMatchObject({ dailyLimit: 1000, usedToday: expect.any(Number), maxChars: 150_000, maxBytes: 4 * 1024 * 1024 });
   });
 });
 
@@ -1091,5 +1091,51 @@ describe('the rules engine (no AI)', () => {
     expect((await settings(team.owner)).body.plan.engines).toEqual({ ai: false, rules: true });
     delete process.env.DOCUMENT_ANALYZER_URL;
     expect((await settings(team.owner)).body.plan.engines.rules).toBe(false);
+  });
+});
+
+describe('documents of every kind, one request per plan', () => {
+  // A PDF whose page has no text at all: a scan or an infographic
+  const pictureOnlyPdf = () => makePicturePdf();
+
+  it('sends a picture-only PDF to Claude itself, in a single request, in AI mode', async () => {
+    provider.mockClear();
+    const plan = await generate(team.owner, { name: 'infographic.pdf', content: pictureOnlyPdf(), fields: { engine: 'ai' } });
+    expect(plan.status).toBe('ready');
+    expect(provider).toHaveBeenCalledTimes(1);
+    const messages = (provider.mock.calls[0] as unknown as [unknown, { content: string; pdf?: string }[]])[1];
+    const last = messages[messages.length - 1];
+    // The PDF travels as base64 ("JVBER" is "%PDF-"), with an instruction to read its pages
+    expect(last.pdf?.startsWith('JVBER')).toBe(true);
+    expect(last.content).toContain('attached PDF');
+  });
+
+  it('refuses a picture-only PDF in Python mode with a message that points to AI mode', async () => {
+    process.env.DOCUMENT_ANALYZER_URL = 'http://127.0.0.1:8765';
+    process.env.DOCUMENT_ANALYZER_TOKEN = 'r'.repeat(40);
+    let res;
+    try {
+      res = await upload(team.owner, { name: 'infographic.pdf', content: pictureOnlyPdf(), fields: { engine: 'rules' } });
+    } finally {
+      delete process.env.DOCUMENT_ANALYZER_URL;
+      delete process.env.DOCUMENT_ANALYZER_TOKEN;
+    }
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('IMAGE_ONLY_PDF');
+    expect(res.body.message).toMatch(/AI mode/);
+  });
+
+  it('reads a PowerPoint deck as slides with bullets, in a single request', async () => {
+    provider.mockClear();
+    const deck = await makePptx([
+      { title: 'Teacher dashboard', lines: ['Teachers must create a class', 'Teachers should see progress'] },
+      { title: 'Student app', lines: ['Students must join with a code'] },
+    ]);
+    const plan = await generate(team.owner, { name: 'nibras.pptx', content: deck, fields: { engine: 'ai' } });
+    expect(plan.status).toBe('ready');
+    expect(plan.source.mimeType).toContain('presentationml');
+    expect(provider).toHaveBeenCalledTimes(1);
+    const messages = (provider.mock.calls[0] as unknown as [unknown, { content: string }[]])[1];
+    expect(messages[messages.length - 1].content).toContain('## Teacher dashboard\n- Teachers must create a class');
   });
 });

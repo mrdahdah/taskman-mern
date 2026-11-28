@@ -196,6 +196,11 @@ export interface PreparedDocument {
   /** Text for the model (already shortened to the budget). */
   text: string;
   truncated: boolean;
+  /**
+   * The PDF itself when it has no text layer (a scan, an infographic): the AI engine sends it to Claude, which reads
+   * the pages, in the same single request. Kept in memory only for the run; never stored.
+   */
+  pdf?: Buffer;
 }
 
 interface ProviderPlan {
@@ -222,7 +227,7 @@ const runProviderPlan = async (
   const ai = workspaceProviderFor(workspace);
 
   const messages = buildPlanMessages({
-    document: document.text,
+    document: document.pdf ? PDF_ATTACHED_NOTE : document.text,
     truncated: document.truncated,
     options: {
       projectName: plan.options.projectName || undefined,
@@ -235,6 +240,10 @@ const runProviderPlan = async (
     },
   });
 
+  if (document.pdf) {
+    const last = messages[messages.length - 1];
+    messages[messages.length - 1] = { ...last, pdf: document.pdf.toString('base64') };
+  }
   const answer = await generateJson(modelPlanSchema, messages, {
     maxTokens: config.maxOutputTokens,
     timeoutMs: config.timeoutMs,
@@ -242,6 +251,9 @@ const runProviderPlan = async (
   });
   return { content: answer.output, model: answer.model, usage: answer.usage };
 };
+
+/** The "document" of the prompt when the model reads the attached PDF instead of extracted text. */
+export const PDF_ATTACHED_NOTE = 'The requirements document is the attached PDF. It has no text layer (it is a scan or a picture), so read its pages directly: headings, boxes, lists and diagrams.';
 
 /** The plan options as the analyzer expects them (its `options` block, not the stored shape). */
 const analyzerOptions = (plan: Pick<IAiPlan, 'options'>): AnalyzePlanOptions => ({

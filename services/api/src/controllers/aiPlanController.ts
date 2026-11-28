@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import multer from 'multer';
@@ -9,7 +9,7 @@ import { sanitizeFilename } from '../middleware/uploadMiddleware.js';
 import { readAnalyzerConfig, readPlanConfig } from '../utils/ai/plan/config.js';
 import { createFromPlan as writePlan } from '../utils/ai/plan/create.js';
 import { isDateKey, nextMonday } from '../utils/ai/plan/dates.js';
-import { DocumentError, extractDocument } from '../utils/ai/plan/extract.js';
+import { DOCUMENT_MIME, DocumentError, extractDocument, pdfHasPictures, type ExtractedDocument } from '../utils/ai/plan/extract.js';
 import {
   assertCanQueuePlan, countPlansUsedToday, createQueuedPlan, createReusedPlan, defaultPlanEngine, findReusablePlan, isWorkspaceAiUsable, runPlan,
   type PlanOptionsInput, type QueuePlanInput,
@@ -155,7 +155,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     return;
   }
   if (!req.file) {
-    res.status(400).json({ message: 'Choose a PDF, DOCX, TXT or Markdown file to upload.', code: 'NO_FILE' });
+    res.status(400).json({ message: 'Choose a PDF, Word (.docx), PowerPoint (.pptx), text or Markdown file to upload.', code: 'NO_FILE' });
     return;
   }
   try {
@@ -174,9 +174,25 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     const targetProject = field('targetProjectId') ? await resolveTargetProject(workspaceId, field('targetProjectId')) : null;
 
     const fileName = sanitizeFilename(req.file.originalname);
-    // Disk -> Buffer -> text; the temporary file is removed whether extraction succeeds or not
-    const extracted = await consumeUpload(req.file.path, buffer => extractDocument(fileName, buffer));
-    const shortened = shortenForModel(extracted.text, config.maxChars);
+    // Disk -> Buffer -> text; the temporary file is removed whether extraction succeeds or not. A PDF without a text
+    // layer (a scan, an infographic) is refused by the Python engine, but the AI engine sends the PDF itself to
+    // Claude, which reads the pages, in the same single request.
+    const read = await consumeUpload(req.file.path, async (buffer): Promise<{ extracted: ExtractedDocument; pdf?: Buffer }> => {
+      try {
+        return { extracted: await extractDocument(fileName, buffer) };
+      } catch (error) {
+        const noTextPdf = error instanceof DocumentError && error.code === 'EMPTY_DOCUMENT' && fileName.toLowerCase().endsWith('.pdf');
+        // A blank PDF stays refused (and costs nothing); only one that shows pictures can be read from its pages
+        if (!noTextPdf || !(await pdfHasPictures(buffer))) throw error;
+        if (engine !== 'ai') {
+          throw new DocumentError(422, 'IMAGE_ONLY_PDF', 'This PDF is a picture (a scan or an infographic) with no text to read. Switch to AI mode, which reads the pages, or upload a document with text.');
+        }
+        return { extracted: { kind: 'pdf', mimeType: DOCUMENT_MIME.pdf, text: '' }, pdf: Buffer.from(buffer) };
+      }
+    });
+    const { extracted, pdf } = read;
+    const textBudget = engine === 'rules' ? config.rulesMaxChars : config.maxChars;
+    const shortened = shortenForModel(extracted.text, textBudget);
 
     const options: PlanOptionsInput = {
       projectName: field('projectName'),
@@ -191,7 +207,8 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     };
 
     const model = ai ? ai.model : 'rules';
-    const contentHash = contentHashOf(extracted.text);
+    // A picture-only PDF has no text to compare: its bytes identify it
+    const contentHash = pdf ? createHash('sha256').update(pdf).digest('hex') : contentHashOf(extracted.text);
     const queueInput: QueuePlanInput = {
       workspaceId,
       userId,
@@ -219,7 +236,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
 
     const plan = await createQueuedPlan(queueInput);
     // The work continues after the response (kept alive by waitUntil on Vercel); the text lives only in this closure
-    runInBackground(runPlan(plan._id as Id, { text: shortened.text, truncated: shortened.truncated }));
+    runInBackground(runPlan(plan._id as Id, { text: shortened.text, truncated: shortened.truncated, ...(pdf ? { pdf } : {}) }));
     // Today's allowance travels with the answer, so the client does not have to re-read the whole
     // settings object just to know how much of the plan quota is left
     res.status(202).json({

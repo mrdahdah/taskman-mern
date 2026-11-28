@@ -3,12 +3,12 @@ import type { PlanApiError } from '../types';
 
 // Choosing the document and reading the server's refusals.
 
-export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md', '.markdown'] as const;
+export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.txt', '.md', '.markdown'] as const;
 export const ACCEPT_ATTRIBUTE = ACCEPTED_EXTENSIONS.join(',');
-/** Fallback when the server did not say (AI_PLAN_MAX_MB defaults to 20). */
-export const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
+/** Fallback when the server did not say (AI_PLAN_MAX_MB defaults to 4: Vercel refuses larger request bodies). */
+export const DEFAULT_MAX_BYTES = 4 * 1024 * 1024;
 
-export type FileProblem = 'type' | 'doc' | 'empty' | 'size';
+export type FileProblem = 'type' | 'doc' | 'ppt' | 'empty' | 'size';
 
 const extensionOf = (name: string): string => {
   const dot = name.lastIndexOf('.');
@@ -19,6 +19,7 @@ const extensionOf = (name: string): string => {
 export const fileProblem = (file: { name: string; size: number }, maxBytes: number = DEFAULT_MAX_BYTES): FileProblem | null => {
   const extension = extensionOf(file.name);
   if (extension === '.doc') return 'doc';
+  if (extension === '.ppt') return 'ppt';
   if (!(ACCEPTED_EXTENSIONS as readonly string[]).includes(extension)) return 'type';
   if (file.size === 0) return 'empty';
   if (file.size > maxBytes) return 'size';

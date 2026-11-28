@@ -424,7 +424,11 @@
       "requireDescription": "Les membres sans authentification à deux facteurs ne peuvent pas ouvrir cet espace de travail tant qu’ils ne l’ont pas activée. Ils peuvent le faire dans leurs propres paramètres de sécurité, et ne peuvent pas la désactiver tant que cette option est active.",
       "ownersOnly": "Seuls les propriétaires et les administrateurs peuvent modifier ce paramètre.",
       "changeFailed": "Impossible de modifier ce paramètre. Réessayez."
-    }
+    },
+    "address": "Adresse",
+    "addressHint": "Les membres ouvrent l’espace à cette adresse. La changer rompt les anciens liens et favoris, et l’URL du webhook GitHub doit être mise à jour.",
+    "addressInvalid": "Utilisez de 2 à 40 lettres minuscules, chiffres ou tirets, sans tiret au début ni à la fin.",
+    "addressUpdated": "Espace mis à jour. Il s’ouvre désormais à sa nouvelle adresse."
   },
   "roles": {
     "system": {

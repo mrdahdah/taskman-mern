@@ -149,7 +149,8 @@
     "hint": "Lisez le plan, puis modifiez ce qui doit l’être : cliquez sur un titre, des points ou une priorité pour les changer, déplacez une tâche vers un autre sprint, supprimez ou ajoutez des tâches. Rien n’est créé tant que vous n’appuyez pas sur Créer.",
     "engine": {
       "documind": "Généré avec DocuMind · {{model}}",
-      "ai": "Généré avec l’IA de votre espace de travail · {{model}}"
+      "ai": "Généré par Claude · {{model}}",
+      "rules": "Produit par les règles Python, sans IA · vérifiez les estimations"
     },
     "reusedTitle": "Analyse précédente réutilisée",
     "reusedBody": "Ce document a déjà été analysé avec les mêmes options le {{date}} : ce plan a été réutilisé sans frais. Choisissez Régénérer pour l’analyser à nouveau.",
@@ -211,19 +212,20 @@
     "addingToHint": "Les sprints, tâches, sous-tâches et critères du plan sont ajoutés à ce projet. Ses réglages et son travail existant ne sont pas modifiés.",
     "documentTitle": "Document d’exigences",
     "dropTitle": "Déposez votre document ici ou choisissez un fichier",
-    "dropHint": "PDF, Word (.docx), texte ou Markdown, jusqu’à {{size}}",
+    "dropHint": "PDF, Word (.docx), PowerPoint (.pptx), texte ou Markdown, jusqu’à {{size}} et 200 pages",
     "removeFile": "Retirer {{name}}",
     "fileProblem": {
-      "type": "Ce type de fichier n’est pas pris en charge. Importez un fichier PDF, DOCX, TXT ou Markdown.",
+      "type": "Ce type de fichier n’est pas pris en charge. Importez un fichier PDF, Word (.docx), PowerPoint (.pptx), texte ou Markdown.",
+      "ppt": "Les anciens fichiers PowerPoint (.ppt) ne sont pas pris en charge. Enregistrez la présentation en .pptx ou en PDF et réessayez.",
       "doc": "Les anciens fichiers Word (.doc) ne sont pas pris en charge. Enregistrez le document en .docx ou en PDF et réessayez.",
       "empty": "Ce fichier est vide.",
       "size": "Ce fichier est trop volumineux. La limite est de {{size}}."
     },
     "optionsTitle": "Options",
-    "optionsHint": "Tout est facultatif. L’IA choisit un nom, une clé et le nombre de sprints si vous laissez ces champs vides.",
+    "optionsHint": "Tout est facultatif. Laissés vides, le nom, la clé et le nombre de sprints sont tirés du document.",
     "optionsHintExisting": "Tout est facultatif. L’IA planifie des sprints adaptés à ce projet et à votre équipe.",
     "projectName": "Nom du projet",
-    "projectNameHint": "Laissez vide pour que l’IA le nomme.",
+    "projectNameHint": "Laissez vide pour le tirer du document.",
     "projectKey": "Clé du projet",
     "projectKeyHint": "2 à 6 lettres ou chiffres, pour les références de tâches comme WEB-12.",
     "sprintLength": "Durée des sprints",
@@ -320,7 +322,9 @@
     "network": "Nous n’avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
     "codes": {
       "FILE_TOO_LARGE": "Le fichier est trop volumineux. Utilisez un fichier plus petit ou découpez le document.",
-      "UNSUPPORTED_TYPE": "Ce fichier n’est pas un document PDF, DOCX, TXT ou Markdown, ou il est endommagé.",
+      "UNSUPPORTED_TYPE": "Ce fichier n’est pas un document PDF, Word, PowerPoint, texte ou Markdown, ou il est endommagé.",
+      "IMAGE_ONLY_PDF": "Ce PDF est une image (un scan ou une infographie) sans texte : le mode Python ne peut pas le lire. Passez en mode IA, qui lit les pages.",
+      "TOO_MANY_PAGES": "Ce document dépasse 200 pages ou diapositives. Divisez-le et importez les parties.",
       "EMPTY_DOCUMENT": "Aucun texte lisible n’a été trouvé. Un PDF numérisé doit d’abord passer par la reconnaissance de texte (OCR).",
       "UNREADABLE": "Le document n’a pas pu être lu. Il est peut-être endommagé ou protégé par un mot de passe.",
       "AI_DISABLED": "L’IA est désactivée pour cet espace de travail ou n’est pas configurée sur ce serveur.",

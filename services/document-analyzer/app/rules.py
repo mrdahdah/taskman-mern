@@ -44,7 +44,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "ac_then_default": "the action completes successfully",
         "ac_outcome": "Outcome achieved: {so}",
         "ac_target": "Meets the target: {fragment}",
-        "ac_check": "Verify that {check}",
+        "ac_imperative": "{actor} can {what}.",
         "st_design": "Design: {title}",
         "st_build": "Build: {title}",
         "st_test": "Test: {title}",
@@ -59,7 +59,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "ac_then_default": "l'action aboutit avec succès",
         "ac_outcome": "Résultat atteint : {so}",
         "ac_target": "Respecte l'objectif : {fragment}",
-        "ac_check": "Vérifier que {check}",
+        "ac_imperative": "Les utilisateurs peuvent {what}.",
         "st_design": "Concevoir : {title}",
         "st_build": "Développer : {title}",
         "st_test": "Tester : {title}",
@@ -75,7 +75,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "ac_then_default": "تنجح العملية",
         "ac_outcome": "النتيجة المحققة: {so}",
         "ac_target": "يحقق الهدف: {fragment}",
-        "ac_check": "التحقق من أن {check}",
+        "ac_imperative": "يمكن للمستخدمين {what}.",
         "st_design": "تصميم: {title}",
         "st_build": "تطوير: {title}",
         "st_test": "اختبار: {title}",
@@ -83,6 +83,9 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "epic_desc": "يجمع {count} عناصر مترابطة من هذا القسم.",
     },
 }
+
+for _code, _table in TEMPLATES.items():
+    _table["lang"] = _code
 
 # --------------------------------------------------------------------------------------------------
 # Patterns
@@ -313,13 +316,17 @@ _MEASURE = (
         r"\d[\d\s.,]*\s*(?:%|[A-Za-zéûô]+)?", _I),
     re.compile(r"(?:خلال|في غضون|على الأقل|بحد أقصى|أقل من|حتى)\s+[\d٠-٩]+(?:\s+[^\s.،]+)?"),
 )
-_TIMING = re.compile(
-    r"\b(?:before|after|avant|apr[èe]s)\s+(?:the\s+|each\s+|every\s+|le\s+|la\s+|chaque\s+)?[\w'’-]+"
-    r"(?:\s+[\w'’-]+){0,3}|(?<!\w)(?:قبل|بعد)\s+\S+(?:\s+\S+){0,3}",
-    _I,
-)
 _INPUT_WORDS = re.compile(r"\b(?:inputs?|forms?|fields?|champs?|formulaires?|saisie)\b|إدخال|نموذج|حقل", _I)
 
+_NOTE_LABEL = re.compile(
+    r"^(?:risks?|risques?|assumptions?|hypoth[eè]ses?|مخاطر|خطر|افتراض(?:ات)?)\s*[:：]\s*", _I
+)
+_REVIEWED = re.compile(
+    r"\b(?:must|should|shall|doit|devra)\s+be\s+(?:reviewed|approved|validated|verified|tested|checked|signed off)\b"
+    r"|(?<!\w)(?:يجب|ينبغي)\s+(?:أن\s+)?(?:تتم\s+)?(?:مراجعة|اعتماد)",
+    _I,
+)
+_MOSCOW_TRAIL = re.compile(rf"\s*[\(\[]\s*(?P<t>{_MOSCOW_WORDS})\s*[\)\]]\s*[.!]?$", _I)
 _ABBR = re.compile(r"\b(?:e\.g|i\.e|etc|vs|approx|cf|fig|dr|mr|mrs|ms)\.", _I)
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?؟])\s+(?=[\"“(\[]?[A-ZÀ-ÖØ-Ý؀-ۿ0-9])")
 
@@ -393,7 +400,7 @@ def _title_of(text: str, story: tuple[str, str, str | None] | None) -> str:
             match = pattern.match(title)
             if match:
                 rest = title[match.end():].strip()
-                if len(rest) >= 3 and not re.match(r"(?:be|is|are|être)\s", rest, _I):
+                if len(rest) >= 3 and not re.match(r"(?:(?:never|not)\s+)?(?:be|is|are|être)\s", rest, _I):
                     title = rest
                     break
         let = _LET_EN.match(title)
@@ -618,8 +625,7 @@ def _parse_blocks(lines: list[str]) -> list[_Block]:
         # Continuation of a hard-wrapped bullet or paragraph
         if last is not None and not was_blank:
             if last.kind == "bullet":
-                terminal = last.text.endswith((".", "!", "?", "؟", ":"))
-                if not terminal or text[:1].islower() or raw.startswith(" "):
+                if text[:1].islower() or raw.startswith(" "):
                     last.text = _join(last.text, text)
                     continue
             elif last.kind == "para":
@@ -644,6 +650,7 @@ class _Section:
     parent: int
     blocks: list[tuple[_Block, str | None]] = field(default_factory=list)
     is_title: bool = False
+    title_slide: bool = False
 
 
 @dataclass
@@ -687,6 +694,18 @@ def _build_sections(blocks: list[_Block]) -> list[_Section]:
     headings = sections[1:]
     if headings:
         first = headings[0]
+        bullets = sum(1 for b, _m in first.blocks if b.kind == "bullet")
+        if (
+            len(headings) > 1
+            and first.blocks
+            and bullets <= 3
+            and any(b.kind == "para" for b, _m in first.blocks)
+            and not (_HINT_HIGH.search(first.title) or _HINT_MED.search(first.title) or _HINT_LOW.search(first.title))
+            and not any(_is_requirement(x) for b, _m in first.blocks for x in _sentences(b.text))
+        ):
+            # A title slide: it names and describes the project, it is not an epic
+            first.kind = "boiler"
+            first.title_slide = True
         same = [s for s in headings if s.level == first.level]
         if len(same) == 1 and any(s.level > first.level for s in headings):
             first.is_title = True
@@ -748,7 +767,19 @@ def _collect(sections: list[_Section]) -> tuple[list[_Candidate], list[str], lis
                 following = section.blocks[position + 1][0] if position + 1 < len(section.blocks) else None
                 if block.text.endswith(":") and following is not None and following.kind == "bullet":
                     continue
+                previous = section.blocks[position - 1][0] if position > 0 else None
+                after_bullet = previous is not None and previous.kind == "bullet" and not block.gap
                 for sentence in _sentences(block.text):
+                    if _NOTE_LABEL.match(sentence):
+                        continue  # "Risk: ..." and "Assumption: ..." are notes, not work
+                    if (
+                        after_bullet
+                        and chain is not None
+                        and len(chain.extra_criteria) < 6
+                        and (any(p.search(sentence) for p in _MEASURE) or _REVIEWED.search(sentence))
+                    ):
+                        chain.extra_criteria.append(sentence)  # a slide note about the last bullet
+                        continue
                     if _is_requirement(sentence) and _letters(sentence) >= 6:
                         current = _Candidate(sentence, index, len(candidates))
                         candidates.append(current)
@@ -822,14 +853,217 @@ def _labels(text: str) -> list[str]:
     return [name for _, _, name in sorted(found)[:3]]
 
 
+_AR_CHARS = re.compile(r"[\u0600-\u06FF]")
+_EN_MODAL = re.compile(r"\b(?P<m>shall|must|should|will|can|could|may|needs?\s+to|has\s+to|have\s+to)\b", _I)
+_FR_MODAL = re.compile(
+    r"\b(?P<m>doit|doivent|devra|devront|devrait|devraient|peut|peuvent|pourra|pourront|pourrait|pourraient)\b",
+    _I,
+)
+_FR_PLURAL = {"doivent", "devront", "devraient", "peuvent", "pourront", "pourraient"}
+_AR_MODAL = re.compile(
+    r"^(?P<pre>(?:\S+\s+){0,3}?)(?:يجب|ينبغي|يمكن)\s+(?:على\s+(?P<who>\S+)\s+)?(?:(?:أن|ان)\s+)?(?P<rest>.+)$"
+)
+_AR_FEMININE = re.compile(r"^(?:تكون|تتم|تتيح|تظهر|تعمل|تدعم|تعرض|تحفظ|ترسل|تقبل|تسمح)(?!\w)")
+_ACTION_VERBS = re.compile(
+    r"^(?:list|show|display|search|filter|apply|export|import|view|send|allow|let|enable|manage|upload|"
+    r"download|delete|edit|update|login|log|sign|track|pay|book|cancel|reset|select|choose|print|share|"
+    r"invite|join|answer|generate|notify|receive|see|browse|buy|order|register|schedule|assign|approve|"
+    r"reject|submit|request|save|store|sort|group|rate|review|comment|add|remove|change|create|archive|"
+    r"integrate|connect|configure|support|provide|access|read|write|find|compare|pick|set|get|grade|mark|"
+    r"record|monitor|remind|calculate|check|verify|validate|attach|schedule|publish|reply|ask|redeem|claim|"
+    r"redirect|resend|restore|recover|merge|split|move|copy|rename|tag|filter|translate|invoice|refund)\b",
+    _I,
+)
+_FR_DETERMINERS = {
+    "le", "la", "les", "l", "un", "une", "des", "ce", "cette", "ces", "mon", "ma", "mes", "son", "sa", "ses",
+    "tout", "tous", "toute", "toutes", "chaque", "notre", "leur",
+}
+_FR_IR = {"finir", "choisir", "remplir", "établir", "réussir", "avertir", "obéir", "grandir"}
+_FR_NO_CONJUGATION = {
+    "appeler", "jeter", "geler", "acheter", "lever", "peser", "mener", "semer", "aller", "épeler",
+    "projeter", "rejeter", "congeler", "promener", "amener", "emmener", "harceler", "ficeler",
+}
+_ACTORS = (
+    (re.compile(r"teachers?|enseignants?|professeurs?"), "Teachers"),
+    (re.compile(r"students?|[ée]l[èe]ves?|[ée]tudiants?"), "Students"),
+    (re.compile(r"patients?"), "Patients"),
+    (re.compile(r"doctors?|m[ée]decins?"), "Doctors"),
+    (re.compile(r"customers?|clients?"), "Customers"),
+    (re.compile(r"employees?|salari[ée]s?"), "Employees"),
+    (re.compile(r"managers?"), "Managers"),
+    (re.compile(r"admin\w*|owners?"), "Admins"),
+)
+
+
+def _section_actor(sections: list[_Section], index: int) -> str:
+    """The user the section is about (Teachers, Admins ...) when its title names one, else Users."""
+    while index > 0:
+        title = sections[index].title.lower()
+        for pattern, actor in _ACTORS:
+            if pattern.search(title):
+                return actor
+        index = sections[index].parent
+    return "Users"
+
+
+def _third_person(verb: str) -> str:
+    lower = verb.lower()
+    irregular = {"be": "is", "have": "has", "do": "does", "go": "goes"}
+    if lower in irregular:
+        return irregular[lower]
+    if re.search(r"[^aeiou]y$", lower):
+        return verb[:-1] + "ies"
+    if re.search(r"(?:s|sh|ch|x|z|o)$", lower):
+        return verb + "es"
+    return verb + "s"
+
+
+def _plural_actor(actor: str) -> bool:
+    words = re.findall(r"[\w'’-]+", actor.lower())
+    if not words:
+        return False
+    if re.search(r"\b(?:and|et)\b", actor.lower()):
+        return True
+    last = words[-1]
+    return last.endswith("s") and not last.endswith(("ss", "us", "is", "'s", "’s")) and last not in {"news"}
+
+
+def _split_clause(before: str) -> tuple[str, str]:
+    """``When X, the system`` -> (``When X, ``, ``the system``)."""
+    head, comma, actor = before.rpartition(",")
+    return (head.strip() + ", ", actor.strip()) if comma and actor.strip() else ("", before.strip())
+
+
+def _lower_first(text: str) -> str:
+    return text if text[1:2].isupper() else text[:1].lower() + text[1:]
+
+
+def _statement_en(text: str, actor_default: str, imperative: bool) -> str | None:
+    match = _EN_MODAL.search(text)
+    if match is None:
+        if imperative and _ACTION_VERBS.match(text):
+            return f"{actor_default} can {_lower_first(text)}"
+        return None
+    clause, actor = _split_clause(text[: match.start()])
+    actor = actor or "The system"
+    plural = _plural_actor(actor)
+    modal = re.sub(r"\s+", " ", match["m"].lower())
+    rest = re.sub(r"^(?:also|always|then)\s+", "", text[match.end():].strip(), flags=_I)
+    negation = None
+    negated = re.match(r"(not|never)\s+(.+)", rest, _I)
+    if negated:
+        negation, rest = negated[1].lower(), negated[2]
+    if not rest:
+        return None
+    able = re.match(r"be\s+(?:able|allowed|permitted)\s+to\s+(.+)", rest, _I)
+    passive = re.match(r"be\s+(.+)", rest, _I)
+    if able or modal in ("can", "could", "may"):
+        phrase = f"{'cannot' if negation else 'can'} {able[1] if able else rest}"
+    elif passive:
+        phrase = f"{'are' if plural else 'is'} {negation + ' ' if negation else ''}{passive[1]}"
+    else:
+        first, _, tail = rest.partition(" ")
+        if negation == "not":
+            phrase = f"{'do' if plural else 'does'} not {rest}"
+        else:
+            verb = first if plural else _third_person(first)
+            phrase = f"{negation + ' ' if negation else ''}{verb} {tail}".strip()
+    return f"{clause}{actor} {phrase}"
+
+
+def _fr_present(infinitive: str, plural: bool) -> str | None:
+    word = infinitive.lower()
+    if word in _FR_NO_CONJUGATION or word.startswith(("se ", "s'", "s’")) or len(word) < 4:
+        return None
+    if word.endswith("yer"):
+        return word[:-3] + ("ient" if plural else "ie")
+    if word.endswith("érer"):
+        return word[:-4] + ("èrent" if plural else "ère")
+    if word.endswith("er"):
+        return word[:-2] + ("ent" if plural else "e")
+    if word in _FR_IR:
+        return word[:-2] + ("issent" if plural else "it")
+    return None
+
+
+def _statement_fr(text: str, imperative: bool) -> str | None:
+    match = _FR_MODAL.search(text)
+    if match is None:
+        first = re.match(r"[\w'’éèêëàâîïôùûç-]+", text)
+        word = first.group(0).lower() if first else ""
+        if imperative and word.endswith(("er", "ir", "re", "oir")) and len(word) >= 4 and word not in _FR_DETERMINERS:
+            return f"Les utilisateurs peuvent {_lower_first(text)}"
+        return None
+    clause, actor = _split_clause(text[: match.start()])
+    actor = actor or "Le système"
+    plural = match["m"].lower() in _FR_PLURAL
+    rest = re.sub(r"^(?:également|aussi)\s+", "", text[match.end():].strip(), flags=_I)
+    if not rest or rest.lower().startswith(("ne ", "n'", "n’", "pas ")):
+        return f"{clause}{actor} {'peuvent' if plural else 'peut'} {rest}".strip() if rest else None
+    allow = re.match(r"permettre\s+(.+)", rest, _I)
+    be = re.match(r"être\s+(.+)", rest, _I)
+    if allow:
+        return f"{clause}{actor} {'permettent' if plural else 'permet'} {allow[1]}"
+    if be:
+        return f"{clause}{actor} {'sont' if plural else 'est'} {be[1]}"
+    rest = re.sub(r"^pouvoir\s+", "", rest, flags=_I)
+    first, _, tail = rest.partition(" ")
+    conjugated = _fr_present(first, plural)
+    if conjugated:
+        coordinated = re.match(r"(ou|et)\s+(\S+)(?:\s+(.*))?$", tail, _I)
+        if coordinated:
+            second = _fr_present(coordinated[2], plural)
+            if second is None:
+                conjugated = None
+            else:
+                tail = f"{coordinated[1]} {second} {coordinated[3] or ''}".strip()
+    if conjugated:
+        return f"{clause}{actor} {conjugated} {tail}".strip()
+    return f"{clause}{actor} {'peuvent' if plural else 'peut'} {rest}"
+
+
+def _statement_ar(text: str) -> str | None:
+    match = _AR_MODAL.match(text)
+    if match is None:
+        return None
+    pre = match["pre"].strip()
+    who = match["who"]
+    rest = match["rest"].strip()
+    if not rest:
+        return None
+    subject = " ".join(part for part in (pre, who) if part)
+    if subject or (rest.startswith("ي") and not rest.startswith("يمكن")) or _AR_FEMININE.match(rest):
+        return f"{subject} {rest}".strip()
+    return f"يمكن للمستخدمين {rest}"
+
+
+def _statement(text: str, item_type: str, actor: str, language: str) -> str:
+    """The requirement as a plain, testable statement: the modal is removed ("X must Y" -> "X Ys")."""
+    text = text.strip().rstrip(".!؟ ")
+    imperative = item_type not in ("bug", "spike")
+    if _AR_CHARS.search(text):
+        result = _statement_ar(text) or (
+            f"يمكن للمستخدمين {text}" if imperative and language == "ar" and not _FR_MODAL.search(text) else text
+        )
+    elif _EN_MODAL.search(text) and not (_FR_MODAL.search(text) and language == "fr"):
+        result = _statement_en(text, actor, imperative)
+    elif _FR_MODAL.search(text) or language == "fr":
+        result = _statement_fr(text, imperative)
+    else:
+        result = _statement_en(text, actor, imperative)
+    return _truncate((result or text).rstrip(".") + ".", 300)
+
+
 def _criteria(
     candidate: _Candidate,
     text: str,
     story: tuple[str, str, str | None] | None,
     children: list[str],
     templates: dict[str, str],
+    item_type: str,
+    actor: str,
 ) -> list[str]:
-    """Criteria that come from the document; one restated check when it gives none."""
+    """Criteria that come from the document; one plain statement of the requirement when it gives none."""
     out: list[str] = []
 
     def add(value: str) -> None:
@@ -852,24 +1086,24 @@ def _criteria(
             add(templates["ac_target"].format(fragment=match.group(0).strip().rstrip(".,;")))
             break
     if not out:
-        match = _TIMING.search(text)
-        if match:
-            add(templates["ac_target"].format(fragment=match.group(0).strip().rstrip(".,;")))
-    if not out:
-        check = text.strip().rstrip(".!؟ ")
-        if not check[1:2].isupper():
-            check = check[:1].lower() + check[1:]
-        add(templates["ac_check"].format(check=check))
+        add(_statement(text, item_type, actor, templates["lang"]))
     return out
 
 
 def _moscow(text: str) -> tuple[str, str | None]:
-    """The text without a leading ``Must:`` / ``(Should)`` / ``Later:`` tag, and the priority it states."""
+    """The text without a ``Must:`` / ``(Should)`` / ``Later:`` tag (leading or trailing), and its priority."""
+    priority: str | None = None
     match = _MOSCOW.match(text)
-    if not match or len(text) == match.end():
-        return text, None
-    tag = (match["a"] or match["b"]).lower().replace("-", " ")
-    return _cap(text[match.end():].strip()), _MOSCOW_PRIORITY.get(tag, "low")
+    if match and len(text) > match.end():
+        tag = (match["a"] or match["b"]).lower().replace("-", " ")
+        priority = _MOSCOW_PRIORITY.get(tag, "low")
+        text = _cap(text[match.end():].strip())
+    trail = _MOSCOW_TRAIL.search(text)
+    if trail and trail.start() > 0:
+        tag = trail["t"].lower().replace("-", " ")
+        priority = priority or _MOSCOW_PRIORITY.get(tag, "low")
+        text = text[: trail.start()].rstrip()
+    return text, priority
 
 
 def _build_item(candidate: _Candidate, sections: list[_Section], templates: dict[str, str]) -> dict | None:
@@ -899,7 +1133,10 @@ def _build_item(candidate: _Candidate, sections: list[_Section], templates: dict
         "priority": tagged or _priority(text, _section_hint(sections, candidate.section)),
         "storyPoints": points,
         "labels": _labels(full),
-        "acceptanceCriteria": _criteria(candidate, text, story, criteria_children, templates),
+        "acceptanceCriteria": _criteria(
+            candidate, text, story, criteria_children, templates, item_type,
+            _section_actor(sections, candidate.section),
+        ),
         "subtasks": subtasks,
         "_section": candidate.section,
         "_order": candidate.order,
@@ -961,6 +1198,9 @@ def _intro_paragraph(sections: list[_Section]) -> str:
     for section in sections[1:]:
         if _INTRO.match(section.title) and _first_paragraph(section):
             return _first_paragraph(section)
+    for section in sections:
+        if section.title_slide:
+            return ". ".join(b.text.rstrip(".") for b, _m in section.blocks) + "."
     return next((p for p in (_first_paragraph(s) for s in sections) if p), "")
 
 
@@ -1128,7 +1368,16 @@ def extract_plan(text: str, file_name: str, options: object) -> tuple[dict, list
     assumptions = list(dict.fromkeys(
         [*assumption_bullets, *(s for s in prose if _ASSUMPTION.search(s))]
     ))
-    risks = list(dict.fromkeys([*risk_bullets, *(s for s in prose if _RISK.search(s))]))
+    explicit_risk = re.compile(r"\brisk|risque|خطر|مخاطر", _I)
+    risks = list(dict.fromkeys([
+        *risk_bullets,
+        *(
+            s for s in prose
+            if _RISK.search(s) and (explicit_risk.search(s) or not _REQ_STRONG.search(s))
+        ),
+    ]))
+    assumptions = [_NOTE_LABEL.sub("", a).strip() for a in assumptions]
+    risks = [_cap(_NOTE_LABEL.sub("", r).strip()) for r in risks]
     assumptions = [_truncate(a, 300) for a in assumptions][:MAX_NOTES] or [templates["assumption"]]
     risks = [_truncate(r, 300) for r in risks][:MAX_NOTES]
 

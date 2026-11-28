@@ -13,7 +13,7 @@ from app.config import Settings
 from app.contracts import AnalyzerError, PlanContract, PlanOptions
 from app.main import create_app
 from app.plan_limits import PLAN_LIMITS
-from app.rules import NO_REQUIREMENTS_MESSAGE, RULES_NO_REQUIREMENTS, TEMPLATES, extract_plan
+from app.rules import NO_REQUIREMENTS_MESSAGE, RULES_NO_REQUIREMENTS, TEMPLATES, _sentences, extract_plan
 
 TOKEN = "t" * 40
 
@@ -308,9 +308,9 @@ class TestLanguages:
         assert french["assumptions"] == [TEMPLATES["fr"]["assumption"]]
         assert arabic["assumptions"] == [TEMPLATES["ar"]["assumption"]]
         assert english["items"][0]["title"] == french["items"][0]["title"] == "Sign in"
-        assert english["items"][0]["acceptanceCriteria"] == ["Verify that users must sign in"]
-        assert french["items"][0]["acceptanceCriteria"] == ["Vérifier que users must sign in"]
-        assert arabic["items"][0]["acceptanceCriteria"] == ["التحقق من أن users must sign in"]
+        assert english["items"][0]["acceptanceCriteria"] == ["Users sign in."]
+        assert french["items"][0]["acceptanceCriteria"] == ["Users sign in."]
+        assert arabic["items"][0]["acceptanceCriteria"] == ["Users sign in."]
 
 
 class TestRobustness:
@@ -472,7 +472,19 @@ class TestPdfFixtures:
         assert by_title(plan, "calendrier")["priority"] == "low"
         assert by_title(plan, "calendrier")["title"].startswith("Afficher un calendrier")
         assert by_title(plan, "e-mail")["priority"] == "high"
-        assert by_title(plan, "valider")["acceptanceCriteria"][0].startswith("Vérifier que ")
+        assert by_title(plan, "valider")["acceptanceCriteria"] == [
+            "Le manager valide ou refuse une demande en un clic."
+        ]
+        assert by_title(plan, "demander un congé")["acceptanceCriteria"] == [
+            "L'application permet à chaque salarié de demander un congé avec une date de début et de fin."
+        ]
+        assert by_title(plan, "refuser une demande qui")["acceptanceCriteria"] == [
+            "Le système refuse une demande qui dépasse le solde disponible."
+        ]
+        assert by_title(plan, "e-mail")["acceptanceCriteria"] == [
+            "Le salarié peut recevoir un e-mail lorsque sa demande est traitée."
+        ]
+        assert by_title(plan, "calendrier")["acceptanceCriteria"] == ["Le système affiche un calendrier d'équipe."]
 
     def test_arabic_document(self) -> None:
         plan = fixture("mutatallibat-ar", language="ar")
@@ -489,7 +501,11 @@ class TestPdfFixtures:
         low = by_title(plan, "تصدير تقرير")
         assert low["priority"] == "low" and low["sprintIndex"] is None
         assert plan["sprints"][0]["name"] == "السبرنت 1"
-        assert by_title(plan, "عرض القاعات")["acceptanceCriteria"][0].startswith("التحقق من أن ")
+        assert by_title(plan, "عرض القاعات")["acceptanceCriteria"] == ["يتمكن الموظف من عرض القاعات المتاحة لكل يوم."]
+        assert by_title(plan, "حجز قاعة")["acceptanceCriteria"] == ["يسمح النظام بحجز قاعة لمدة تصل إلى 4 ساعات."]
+        assert by_title(plan, "تصدير تقرير")["acceptanceCriteria"] == ["يمكن للمستخدمين تصدير تقرير الاستخدام الشهري."]
+        for item in plan["items"]:
+            assert not any("أن يجب" in c or c.startswith(("يجب", "ينبغي")) for c in item["acceptanceCriteria"])
 
     def test_a_narrative_memo_has_no_requirements(self) -> None:
         text = (FIXTURES / "prose-memo.txt").read_text(encoding="utf-8")
@@ -513,6 +529,42 @@ class TestPdfFixtures:
                 assert item["acceptanceCriteria"]
                 joined = " ".join(item["acceptanceCriteria"])
                 assert "intended users" not in joined and "demonstrated and verified" not in joined
+
+
+class TestSlideDeck:
+    def test_nibras_pitch(self) -> None:
+        text = (FIXTURES / "nibras-pitch.md").read_text(encoding="utf-8")
+        plan, _ = extract_plan(text, "nibras-pitch.md", options())
+        PlanContract.model_validate(plan)
+
+        assert [e["title"] for e in plan["epics"]] == ["Teacher dashboard", "Lesson builder", "Security", "Student app"]
+        assert len(plan["items"]) >= 10
+        assert plan["project"]["name"] == "Nibras – Learning made simple"
+        assert plan["project"]["description"].startswith("Educational app for teachers and students.")
+        for item in plan["items"]:
+            assert len(_sentences(item["title"])) == 1 and not item["title"].endswith(".")
+        titles = [i["title"] for i in plan["items"]]
+        assert "Educational app for teachers and students" not in titles  # the title slide is not work
+        csv = by_title(plan, "export class results")
+        assert csv["priority"] == "low" and csv["sprintIndex"] is None
+        assert "(could)" not in csv["title"]
+        assert csv["acceptanceCriteria"] == ["The dashboard must load within 2 seconds for a class of 40 students."]
+        assert by_title(plan, "edit generated questions")["acceptanceCriteria"][0] == (
+            "Generated content must be reviewed by the teacher before students see it."
+        )
+        assert plan["risks"] == ["Schools may require a data processing agreement."]
+        assert not any("Risk" in i["description"] for i in plan["items"])
+        assert by_title(plan, "stored in the eu")["acceptanceCriteria"] == ["All student data is stored in the EU."]
+        assert by_title(plan, "create a class")["acceptanceCriteria"] == [
+            "Teachers create a class and invite students with a code."
+        ]
+
+    def test_bullets_are_never_joined_even_without_final_punctuation(self) -> None:
+        plan, _ = run(
+            "## Tools\n- Teachers must grade quizzes\n- Students must answer quizzes\n- Admins must export data"
+        )
+
+        assert len(plan["items"]) == 3
 
 
 class TestWordingRules:
@@ -548,7 +600,74 @@ class TestWordingRules:
     def test_a_requirement_without_support_gets_one_restated_check(self) -> None:
         plan, _ = run("## Spec\nThe system shall archive old orders.")
 
-        assert plan["items"][0]["acceptanceCriteria"] == ["Verify that the system shall archive old orders"]
+        assert plan["items"][0]["acceptanceCriteria"] == ["The system archives old orders."]
+
+    @pytest.mark.parametrize(
+        ("sentence", "statement"),
+        [
+            ("The system shall let patients sign up.", "The system lets patients sign up."),
+            ("The system must carry out backups.", "The system carries out backups."),
+            ("The system should notify the owner.", "The system notifies the owner."),
+            ("The system will have a dashboard.", "The system has a dashboard."),
+            ("The system shall pass the audit.", "The system passes the audit."),
+            ("The system must not store passwords.", "The system does not store passwords."),
+            ("Users must be able to export data.", "Users can export data."),
+            ("Admin could export users to CSV.", "Admin can export users to CSV."),
+            ("The email must be verified first.", "The email is verified first."),
+            ("Student names must never be sent out.", "Student names are never sent out."),
+            ("Receptionists must see the agenda.", "Receptionists see the agenda."),
+            ("When it fails, the system shall retry.", "When it fails, the system retries."),
+        ],
+    )
+    def test_english_statements_remove_the_modal(self, sentence: str, statement: str) -> None:
+        plan, _ = run(f"## Spec\n{sentence}")
+
+        assert plan["items"][0]["acceptanceCriteria"] == [statement]
+
+    def test_imperative_items_name_the_actor_of_the_section(self) -> None:
+        plan, _ = run(
+            "## Teacher tools\n- Must: grade quizzes\n## Admin\n- Must: export orders\n## Shop\n- Must: buy items"
+        )
+
+        assert [i["acceptanceCriteria"] for i in plan["items"]] == [
+            ["Teachers can grade quizzes."],
+            ["Admins can export orders."],
+            ["Users can buy items."],
+        ]
+
+    def test_french_statements(self) -> None:
+        plan, _ = run(
+            "## Spec\nLe système doit permettre aux clients de payer.\nLes pages doivent charger vite.\n"
+            "Le manager doit valider ou refuser une demande.\nLe salarié doit recevoir un message.\n"
+            "Le système doit être sécurisé.\nLe système doit envoyer un e-mail.",
+            language="fr",
+        )
+
+        assert [i["acceptanceCriteria"][0] for i in plan["items"]] == [
+            "Le système permet aux clients de payer.",
+            "Les pages chargent vite.",
+            "Le manager valide ou refuse une demande.",
+            "Le salarié peut recevoir un message.",
+            "Le système est sécurisé.",
+            "Le système envoie un e-mail.",
+        ]
+
+    def test_arabic_statements_never_keep_the_modal(self) -> None:
+        plan, _ = run(
+            "## الحجز\nيجب أن يتمكن الموظف من حجز قاعة.\nينبغي أن يرسل النظام تذكيرا.\nيمكن تصدير التقرير.",
+            language="ar",
+        )
+
+        assert [i["acceptanceCriteria"][0] for i in plan["items"]] == [
+            "يتمكن الموظف من حجز قاعة.",
+            "يرسل النظام تذكيرا.",
+            "يمكن للمستخدمين تصدير التقرير.",
+        ]
+
+    def test_a_criterion_is_never_longer_than_300_characters(self) -> None:
+        plan, _ = run("## Spec\nThe system must " + "handle a very long requirement " * 30 + ".")
+
+        assert all(len(c) <= 300 for c in plan["items"][0]["acceptanceCriteria"])
 
     def test_short_plain_lines_before_requirements_are_headings(self) -> None:
         plan, _ = run("Alpha tools\nThe system must log in users.\nBeta tools\nThe system must log out users.")

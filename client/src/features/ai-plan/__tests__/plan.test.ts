@@ -149,14 +149,16 @@ describe('checking a plan before it is created', () => {
 });
 
 describe('choosing the document', () => {
-  it('accepts the four kinds and says why a file is refused', () => {
-    for (const name of ['spec.pdf', 'SPEC.DOCX', 'notes.txt', 'readme.md', 'readme.markdown']) expect(fileProblem({ name, size: 100 })).toBeNull();
+  it('accepts PDF, Word, PowerPoint, text and Markdown, and says why a file is refused', () => {
+    for (const name of ['spec.pdf', 'SPEC.DOCX', 'deck.pptx', 'notes.txt', 'readme.md', 'readme.markdown']) expect(fileProblem({ name, size: 100 })).toBeNull();
     expect(fileProblem({ name: 'photo.png', size: 100 })).toBe('type');
     expect(fileProblem({ name: 'noextension', size: 100 })).toBe('type');
     expect(fileProblem({ name: 'old.doc', size: 100 })).toBe('doc');
+    expect(fileProblem({ name: 'old.ppt', size: 100 })).toBe('ppt');
     expect(fileProblem({ name: 'empty.txt', size: 0 })).toBe('empty');
-    expect(fileProblem({ name: 'big.pdf', size: 21 * 1024 * 1024 })).toBe('size');
-    expect(fileProblem({ name: 'big.pdf', size: 6 * 1024 * 1024 })).toBeNull();
+    // The default limit is 4 MB: Vercel refuses larger request bodies
+    expect(fileProblem({ name: 'big.pdf', size: 5 * 1024 * 1024 })).toBe('size');
+    expect(fileProblem({ name: 'big.pdf', size: 3 * 1024 * 1024 })).toBeNull();
     expect(fileProblem({ name: 'big.pdf', size: 6 * 1024 * 1024 }, 4 * 1024 * 1024)).toBe('size');
     expect(fileProblem({ name: 'big.pdf', size: 6 * 1024 * 1024 }, 10 * 1024 * 1024)).toBeNull();
   });
@@ -208,7 +210,7 @@ describe('reading refusals', () => {
 
   it('explains upload refusals in the interface language', () => {
     const refusal = (status: number, code: string, message = 'server text') => ({ status, code, message, suggestion: '' });
-    expect(describeApiError(refusal(415, 'UNSUPPORTED_TYPE'), t)).toContain('PDF, DOCX, TXT or Markdown');
+    expect(describeApiError(refusal(415, 'UNSUPPORTED_TYPE'), t)).toContain('PDF, Word, PowerPoint, text or Markdown');
     expect(describeApiError(refusal(413, ''), t)).toContain('too large');
     expect(describeApiError(refusal(429, 'AI_DAILY_LIMIT'), t)).toContain('all its AI project plans');
     expect(describeApiError(refusal(429, ''), t)).toContain('Too many requests');
