@@ -3,7 +3,7 @@ import { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import multer from 'multer';
 import { body, validationResult } from 'express-validator';
-import AiPlan, { type IAiPlan } from '../models/aiPlanModel.js';
+import AiPlan, { PLAN_ENGINES, type IAiPlan, type PlanEngine } from '../models/aiPlanModel.js';
 import Workspace, { IWorkspace } from '../models/workspaceModel.js';
 import { sanitizeFilename } from '../middleware/uploadMiddleware.js';
 import { readAnalyzerConfig, readPlanConfig } from '../utils/ai/plan/config.js';
@@ -11,7 +11,7 @@ import { createFromPlan as writePlan } from '../utils/ai/plan/create.js';
 import { isDateKey, nextMonday } from '../utils/ai/plan/dates.js';
 import { DocumentError, extractDocument } from '../utils/ai/plan/extract.js';
 import {
-  assertCanQueuePlan, assertPlanFeatureOn, countPlansUsedToday, createQueuedPlan, createReusedPlan, findReusablePlan, runPlan,
+  assertCanQueuePlan, countPlansUsedToday, createQueuedPlan, createReusedPlan, defaultPlanEngine, findReusablePlan, isWorkspaceAiUsable, runPlan,
   type PlanOptionsInput, type QueuePlanInput,
 } from '../utils/ai/plan/service.js';
 import { contentHashOf, planCacheKey } from '../utils/ai/plan/planCache.js';
@@ -89,24 +89,6 @@ export const requireTaskWrite = (req: Request, res: Response, next: NextFunction
   next();
 };
 
-/** Answers 503 before the file is read when AI is off, so nothing large is processed for nothing. */
-export const ensurePlansEnabled = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const analyzer = readAnalyzerConfig();
-    if (analyzer.mode === 'documind' && !analyzer.configured) {
-      throw new AiQueueError(503, 'ANALYZER_NOT_CONFIGURED', 'The document analyzer is not configured. An operator must set DOCUMENT_ANALYZER_URL and DOCUMENT_ANALYZER_TOKEN.');
-    }
-    const workspaceId = workspaceOf(req)._id as Id;
-    const stored = await Workspace.findById(workspaceId).select('+ai.apiKeyEncrypted').lean();
-    // Both engines run on the workspace's provider: DocuMind included, since the request carries
-    // that workspace's endpoint, model and key.
-    assertPlanFeatureOn(workspaceId, stored?.ai, workspaceOf(req).slug);
-    next();
-  } catch (error) {
-    failure(res, error, 'ensurePlansEnabled');
-  }
-};
-
 /**
  * Parses one multipart "file" into req.file, written to a temporary file so the body is not held in
  * memory while it arrives. The limit is read per request so it can follow the environment.
@@ -149,6 +131,8 @@ export const validateUploadPlan = [
   body('language').optional({ values: 'falsy' }).isIn(PLAN_LANGUAGES).withMessage('Choose English, French or Arabic'),
   body('targetProjectId').optional({ values: 'falsy' }).isString().trim().isMongoId().withMessage('Choose a valid project'),
   // "true" analyzes the document again even when an identical earlier analysis exists
+  // Absent = AI when the workspace can run it, otherwise the rules engine (no AI involved)
+  body('engine').optional({ values: 'falsy' }).isIn(PLAN_ENGINES).withMessage('engine must be ai or rules'),
   body('reanalyze').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('reanalyze must be true or false'),
 ];
 
@@ -161,8 +145,11 @@ export const validateCreateFromPlan = [
 // @route POST /api/workspaces/:slug/ai/plans (multipart: file + options) -> 202 with the queued plan
 // ================================================================
 export const uploadPlan = async (req: Request, res: Response): Promise<void> => {
+  // Every early answer below leaves the temporary file behind unless it is removed here
+  const discard = (): void => { if (req.file?.path) void removeUpload(req.file.path); };
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    discard();
     const targetInvalid = errors.array().some(error => (error as { path?: string }).path === 'targetProjectId');
     res.status(400).json({ errors: errors.array(), message: errors.array()[0]?.msg, ...(targetInvalid ? { code: 'TARGET_INVALID' } : {}) });
     return;
@@ -177,10 +164,13 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     const userId = userIdOf(req);
     const config = readPlanConfig();
 
-    const stored = await Workspace.findById(workspaceId).select('+ai.apiKeyEncrypted').lean();
-    const ai = await assertCanQueuePlan({ workspaceId, userId, settings: stored?.ai, workspaceSlug: workspace.slug });
-
+    const stored = await Workspace.findById(workspaceId).select('ai').lean();
     const field = (name: string): string => (typeof req.body?.[name] === 'string' ? (req.body[name] as string).trim() : '');
+    const requested = field('engine');
+    const engine = (PLAN_ENGINES as readonly string[]).includes(requested)
+      ? requested as PlanEngine
+      : defaultPlanEngine(isWorkspaceAiUsable(workspaceId, stored?.ai), readAnalyzerConfig().configured);
+    const ai = await assertCanQueuePlan({ workspaceId, userId, settings: stored?.ai, engine });
     const targetProject = field('targetProjectId') ? await resolveTargetProject(workspaceId, field('targetProjectId')) : null;
 
     const fileName = sanitizeFilename(req.file.originalname);
@@ -196,9 +186,11 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
       teamSize: Number.parseInt(field('teamSize'), 10) || null,
       extraInstructions: field('extraInstructions'),
       language: (PLAN_LANGUAGES as readonly string[]).includes(field('language')) ? field('language') as PlanLanguage : 'en',
+      engine,
       targetProjectId: targetProject ? new mongoose.Types.ObjectId(targetProject._id) : null,
     };
 
+    const model = ai ? ai.model : 'rules';
     const contentHash = contentHashOf(extracted.text);
     const queueInput: QueuePlanInput = {
       workspaceId,
@@ -207,9 +199,9 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
         fileName, mimeType: extracted.mimeType, size: req.file.size, chars: extracted.text.length, truncated: shortened.truncated, text: extracted.text,
       },
       options,
-      model: ai.model,
+      model,
       contentHash,
-      cacheKey: planCacheKey({ contentHash, options, model: ai.model, analyzer: readAnalyzerConfig().mode, truncated: shortened.truncated }),
+      cacheKey: planCacheKey({ contentHash, options, model, analyzer: engine, truncated: shortened.truncated }),
     };
 
     // The same document with the same options was analyzed before: hand back a copy of that plan
@@ -235,6 +227,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
       planUsage: { dailyLimit: config.dailyLimit, usedToday: await countPlansUsedToday(workspaceId) },
     });
   } catch (error) {
+    discard();
     failure(res, error, 'uploadPlan');
   }
 };

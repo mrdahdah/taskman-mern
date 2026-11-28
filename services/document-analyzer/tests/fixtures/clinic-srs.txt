@@ -1,0 +1,31 @@
+Clinic Booking Portal – Software Requirements
+Specification
+1 Introduction
+The clinic needs an online portal so patients can book, move and cancel appointments
+without calling the front desk. This document lists the requirements for the first release.
+2 Patient accounts
+The system shall let patients sign up with an email address and a password.
+The email must be verified before the first booking.
+Passwords need at least 10 characters.
+Patients must be able to reset a forgotten password by email.
+As a patient, I want to update my phone number so that the clinic can reach me.
+3 Appointments
+The system shall show the free slots of each doctor for the next 4 weeks.
+As a patient, I want to book a free slot so that I do not have to call the clinic.
+A booked slot is no longer shown as free.
+The patient receives a confirmation email within 1 minute.
+Patients must be able to cancel an appointment up to 24 hours before it starts.
+The system should send a reminder email the day before each appointment.
+Patients could add the appointment to their calendar (nice to have).
+4 Staff back office
+Receptionists must see the day's appointments for every doctor.
+Doctors should be able to block time off in their calendar.
+Fix the bug where cancelled appointments still appear in the daily list.
+Investigate an SMS provider for reminders in a later phase.
+5 Non-functional requirements
+Pages must load within 2 seconds on a 4G connection.
+All personal data shall be stored in the EU.
+6 Assumptions and risks
+
+We assume one clinic with up to 12 doctors. A risk is that reminder emails land in spam
+folders.

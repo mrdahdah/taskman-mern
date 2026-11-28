@@ -17,6 +17,8 @@ SDK_VERSION = "0.2.2"
 DEVELOPMENT = "development"
 
 DEFAULT_MAX_CHARS = 24_000
+# The rules engine reads text with plain code, not a model context, so its own limit is much higher
+DEFAULT_RULES_MAX_CHARS = 100_000
 DEFAULT_MAX_BYTES = 2 * 1024 * 1024
 DEFAULT_MAX_CONCURRENCY = 2
 # One analyzer call may take this long. It is deliberately below the API's plan budget (300 s) and the
@@ -99,6 +101,7 @@ class Settings:
     timeout_seconds: int
     port: int
     max_provider_calls: int = DEFAULT_MAX_PROVIDER_CALLS
+    rules_max_chars: int = DEFAULT_RULES_MAX_CHARS
     extra: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -176,6 +179,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         port=_port(source, "PORT", DEFAULT_PORT),
         max_provider_calls=_positive_int(
             source, "ANALYZER_MAX_PROVIDER_CALLS", DEFAULT_MAX_PROVIDER_CALLS, 16
+        ),
+        rules_max_chars=_positive_int(
+            source, "ANALYZER_RULES_MAX_CHARS", DEFAULT_RULES_MAX_CHARS, 500_000
         ),
     )
     settings.validate()

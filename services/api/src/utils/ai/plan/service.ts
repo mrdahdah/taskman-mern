@@ -1,17 +1,16 @@
 import mongoose from 'mongoose';
-import AiPlan, { MAX_PLAN_PREVIEW, type IAiPlan } from '../../../models/aiPlanModel.js';
+import AiPlan, { MAX_PLAN_PREVIEW, type IAiPlan, type PlanEngine } from '../../../models/aiPlanModel.js';
 import Project from '../../../models/projectModel.js';
 import Workspace from '../../../models/workspaceModel.js';
 import { generateJson } from '../provider.js';
 import { AiQueueError, STALE_AFTER_MS, startOfUtcDay } from '../reviewService.js';
 import { AiReviewError } from '../types.js';
 import { resolveWorkspaceAiConfig, type WorkspaceAiConfig, type WorkspaceAiSettings } from '../workspaceConfig.js';
-import { readAnalyzerConfig, readPlanConfig, type AnalyzerConfig, type PlanConfig } from './config.js';
-import { analyzePlan, isInfrastructureFailure, type AnalyzePlanOptions, type WorkspaceLlm } from './analyzer.js';
-import { halveChunk, mergePlans, splitIntoChunks, type Chunk } from './chunk.js';
+import { readAnalyzerConfig, readPlanConfig } from './config.js';
+import { extractDocumentPlan, type AnalyzePlanOptions } from './analyzer.js';
 import { publishPlanUpdated } from './events.js';
 import { buildPlanMessages } from './prompt.js';
-import { finalizePlan, modelPlanSchema, PLAN_LIMITS, type PlanContent, type PlanLanguage } from './schema.js';
+import { finalizePlan, modelPlanSchema, type PlanContent, type PlanLanguage } from './schema.js';
 
 // Queues and runs the generation of a project plan from a document. The document text is only ever held in memory:
 // it is handed to `runPlan` by the request that read it and is gone when the generation ends.
@@ -39,26 +38,37 @@ export interface PlanOptionsInput {
   teamSize: number | null;
   extraInstructions: string;
   language: PlanLanguage;
+  /** Which engine makes the plan; the rules engine needs no AI at all. */
+  engine: PlanEngine;
   targetProjectId: mongoose.Types.ObjectId | null;
 }
 
-/** Whether the feature is on for this workspace (provider and key present and the workspace opted in). */
-export const assertPlanFeatureOn = (workspaceId: Id | string, settings: WorkspaceAiSettings | undefined, workspaceSlug?: string): WorkspaceAiConfig => {
-  const ai = resolveWorkspaceAiConfig(String(workspaceId), settings, process.env, workspaceSlug);
-  if (!ai.available) throw new AiQueueError(503, 'AI_NOT_CONFIGURED', 'AI is not configured for this workspace. An owner or admin can set it up in the workspace settings.');
+/** Whether AI can run a plan (the deployment's Claude key and the workspace's opt-in), without throwing. */
+export const isWorkspaceAiUsable = (workspaceId: Id | string, settings: WorkspaceAiSettings | undefined): boolean =>
+  resolveWorkspaceAiConfig(String(workspaceId), settings).available && settings?.enabled === true;
+
+/**
+ * The engine used when the request names none: AI when the workspace can run it, otherwise the rules
+ * engine when the analyzer is there for it. With neither, 'ai' keeps today's refusal (AI_NOT_CONFIGURED...).
+ */
+export const defaultPlanEngine = (aiUsable: boolean, rulesReady: boolean): PlanEngine => (!aiUsable && rulesReady ? 'rules' : 'ai');
+
+/** Whether AI is on for this workspace (the server has a Claude key and the workspace opted in). */
+export const assertPlanFeatureOn = (workspaceId: Id | string, settings: WorkspaceAiSettings | undefined): WorkspaceAiConfig => {
+  const ai = resolveWorkspaceAiConfig(String(workspaceId), settings);
+  if (!ai.available) throw new AiQueueError(503, 'AI_NOT_CONFIGURED', 'AI is not configured on this server. An operator must set CLAUDE_API_KEY.');
   if (settings?.enabled !== true) throw new AiQueueError(503, 'AI_DISABLED', 'AI is turned off for this workspace. An administrator can turn it on in the settings.');
   return ai;
 };
 
 /** Everything that can refuse a new generation before any work is done: feature off, one already running, daily limit. */
-export const assertCanQueuePlan = async (input: { workspaceId: Id; userId: Id; settings: WorkspaceAiSettings | undefined; workspaceSlug?: string }): Promise<WorkspaceAiConfig> => {
-  const analyzer = readAnalyzerConfig();
-  // DocuMind runs on the workspace's own provider too (the request carries its endpoint, model and
-  // key), so both engines need the same BYOK configuration and answer with the same refusals.
-  if (analyzer.mode === 'documind' && !analyzer.configured) {
+export const assertCanQueuePlan = async (input: { workspaceId: Id; userId: Id; settings: WorkspaceAiSettings | undefined; engine?: PlanEngine }): Promise<WorkspaceAiConfig | null> => {
+  const rules = input.engine === 'rules';
+  // The rules engine runs on our analyzer only: no provider, no key, no AI opt-in
+  if (rules && !readAnalyzerConfig().configured) {
     throw new AiQueueError(503, 'ANALYZER_NOT_CONFIGURED', 'The document analyzer is not configured. An operator must set DOCUMENT_ANALYZER_URL and DOCUMENT_ANALYZER_TOKEN.');
   }
-  const ai = assertPlanFeatureOn(input.workspaceId, input.settings, input.workspaceSlug);
+  const ai = rules ? null : assertPlanFeatureOn(input.workspaceId, input.settings);
   const config = readPlanConfig();
 
   await AiPlan.updateMany(
@@ -69,7 +79,7 @@ export const assertCanQueuePlan = async (input: { workspaceId: Id; userId: Id; s
     throw new AiQueueError(409, 'PLAN_IN_PROGRESS', 'A project is already being generated for you. Wait for it to finish or cancel it.');
   }
   if (await countPlansUsedToday(input.workspaceId) >= config.dailyLimit) {
-    throw new AiQueueError(429, 'AI_DAILY_LIMIT', `This workspace has used its ${config.dailyLimit} AI project plans for today. The limit resets at midnight UTC.`);
+    throw new AiQueueError(429, 'AI_DAILY_LIMIT', `This workspace has used its ${config.dailyLimit} project plans for today. The limit resets at midnight UTC.`);
   }
   return ai;
 };
@@ -79,7 +89,7 @@ export interface QueuePlanInput {
   userId: Id;
   source: { fileName: string; mimeType: string; size: number; chars: number; truncated: boolean; text: string };
   options: PlanOptionsInput;
-  /** Model resolved from the workspace configuration when the plan was queued. */
+  /** Model resolved from the workspace configuration when the plan was queued ('rules' for the rules engine). */
   model: string;
   /** SHA-256 of the extracted text and the reuse key (see planCache.ts); '' when not computed. */
   contentHash?: string;
@@ -194,15 +204,15 @@ interface ProviderPlan {
   usage: { inputTokens: number; outputTokens: number };
 }
 
-/** The workspace provider a plan runs on, or the safe refusal to store on the plan. */
-const workspaceProviderFor = (workspace: { _id: unknown; slug?: string; ai?: WorkspaceAiSettings }): WorkspaceAiConfig => {
-  const ai = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai, process.env, workspace.slug);
+/** The Claude account a plan runs on, or the safe refusal to store on the plan. */
+const workspaceProviderFor = (workspace: { _id: unknown; ai?: WorkspaceAiSettings }): WorkspaceAiConfig => {
+  const ai = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai);
   if (workspace.ai?.enabled !== true) throw new AiReviewError('AI was turned off before the generation started.', 'AI_DISABLED');
-  if (!ai.available) throw new AiReviewError('AI is no longer configured for this workspace.', ai.problem ?? 'AI_NOT_CONFIGURED');
+  if (!ai.available) throw new AiReviewError('AI is no longer configured on this server.', ai.problem ?? 'AI_NOT_CONFIGURED');
   return ai;
 };
 
-/** The v1 path: the workspace's own provider. It is also the only permitted fallback. */
+/** The AI engine: exactly one call to the provider, whatever the length of the (already shortened) document. */
 const runProviderPlan = async (
   plan: Pick<IAiPlan, 'options'>,
   document: PreparedDocument,
@@ -245,127 +255,6 @@ const analyzerOptions = (plan: Pick<IAiPlan, 'options'>): AnalyzePlanOptions => 
   targetProjectId: plan.options.targetProjectId ? String(plan.options.targetProjectId) : null,
 });
 
-/** The merged plan's own limits, read from the one place that defines them. */
-const MERGE_LIMITS = { maxItems: PLAN_LIMITS.items, maxSprints: PLAN_LIMITS.sprints, maxEpics: PLAN_LIMITS.epics, maxNotes: PLAN_LIMITS.notes };
-
-/** Writes the chunk counter and pushes it to the waiting page (best effort: a missed event only leaves the screen's slow fallback). */
-const setProgress = async (planId: Id | string, total: number, done: number): Promise<void> => {
-  const updated = await AiPlan.findOneAndUpdate(
-    { _id: planId, status: 'running' },
-    { $set: { progress: { total, done } } },
-    { returnDocument: 'after' },
-  );
-  if (updated) await publishPlanUpdated(updated);
-};
-
-interface DocumentRun {
-  content: PlanContent;
-  model: string;
-  /** True when the chunk cap left part of the document out, so the plan is marked partial. */
-  capped: boolean;
-}
-
-/**
- * Generates a document plan page by page.
- *
- * The text is split into chunks of at most the analyzer's own limit (`ANALYZER_MAX_CHARS`), each chunk
- * is one analyzer request, and the answers are merged into a single plan. The document is therefore no
- * longer trimmed to a single call: a long brief is planned in full instead of silently losing its
- * middle. Each finished chunk updates the plan's `progress` and is pushed to the waiting page.
- *
- * Only `AI_PLAN_MAX_CHUNKS` chunks are ever asked for, and the whole run must fit `AI_PLAN_TIMEOUT_SECONDS`:
- * a page that cannot finish inside the time left is not started, and a page that fails after some pages
- * are already planned ends the run instead of throwing the work away. A page that fails on its own is
- * divided into two smaller pages and retried (up to four such retries per run), so a merely dense page is
- * planned rather than skipped. In every case the plan is finished from the pages that succeeded and marked
- * partial, so a slow provider, a timeout or one unreadable page yields a smaller plan rather than losing
- * the whole document. (The *first* page has nothing to keep and no halves left, so its failure still
- * travels -- which is what the configured `DOCUMENT_ANALYZER_FALLBACK` handles.)
- */
-const runDocumentPlan = async (
-  plan: Pick<IAiPlan, '_id' | 'options' | 'source'>,
-  document: PreparedDocument,
-  analyzer: AnalyzerConfig,
-  config: PlanConfig,
-  llm: WorkspaceLlm,
-): Promise<DocumentRun> => {
-  const all = splitIntoChunks(document.text, analyzer.maxChars);
-  const firstPage = all.slice(0, config.maxChunks);
-  // The document needed more pages than the cap allows, or a page failed or ran out of budget: partial
-  let capped = all.length > firstPage.length;
-  // A single chunk is the ordinary one-call plan: it reports no phases, so it writes no counter
-  const tracked = firstPage.length > 1;
-
-  if (tracked) await setProgress(plan._id, firstPage.length, 0);
-
-  // The whole plan must fit the plan budget. The next page is only started when the average time the
-  // pages so far actually took still leaves room for it, so a slow provider yields a *partial plan*
-  // rather than running the request out (estimating with the per-call cap would stop after one page).
-  const deadline = Date.now() + config.timeoutMs;
-  let spentMs = 0;
-  // A page that cannot be read is split in two and retried once, so a merely dense page is planned
-  // instead of skipped. `resplitsLeft` bounds those retries for the whole run, which keeps the total
-  // number of analyzer requests bounded however many pages end up failing.
-  const MAX_RESPLITS = 4;
-  let resplitsLeft = MAX_RESPLITS;
-
-  const callAnalyzer = (text: string): ReturnType<typeof analyzePlan> =>
-    analyzePlan(
-      { fileName: plan.source.fileName, mimeType: plan.source.mimeType, text, llm, options: analyzerOptions(plan) },
-      analyzer,
-    );
-
-  const results: { chunk: Chunk; plan: PlanContent }[] = [];
-  let model = '';
-  const queue: Chunk[] = [...firstPage].reverse();
-  while (queue.length > 0) {
-    const chunk = queue.pop()!;
-    if (results.length > 0 && Date.now() + spentMs / results.length > deadline) {
-      capped = true;
-      break;
-    }
-    const startedAt = Date.now();
-    let result: Awaited<ReturnType<typeof analyzePlan>>;
-    try {
-      result = await callAnalyzer(chunk.text);
-      spentMs += Date.now() - startedAt;
-    } catch (error) {
-      if (!(error instanceof AiReviewError)) throw error;
-      // Anything not worth a retry (a refused token, a too-large body) must not be paid for twice
-      const retryable = error.code === 'ANALYZER_INVALID_OUTPUT' || isInfrastructureFailure(error.code);
-      const halves = retryable && resplitsLeft > 0 ? halveChunk(chunk) : null;
-      if (halves) {
-        resplitsLeft -= 1;
-        // Re-queue both halves so the later chunk is planned first (the stack keeps document order)
-        queue.push(halves[1], halves[0]);
-        continue;
-      }
-      // Nothing left to try for this page: keep the pages already planned and mark the plan partial.
-      // The *first* page has nothing to keep, so its failure still travels (and the configured
-      // DOCUMENT_ANALYZER_FALLBACK still applies).
-      if (results.length > 0) {
-        capped = true;
-        break;
-      }
-      throw error;
-    }
-    results.push({ chunk, plan: result.plan });
-    model ||= result.model;
-    if (tracked) await setProgress(plan._id, firstPage.length, results.length);
-  }
-
-  // The work stack visits the document out of order (a page is re-queued ahead of the next one), so
-  // the answers are merged in document order, which keeps the plan's first page and its epics stable.
-  results.sort((a, b) => a.chunk.startChar - b.chunk.startChar);
-  const answers = results.map(entry => entry.plan);
-
-  return {
-    content: answers.length === 1 ? answers[0] : mergePlans(answers, MERGE_LIMITS),
-    model: model || 'documind',
-    capped,
-  };
-};
-
 /** Does the whole generation for a queued plan. Never throws: problems end up on the plan as a safe message. */
 export const runPlan = async (planId: Id | string, document: PreparedDocument): Promise<void> => {
   const plan = await AiPlan.findOneAndUpdate(
@@ -376,36 +265,21 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
   if (!plan) return;
 
   try {
-    const config = readPlanConfig();
-    const analyzer = readAnalyzerConfig();
-    const workspace = await Workspace.findById(plan.workspace).select('+ai.apiKeyEncrypted').lean();
+    const rules = plan.options.engine === 'rules';
+    // The rules engine never touches the AI configuration
+    const workspace = await Workspace.findById(plan.workspace).select(rules ? 'slug' : 'ai').lean();
     if (!workspace) throw new AiReviewError('The workspace no longer exists.', 'WORKSPACE_GONE');
 
-    let generated: ProviderPlan & { engine: 'documind' | 'ai' };
-    if (analyzer.mode === 'documind') {
-      try {
-        // Resolved here, not at queue time: the workspace may have had its provider changed or
-        // switched off while the plan waited, and the endpoint that runs it is this one. It is also
-        // the only provider involved: the analyzer stores no credentials of its own.
-        const ai = workspaceProviderFor(workspace);
-        const run = await runDocumentPlan(plan, document, analyzer, config, {
-          provider: ai.protocol === 'anthropic' ? 'anthropic' : 'custom', model: ai.model, apiKey: ai.apiKey, baseUrl: ai.baseURL,
-        });
-        // The chunk cap left part of the document out: mark the plan partial now, so the notice is accurate
-        if (run.capped && !document.truncated) await AiPlan.updateOne({ _id: plan._id }, { $set: { 'source.truncated': true } });
-        generated = {
-          content: run.content,
-          model: run.model,
-          usage: { inputTokens: 0, outputTokens: 0 },
-          engine: 'documind',
-        };
-      } catch (error) {
-        const known = error instanceof AiReviewError;
-        if (!known || !analyzer.fallback || !isInfrastructureFailure(error.code)) throw error;
-        generated = { ...(await runProviderPlan(plan, document, config, workspace)), engine: 'ai' };
-      }
+    // One request either way: the provider (AI), or the analyzer's rules engine (Python, no AI, no fallback)
+    let generated: ProviderPlan & { engine: 'ai' | 'rules' };
+    if (rules) {
+      const result = await extractDocumentPlan(
+        { fileName: plan.source.fileName, mimeType: plan.source.mimeType, text: document.text, options: analyzerOptions(plan) },
+        readAnalyzerConfig(),
+      );
+      generated = { content: result.plan, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, engine: 'rules' };
     } else {
-      generated = { ...(await runProviderPlan(plan, document, config, workspace)), engine: 'ai' };
+      generated = { ...(await runProviderPlan(plan, document, readPlanConfig(), workspace)), engine: 'ai' };
     }
 
     const { names, keys } = await usedProjectNames(plan.workspace);
@@ -434,7 +308,9 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
     if (!known) console.error('ai plan error:', (error as Error).message);
     const code = known ? error.code : 'AI_PLAN_FAILED';
     const message = known
-      ? (code === 'AI_BAD_REQUEST' ? 'The AI provider refused the request (the document may be too long for the model). Try a shorter document.' : error.message)
+      ? (code === 'RULES_NO_REQUIREMENTS'
+        ? 'No requirements were found in this document. Add headings, lists or sentences such as "The system shall ...", or use AI.'
+        : code === 'AI_BAD_REQUEST' ? 'The AI provider refused the request (the document may be too long for the model). Try a shorter document.' : error.message)
       : 'The generation failed unexpectedly. Try again.';
     await failPlan(plan, message, code);
   }

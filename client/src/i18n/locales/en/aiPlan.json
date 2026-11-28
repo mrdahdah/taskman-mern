@@ -1,10 +1,10 @@
 {
   "page": {
     "title": "Create a project from a document",
-    "description": "Upload a requirements document and let AI draft the whole project: sprints, tasks, subtasks and acceptance criteria. You review and edit the plan before anything is created.",
+    "description": "Upload a requirements document and get a draft of the whole project: sprints, tasks, subtasks and acceptance criteria, made by AI or by rules (no AI). You review and edit the plan before anything is created.",
     "back": "Back to projects",
     "stepsLabel": "Progress",
-    "noAccessTitle": "You cannot create projects with AI",
+    "noAccessTitle": "You cannot create projects from documents",
     "noAccessBody": "Creating a project and its tasks needs permission to edit projects and tasks. Ask an owner or admin of this workspace.",
     "loading": "Loading your plan",
     "created": "Project “{{name}}” created",
@@ -12,7 +12,7 @@
     "added": "Plan added to “{{name}}”",
     "addedBody": "{{tasks}} tasks in {{sprints}} sprints were added. The project's existing work was not changed.",
     "projectTitle": "Add a plan to {{name}}",
-    "projectDescription": "Upload a requirements document and let AI draft sprints, tasks, subtasks and acceptance criteria for this project. You review and edit the plan before anything is added.",
+    "projectDescription": "Upload a requirements document and get a draft of sprints, tasks, subtasks and acceptance criteria for this project, made by AI or by rules (no AI). You review and edit the plan before anything is added.",
     "backToProject": "Back to the project",
     "loadingProject": "Loading the project",
     "projectNotFoundTitle": "Project not found",
@@ -20,7 +20,7 @@
     "archivedTitle": "This project is archived",
     "archivedBody": "Restore the project before adding a plan to it.",
     "mismatchTitle": "This plan belongs to another project",
-    "mismatchBody": "The plan in this link was started for another project or is already created, so it cannot be added to {{target}}. Open it from the create-with-AI page instead.",
+    "mismatchBody": "The plan in this link was started for another project or is already created, so it cannot be added to {{target}}. Open it from the create-from-a-document page instead.",
     "mismatchOpen": "Open the plan",
     "mismatchBack": "Back to the project"
   },
@@ -31,7 +31,7 @@
     "create": "Create"
   },
   "card": {
-    "title": "Create with AI",
+    "title": "Create from a document",
     "hint": "Upload a requirements document and review the plan before anything is created."
   },
   "edit": {
@@ -240,19 +240,26 @@
     "notesHint": "For example “mobile first” or “skip the admin area”. {{count}} of {{max}} characters.",
     "needFile": "Choose a document to continue.",
     "uploading": "Uploading…",
-    "submit": "Analyze document"
+    "submit": "Analyze document",
+    "engine": {
+      "title": "Analysis",
+      "ai": "AI",
+      "rules": "Python",
+      "aiHint": "AI: a smarter plan, made in one request to Claude. The text of the document is sent to Anthropic.",
+      "aiOff": "AI: not available here (it is turned off for this workspace or not set up on this server).",
+      "rulesHint": "Python: reads headings, lists and requirement sentences on TaskMan's server. Nothing is sent to an AI."
+    }
   },
   "notice": {
     "title": "What happens to your document",
-    "body": "The text of your document is sent to {{provider}} ({{model}}), the AI provider configured for this workspace, to build the plan. Nothing is sent until you press Analyze, and only when an owner or admin has turned AI on for this workspace.",
+    "body": "The text of your document is sent to {{provider}} ({{model}}), TaskMan's AI provider, in one request to build the plan. Nothing is sent until you press Analyze, and only when an owner or admin has turned AI on for this workspace.",
     "sent": "Sent to the provider: the text of the document and your options. Pictures are not read.",
     "stored": "Kept by TaskMan: the file name, its size, the first 2,000 characters as a preview and the plan, for {{days}} days. The document itself is never stored.",
     "untrusted": "Instructions written inside the document are treated as text to plan, not as commands.",
     "checking": "Checking whether AI is available…",
     "retry": "Try again",
-    "unavailableTitle": "AI is not set up for this workspace",
-    "unavailableBody": "An owner or admin can add a provider and API key in the workspace settings.",
-    "analyzerUnavailableBody": "The document analyzer is not set up on this server. An operator must set its URL and token; plans cannot run before that.",
+    "unavailableTitle": "AI is not available",
+    "unavailableBody": "AI is not set up on this server. An operator must configure it.",
     "offTitle": "AI is turned off for this workspace",
     "offBody": "Nothing leaves TaskMan until an owner or admin turns it on in the workspace settings.",
     "openSettings": "Open workspace settings",
@@ -262,8 +269,10 @@
     "on": "AI is on for this workspace. {{used}} of {{limit}} project plans used today.",
     "providerFallback": "the configured AI provider",
     "modelFallback": "the configured model",
-    "customProvider": "Custom endpoint",
-    "askAdminSetup": "Ask an owner or admin to set it up."
+    "rulesBody": "The text of your document is processed by TaskMan's own Python analyzer, which reads its headings, lists and requirement sentences to build the plan. It is not sent to any AI provider.",
+    "rulesSent": "Sent to TaskMan's analyzer: the text of the document and your options. Pictures are not read. No AI provider receives anything.",
+    "rulesUntrusted": "Instructions written inside the document are treated as text to plan, never as commands.",
+    "rulesOn": "Python analysis is available. {{used}} of {{limit}} project plans used today."
   },
   "recent": {
     "title": "Continue where you left off",
@@ -289,14 +298,16 @@
       "design": "Designing sprints",
       "designHint": "Grouping the work into sprints that fit your team.",
       "write": "Writing tasks and acceptance criteria",
-      "writeHint": "Estimating, adding subtasks and testable criteria."
+      "writeHint": "Estimating, adding subtasks and testable criteria.",
+      "readHintRules": "Extracting the text and reading its headings, lists and requirements."
     },
     "truncated": "The document is long, so only the beginning and the section headings are analysed.",
     "slowTitle": "This is taking longer than usual",
     "slowBody": "You can keep waiting, or cancel and try a shorter document.",
     "leave": "This usually takes one to two minutes. If you leave this page, come back to it from your browser history to pick the plan up.",
     "cancel": "Cancel",
-    "cancelling": "Cancelling…"
+    "cancelling": "Cancelling…",
+    "titleRules": "Building your project from the document"
   },
   "errors": {
     "loadFailed": "We could not load the plan. Check your connection and try again.",
@@ -321,15 +332,15 @@
       "TARGET_NOT_FOUND": "That project no longer exists. Choose another project.",
       "TARGET_UNAVAILABLE": "That project is no longer available. Choose another project or create a new one.",
       "TARGET_ARCHIVED": "That project is archived. Choose another project or create a new one.",
-      "AI_NOT_CONFIGURED": "AI is not configured for this workspace. Ask an owner or admin to set it up.",
-      "ANALYZER_NOT_CONFIGURED": "The document analyzer is not configured on this server. Ask an operator to set it up.",
+      "AI_NOT_CONFIGURED": "AI is not configured on this server. Ask an operator to set it up.",
       "PROVIDER_UNKNOWN": "The workspace AI provider is not supported. Ask an owner or admin to choose another one.",
       "KEY_MISSING": "The workspace AI key is missing. Ask an owner or admin to save it.",
       "KEY_UNREADABLE": "The workspace AI key cannot be read. Ask an owner or admin to replace it.",
       "MODEL_MISSING": "No AI model is configured for this workspace.",
       "BASE_URL_INVALID": "The workspace AI endpoint is not a valid HTTPS URL.",
       "BASE_URL_PRIVATE": "The workspace AI endpoint is a private or reserved address.",
-      "BASE_URL_UNRESOLVED": "The workspace AI endpoint host could not be found."
+      "BASE_URL_UNRESOLVED": "The workspace AI endpoint host could not be found.",
+      "ANALYZER_NOT_CONFIGURED": "The Python analyzer is not configured on this server. Ask an operator to set it up."
     },
     "failure": {
       "AI_AUTH": "The AI provider rejected the workspace key. Ask an owner or admin to replace it in the workspace settings.",
@@ -358,7 +369,8 @@
       "MODEL_MISSING": "No AI model is configured for this workspace.",
       "BASE_URL_INVALID": "The workspace AI endpoint is not valid.",
       "BASE_URL_PRIVATE": "The workspace AI endpoint is a private or reserved address.",
-      "BASE_URL_UNRESOLVED": "The workspace AI endpoint host could not be found."
+      "BASE_URL_UNRESOLVED": "The workspace AI endpoint host could not be found.",
+      "RULES_NO_REQUIREMENTS": "No requirements were found in this document. Add headings, lists or sentences such as “The system shall …”, or use AI."
     }
   }
 }

@@ -52,44 +52,13 @@ export interface AiReview {
   issues?: ReviewIssue[];
 }
 
-export type AiProviderId = 'qwen' | 'deepseek' | 'openai' | 'opencode' | 'anthropic' | 'custom' | 'unknown';
-export type AiProviderChoice = Exclude<AiProviderId, 'unknown'>;
-export type AiConfigProblem =
-  | 'AI_NOT_CONFIGURED'
-  | 'PROVIDER_UNKNOWN'
-  | 'KEY_MISSING'
-  | 'KEY_UNREADABLE'
-  | 'MODEL_MISSING'
-  | 'BASE_URL_INVALID'
-  | 'BASE_URL_PRIVATE'
-  | 'BASE_URL_UNRESOLVED';
-
-/** Endpoint and key metadata. Only returned to members who hold settings:manage. */
-export interface AiProviderConfigView {
-  keySet: boolean;
-  /** Last four characters, for the "a key is saved" line. Never the key. */
-  keyHint: string | null;
-  /** The effective endpoint (a preset URL or the custom one). */
-  baseURL: string;
-  configuredAt: string | null;
-  configuredBy: { _id: string; name: string } | null;
-  lastTestedAt: string | null;
-  lastTestStatus: 'success' | 'failed' | null;
-  lastTestCode: string | null;
-}
+export type AiProviderId = 'anthropic' | 'unknown';
+export type AiConfigProblem = 'AI_NOT_CONFIGURED';
 
 export interface AiSettings {
-  /** The workspace has a usable provider, endpoint, model and key. */
+  /** The server has a Claude key: every workspace runs AI on TaskMan's own Claude account. */
   available: boolean;
-  /** The deployment's Claude key is used because this workspace saved none of its own. */
-  sharedKey?: boolean;
-  /**
-   * Who runs a document plan: the workspace's own `provider`, the `analyzer` service (which still
-   * calls the workspace's provider with its key), or `analyzer_unconfigured` when an operator still
-   * has to set it up.
-   */
-  planSource?: 'provider' | 'analyzer' | 'analyzer_unconfigured';
-  /** Provider configured for this workspace. Null/absent while unconfigured. */
+  /** Always Claude; there is no per-workspace provider. */
   provider?: { id: AiProviderId; label: string } | null;
   /** Why AI is unavailable, when the server can tell. */
   problem?: AiConfigProblem | null;
@@ -102,9 +71,11 @@ export interface AiSettings {
   /** Whether a GitHub token is saved. The token itself is never returned. */
   githubTokenSet: boolean;
   /** Project plans generated from uploaded documents have their own daily limit and size limits. */
-  plan: { dailyLimit: number; usedToday: number; maxChars: number; maxBytes: number };
-  /** Manager-only metadata; absent for other members. */
-  config?: AiProviderConfigView;
+  plan: {
+    dailyLimit: number; usedToday: number; maxChars: number; maxBytes: number;
+    /** Which document-plan engines can run: AI needs the Claude key and this workspace's opt-in; Python (rules) only the analyzer. */
+    engines?: { ai: boolean; rules: boolean };
+  };
 }
 
 export interface AiSettingsPatch {
@@ -112,18 +83,4 @@ export interface AiSettingsPatch {
   autoReview?: boolean;
   /** A token to save, or null to remove the saved one. */
   githubToken?: string | null;
-}
-
-/** Values of the provider form. An absent key keeps the saved one. */
-export interface AiProviderInput {
-  provider: AiProviderChoice;
-  apiKey?: string;
-  model?: string;
-  baseURL?: string;
-}
-
-export interface AiProviderTestResult {
-  ok: boolean;
-  code: string;
-  testedAt: string;
 }

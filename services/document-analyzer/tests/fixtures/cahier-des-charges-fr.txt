@@ -1,0 +1,13 @@
+Gestion des congés – Cahier des charges
+1 Contexte
+L'entreprise souhaite remplacer le tableur des congés par une application web simple.
+2 Demandes de congé
+L'application doit permettre à chaque salarié de demander un congé avec une date
+de début et de fin.
+En tant que salarié, je veux voir mon solde de congés afin de planifier mes
+vacances.
+Le système doit refuser une demande qui dépasse le solde disponible.
+3 Validation
+Le manager doit valider ou refuser une demande en un clic.
+Le salarié devra recevoir un e-mail lorsque sa demande est traitée.
+Le système pourrait afficher un calendrier d'équipe (optionnel).

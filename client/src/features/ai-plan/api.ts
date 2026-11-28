@@ -10,6 +10,7 @@ export const uploadFields = (options: PlanUploadOptions): [string, string][] => 
     ['sprintLengthWeeks', String(options.sprintLengthWeeks)],
     ['language', options.language],
   ];
+  if (options.engine) fields.push(['engine', options.engine]);
   const optional: [string, string][] = [
     ['startDate', options.startDate.trim()],
     ['teamSize', options.teamSize.trim()],

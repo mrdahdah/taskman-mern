@@ -130,29 +130,7 @@ describe('UploadStep', () => {
 
   it('AC-015: says so when the server has no AI key', () => {
     setup({ settings: settings({ available: false }) });
-    expect(screen.getByText('AI is not set up for this workspace')).toBeInTheDocument();
-  });
-
-  it('needs the workspace provider even when plans run on the document analyzer', async () => {
-    // The analyzer calls the workspace's own provider with its key, so it is not enough on its own
-    const user = userEvent.setup();
-    setup({ settings: settings({ available: false, planSource: 'analyzer' }) });
-    await user.upload(dropzone(), pdf());
-    expect(analyze()).toBeDisabled();
-  });
-
-  it('allows a plan on the analyzer once a provider is saved', async () => {
-    const user = userEvent.setup();
-    setup({ settings: settings({ planSource: 'analyzer' }) });
-    await user.upload(dropzone(), pdf());
-    expect(analyze()).toBeEnabled();
-  });
-
-  it('does not allow a plan while the analyzer still has to be set up', async () => {
-    const user = userEvent.setup();
-    setup({ settings: settings({ planSource: 'analyzer_unconfigured' }) });
-    await user.upload(dropzone(), pdf());
-    expect(analyze()).toBeDisabled();
+    expect(screen.getByText('AI is not available')).toBeInTheDocument();
   });
 
   it('AC-001: blocks the upload at the daily limit', async () => {
@@ -192,5 +170,52 @@ describe('UploadStep', () => {
     expect(screen.getByText('Ready to review')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Open\s+old-spec\.docx/ }));
     expect(onOpenRecent).toHaveBeenCalledWith(recent);
+  });
+
+  describe('analysis engine', () => {
+    const withEngines = (engines: { ai: boolean; rules: boolean }, overrides: Partial<AiSettings> = {}) => {
+      const base = settings(overrides);
+      return settings({ ...overrides, plan: { ...base.plan, engines } });
+    };
+
+    it('offers no choice when the rules engine is not available (the old AI-only flow)', () => {
+      setup({ settings: withEngines({ ai: true, rules: false }) });
+      expect(screen.queryByRole('radiogroup', { name: 'Analysis' })).not.toBeInTheDocument();
+    });
+
+    it('preselects AI when both engines can run, and sends the engine with the document', async () => {
+      const user = userEvent.setup();
+      const { onStart } = setup({ settings: withEngines({ ai: true, rules: true }) });
+      expect(screen.getByRole('radio', { name: 'AI' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'Python' })).not.toBeChecked();
+      await user.upload(dropzone(), pdf());
+      await user.click(analyze());
+      expect(onStart.mock.calls[0][1]).toMatchObject({ engine: 'ai' });
+    });
+
+    it('preselects rules and disables AI when AI is off, and the notice says nothing goes to an AI', async () => {
+      const user = userEvent.setup();
+      const { onStart } = setup({ settings: withEngines({ ai: false, rules: true }, { enabled: false }) });
+      expect(screen.getByRole('radio', { name: 'Python' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'AI' })).toBeDisabled();
+      expect(screen.queryByText('AI is turned off for this workspace')).not.toBeInTheDocument();
+      const notice = screen.getByRole('heading', { name: 'What happens to your document' }).closest('div') as HTMLElement;
+      expect(within(notice).getByText(/not sent to any AI provider/)).toBeInTheDocument();
+      expect(within(notice).queryByText(/sent to the configured AI provider/)).not.toBeInTheDocument();
+      await user.upload(dropzone(), pdf());
+      expect(analyze()).toBeEnabled();
+      await user.click(analyze());
+      expect(onStart.mock.calls[0][1]).toMatchObject({ engine: 'rules' });
+    });
+
+    it('switches the notice with the choice', async () => {
+      const user = userEvent.setup();
+      setup({ settings: withEngines({ ai: true, rules: true }) });
+      const notice = () => screen.getByRole('heading', { name: 'What happens to your document' }).closest('div') as HTMLElement;
+      expect(within(notice()).getByText(/sent to the configured AI provider/)).toBeInTheDocument();
+      await user.click(screen.getByRole('radio', { name: 'Python' }));
+      expect(within(notice()).getByText(/not sent to any AI provider/)).toBeInTheDocument();
+      expect(within(notice()).getByText(/Python analysis is available\. 2 of 20/)).toBeInTheDocument();
+    });
   });
 });

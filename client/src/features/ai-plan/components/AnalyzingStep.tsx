@@ -23,7 +23,7 @@ interface AnalyzingStepProps {
   onCancel: () => void;
 }
 
-/** Step 2: the AI is working. Shows the phases, how long it has taken, and lets the person cancel. */
+/** Step 2: the plan is being made (by the AI, or by the rules engine). Shows the phases, how long it has taken, and lets the person cancel. */
 export const AnalyzingStep = ({ plan, cancelling, timedOut, onCancel }: AnalyzingStepProps) => {
   const { t } = useTranslation('aiPlan');
   const elapsed = useElapsedSeconds(plan.startedAt ?? plan.createdAt);
@@ -31,6 +31,7 @@ export const AnalyzingStep = ({ plan, cancelling, timedOut, onCancel }: Analyzin
   const current = phaseIndex(plan.status, elapsed, pages);
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(elapsed % 60).padStart(2, '0');
+  const rules = plan.options.engine === 'rules';
 
   return (
     <Surface padding="md" className="space-y-5">
@@ -42,7 +43,7 @@ export const AnalyzingStep = ({ plan, cancelling, timedOut, onCancel }: Analyzin
 
       <div role="status" aria-live="polite" className="space-y-1">
         <h2 className="flex items-center gap-3 text-lg font-semibold text-text-strong">
-          <Spinner decorative /> {t('analyzing.title')}
+          <Spinner decorative /> {t(rules ? 'analyzing.titleRules' : 'analyzing.title')}
         </h2>
         <p className="text-sm text-text-body">{t(`analyzing.phase.${current}`)}</p>
         {pages && <p className="text-sm tabular-nums text-text-subtle">{t('analyzing.pages', { done: pages.done, total: pages.total })}</p>}
@@ -54,7 +55,7 @@ export const AnalyzingStep = ({ plan, cancelling, timedOut, onCancel }: Analyzin
         current={current}
         label={t('analyzing.stepsLabel')}
         steps={[
-          { id: 'read', title: t('analyzing.steps.read'), description: t('analyzing.steps.readHint') },
+          { id: 'read', title: t('analyzing.steps.read'), description: t(rules ? 'analyzing.steps.readHintRules' : 'analyzing.steps.readHint') },
           { id: 'design', title: t('analyzing.steps.design'), description: t('analyzing.steps.designHint') },
           { id: 'write', title: t('analyzing.steps.write'), description: t('analyzing.steps.writeHint') },
         ]}

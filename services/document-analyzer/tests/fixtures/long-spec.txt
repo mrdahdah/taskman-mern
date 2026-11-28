@@ -1,0 +1,554 @@
+Enterprise Platform – Full Specification
+1 Module 1
+This module covers area 1 of the platform.
+The system shall support operation 1.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 1.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 1.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 1.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 1.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 1.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 1.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 1.8 for authorised users, including validation and
+audit logging.
+2 Module 2
+This module covers area 2 of the platform.
+The system shall support operation 2.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 2.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 2.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 2.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 2.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 2.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 2.7 for authorised users, including validation and
+audit logging.
+
+The system shall support operation 2.8 for authorised users, including validation and
+audit logging.
+3 Module 3
+This module covers area 3 of the platform.
+The system shall support operation 3.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 3.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 3.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 3.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 3.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 3.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 3.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 3.8 for authorised users, including validation and
+audit logging.
+4 Module 4
+This module covers area 4 of the platform.
+The system shall support operation 4.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 4.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 4.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 4.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 4.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 4.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 4.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 4.8 for authorised users, including validation and
+audit logging.
+5 Module 5
+
+This module covers area 5 of the platform.
+The system shall support operation 5.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 5.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 5.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 5.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 5.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 5.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 5.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 5.8 for authorised users, including validation and
+audit logging.
+6 Module 6
+This module covers area 6 of the platform.
+The system shall support operation 6.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 6.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 6.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 6.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 6.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 6.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 6.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 6.8 for authorised users, including validation and
+audit logging.
+7 Module 7
+This module covers area 7 of the platform.
+The system shall support operation 7.1 for authorised users, including validation and
+audit logging.
+
+The system shall support operation 7.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 7.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 7.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 7.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 7.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 7.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 7.8 for authorised users, including validation and
+audit logging.
+8 Module 8
+This module covers area 8 of the platform.
+The system shall support operation 8.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 8.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 8.3 for authorised users, including validation and
+audit logging.
+The system shall support operation 8.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 8.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 8.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 8.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 8.8 for authorised users, including validation and
+audit logging.
+9 Module 9
+This module covers area 9 of the platform.
+The system shall support operation 9.1 for authorised users, including validation and
+audit logging.
+The system shall support operation 9.2 for authorised users, including validation and
+audit logging.
+The system shall support operation 9.3 for authorised users, including validation and
+audit logging.
+
+The system shall support operation 9.4 for authorised users, including validation and
+audit logging.
+The system shall support operation 9.5 for authorised users, including validation and
+audit logging.
+The system shall support operation 9.6 for authorised users, including validation and
+audit logging.
+The system shall support operation 9.7 for authorised users, including validation and
+audit logging.
+The system shall support operation 9.8 for authorised users, including validation and
+audit logging.
+10 Module 10
+This module covers area 10 of the platform.
+The system shall support operation 10.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 10.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 10.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 10.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 10.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 10.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 10.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 10.8 for authorised users, including validation
+and audit logging.
+11 Module 11
+This module covers area 11 of the platform.
+The system shall support operation 11.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 11.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 11.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 11.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 11.5 for authorised users, including validation
+and audit logging.
+
+The system shall support operation 11.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 11.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 11.8 for authorised users, including validation
+and audit logging.
+12 Module 12
+This module covers area 12 of the platform.
+The system shall support operation 12.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 12.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 12.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 12.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 12.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 12.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 12.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 12.8 for authorised users, including validation
+and audit logging.
+13 Module 13
+This module covers area 13 of the platform.
+The system shall support operation 13.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 13.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 13.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 13.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 13.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 13.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 13.7 for authorised users, including validation
+and audit logging.
+
+The system shall support operation 13.8 for authorised users, including validation
+and audit logging.
+14 Module 14
+This module covers area 14 of the platform.
+The system shall support operation 14.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 14.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 14.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 14.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 14.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 14.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 14.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 14.8 for authorised users, including validation
+and audit logging.
+15 Module 15
+This module covers area 15 of the platform.
+The system shall support operation 15.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 15.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 15.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 15.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 15.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 15.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 15.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 15.8 for authorised users, including validation
+and audit logging.
+16 Module 16
+
+This module covers area 16 of the platform.
+The system shall support operation 16.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 16.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 16.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 16.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 16.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 16.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 16.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 16.8 for authorised users, including validation
+and audit logging.
+17 Module 17
+This module covers area 17 of the platform.
+The system shall support operation 17.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 17.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 17.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 17.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 17.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 17.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 17.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 17.8 for authorised users, including validation
+and audit logging.
+18 Module 18
+This module covers area 18 of the platform.
+The system shall support operation 18.1 for authorised users, including validation
+and audit logging.
+
+The system shall support operation 18.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 18.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 18.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 18.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 18.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 18.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 18.8 for authorised users, including validation
+and audit logging.
+19 Module 19
+This module covers area 19 of the platform.
+The system shall support operation 19.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 19.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 19.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 19.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 19.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 19.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 19.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 19.8 for authorised users, including validation
+and audit logging.
+20 Module 20
+This module covers area 20 of the platform.
+The system shall support operation 20.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 20.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 20.3 for authorised users, including validation
+and audit logging.
+
+The system shall support operation 20.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 20.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 20.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 20.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 20.8 for authorised users, including validation
+and audit logging.
+21 Module 21
+This module covers area 21 of the platform.
+The system shall support operation 21.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 21.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 21.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 21.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 21.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 21.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 21.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 21.8 for authorised users, including validation
+and audit logging.
+22 Module 22
+This module covers area 22 of the platform.
+The system shall support operation 22.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 22.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 22.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 22.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 22.5 for authorised users, including validation
+and audit logging.
+
+The system shall support operation 22.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 22.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 22.8 for authorised users, including validation
+and audit logging.
+23 Module 23
+This module covers area 23 of the platform.
+The system shall support operation 23.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 23.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 23.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 23.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 23.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 23.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 23.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 23.8 for authorised users, including validation
+and audit logging.
+24 Module 24
+This module covers area 24 of the platform.
+The system shall support operation 24.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 24.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 24.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 24.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 24.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 24.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 24.7 for authorised users, including validation
+and audit logging.
+
+The system shall support operation 24.8 for authorised users, including validation
+and audit logging.
+25 Module 25
+This module covers area 25 of the platform.
+The system shall support operation 25.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 25.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 25.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 25.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 25.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 25.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 25.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 25.8 for authorised users, including validation
+and audit logging.
+26 Module 26
+This module covers area 26 of the platform.
+The system shall support operation 26.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 26.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 26.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 26.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 26.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 26.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 26.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 26.8 for authorised users, including validation
+and audit logging.
+27 Module 27
+
+This module covers area 27 of the platform.
+The system shall support operation 27.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 27.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 27.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 27.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 27.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 27.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 27.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 27.8 for authorised users, including validation
+and audit logging.
+28 Module 28
+This module covers area 28 of the platform.
+The system shall support operation 28.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 28.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 28.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 28.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 28.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 28.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 28.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 28.8 for authorised users, including validation
+and audit logging.
+29 Module 29
+This module covers area 29 of the platform.
+The system shall support operation 29.1 for authorised users, including validation
+and audit logging.
+
+The system shall support operation 29.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 29.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 29.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 29.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 29.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 29.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 29.8 for authorised users, including validation
+and audit logging.
+30 Module 30
+This module covers area 30 of the platform.
+The system shall support operation 30.1 for authorised users, including validation
+and audit logging.
+The system shall support operation 30.2 for authorised users, including validation
+and audit logging.
+The system shall support operation 30.3 for authorised users, including validation
+and audit logging.
+The system shall support operation 30.4 for authorised users, including validation
+and audit logging.
+The system shall support operation 30.5 for authorised users, including validation
+and audit logging.
+The system shall support operation 30.6 for authorised users, including validation
+and audit logging.
+The system shall support operation 30.7 for authorised users, including validation
+and audit logging.
+The system shall support operation 30.8 for authorised users, including validation
+and audit logging.

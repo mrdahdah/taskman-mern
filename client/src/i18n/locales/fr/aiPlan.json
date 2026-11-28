@@ -1,10 +1,10 @@
 {
   "page": {
     "title": "Créer un projet à partir d’un document",
-    "description": "Importez un document d’exigences et laissez l’IA rédiger tout le projet : sprints, tâches, sous-tâches et critères d’acceptation. Vous relisez et modifiez le plan avant que quoi que ce soit ne soit créé.",
+    "description": "Importez un document d’exigences et obtenez un projet complet : sprints, tâches, sous-tâches et critères d’acceptation, rédigés par l’IA ou par des règles (sans IA). Vous relisez et modifiez le plan avant que quoi que ce soit ne soit créé.",
     "back": "Retour aux projets",
     "stepsLabel": "Progression",
-    "noAccessTitle": "Vous ne pouvez pas créer de projet avec l’IA",
+    "noAccessTitle": "Vous ne pouvez pas créer de projet à partir d’un document",
     "noAccessBody": "Créer un projet et ses tâches demande l’autorisation de modifier les projets et les tâches. Adressez-vous à un propriétaire ou à un administrateur de cet espace de travail.",
     "loading": "Chargement de votre plan",
     "created": "Projet « {{name}} » créé",
@@ -12,7 +12,7 @@
     "added": "Plan ajouté à « {{name}} »",
     "addedBody": "{{tasks}} tâches réparties en {{sprints}} sprints ont été ajoutées. Le travail existant du projet n’a pas été modifié.",
     "projectTitle": "Ajouter un plan à {{name}}",
-    "projectDescription": "Importez un document d’exigences et laissez l’IA rédiger les sprints, tâches, sous-tâches et critères d’acceptation de ce projet. Vous relisez et modifiez le plan avant que quoi que ce soit ne soit ajouté.",
+    "projectDescription": "Importez un document d’exigences et obtenez des sprints, tâches, sous-tâches et critères d’acceptation pour ce projet, rédigés par l’IA ou par des règles (sans IA). Vous relisez et modifiez le plan avant que quoi que ce soit ne soit ajouté.",
     "backToProject": "Retour au projet",
     "loadingProject": "Chargement du projet",
     "projectNotFoundTitle": "Projet introuvable",
@@ -20,7 +20,7 @@
     "archivedTitle": "Ce projet est archivé",
     "archivedBody": "Restaurez le projet avant d’y ajouter un plan.",
     "mismatchTitle": "Ce plan appartient à un autre projet",
-    "mismatchBody": "Le plan de ce lien a été lancé pour un autre projet ou a déjà été créé : il ne peut pas être ajouté à {{target}}. Ouvrez-le depuis la page de création avec l’IA.",
+    "mismatchBody": "Le plan de ce lien a été lancé pour un autre projet ou est déjà créé : il ne peut pas être ajouté à {{target}}. Ouvrez-le plutôt depuis la page de création à partir d’un document.",
     "mismatchOpen": "Ouvrir le plan",
     "mismatchBack": "Retour au projet"
   },
@@ -31,7 +31,7 @@
     "create": "Créer"
   },
   "card": {
-    "title": "Créer avec l’IA",
+    "title": "Créer à partir d’un document",
     "hint": "Importez un document d’exigences et relisez le plan avant que quoi que ce soit ne soit créé."
   },
   "edit": {
@@ -240,19 +240,26 @@
     "notesHint": "Par exemple « mobile d’abord » ou « ignorer l’espace d’administration ». {{count}} caractères sur {{max}}.",
     "needFile": "Choisissez un document pour continuer.",
     "uploading": "Envoi en cours…",
-    "submit": "Analyser le document"
+    "submit": "Analyser le document",
+    "engine": {
+      "title": "Analyse",
+      "ai": "IA",
+      "rules": "Python",
+      "aiHint": "IA : un plan plus fin, produit en une seule requête à Claude. Le texte du document est envoyé à Anthropic.",
+      "aiOff": "IA : indisponible ici (désactivée pour cet espace de travail ou non configurée sur ce serveur).",
+      "rulesHint": "Python : lit les titres, les listes et les phrases d’exigence sur le serveur de TaskMan. Rien n’est envoyé à une IA."
+    }
   },
   "notice": {
     "title": "Ce qu’il advient de votre document",
-    "body": "Le texte de votre document est envoyé à {{provider}} ({{model}}), le fournisseur d'IA configuré pour cet espace de travail, pour construire le plan. Rien n'est envoyé tant que vous n'appuyez pas sur Analyser, et uniquement lorsqu'un propriétaire ou un administrateur a activé l'IA pour cet espace de travail.",
+    "body": "Le texte de votre document est envoyé à {{provider}} ({{model}}), le fournisseur d’IA de TaskMan, en une seule requête pour construire le plan. Rien n’est envoyé avant que vous appuyiez sur Analyser, et seulement si un propriétaire ou un administrateur a activé l’IA pour cet espace de travail.",
     "sent": "Envoyé au fournisseur : le texte du document et vos options. Les images ne sont pas lues.",
     "stored": "Conservé par TaskMan : le nom du fichier, sa taille, les 2 000 premiers caractères en aperçu et le plan, pendant {{days}} jours. Le document lui-même n’est jamais conservé.",
     "untrusted": "Les instructions écrites dans le document sont traitées comme du texte à planifier, pas comme des commandes.",
     "checking": "Vérification de la disponibilité de l’IA…",
     "retry": "Réessayer",
-    "unavailableTitle": "L'IA n'est pas configurée pour cet espace de travail",
-    "unavailableBody": "Un propriétaire ou un administrateur peut ajouter un fournisseur et une clé d'API dans les paramètres de l'espace de travail.",
-    "analyzerUnavailableBody": "L'analyseur de documents n'est pas configuré sur ce serveur. Un opérateur doit définir son URL et son jeton ; les plans ne peuvent pas être générés avant.",
+    "unavailableTitle": "L’IA n’est pas disponible",
+    "unavailableBody": "L’IA n’est pas configurée sur ce serveur. Un opérateur doit la configurer.",
     "offTitle": "L’IA est désactivée pour cet espace de travail",
     "offBody": "Rien ne quitte TaskMan tant qu’un propriétaire ou un administrateur ne l’a pas activée dans les paramètres de l’espace de travail.",
     "openSettings": "Ouvrir les paramètres de l’espace de travail",
@@ -262,8 +269,10 @@
     "on": "L’IA est activée pour cet espace de travail. {{used}} plans de projet utilisés sur {{limit}} aujourd’hui.",
     "providerFallback": "le fournisseur d'IA configuré",
     "modelFallback": "le modèle configuré",
-    "customProvider": "Point de terminaison personnalisé",
-    "askAdminSetup": "Demandez à un propriétaire ou à un administrateur de la configurer."
+    "rulesBody": "Le texte de votre document est traité par l’analyseur Python de TaskMan, qui lit ses titres, ses listes et ses phrases d’exigence pour construire le plan. Il n’est envoyé à aucun fournisseur d’IA.",
+    "rulesSent": "Envoyé à l’analyseur de TaskMan : le texte du document et vos options. Les images ne sont pas lues. Aucun fournisseur d’IA ne reçoit quoi que ce soit.",
+    "rulesUntrusted": "Les instructions écrites dans le document sont traitées comme du texte à planifier, jamais comme des commandes.",
+    "rulesOn": "L’analyse Python est disponible. {{used}} plans de projet sur {{limit}} utilisés aujourd’hui."
   },
   "recent": {
     "title": "Reprendre là où vous en étiez",
@@ -289,14 +298,16 @@
       "design": "Conception des sprints",
       "designHint": "Regroupement du travail en sprints adaptés à votre équipe.",
       "write": "Rédaction des tâches et des critères d’acceptation",
-      "writeHint": "Estimation, sous-tâches et critères vérifiables."
+      "writeHint": "Estimation, sous-tâches et critères vérifiables.",
+      "readHintRules": "Extraction du texte et lecture de ses titres, listes et exigences."
     },
     "truncated": "Le document est long : seuls le début et les titres de section sont analysés.",
     "slowTitle": "Cela prend plus de temps que d’habitude",
     "slowBody": "Vous pouvez continuer à attendre, ou annuler et essayer un document plus court.",
     "leave": "Cela prend en général une à deux minutes. Si vous quittez cette page, revenez-y depuis l’historique de votre navigateur pour retrouver le plan.",
     "cancel": "Annuler",
-    "cancelling": "Annulation…"
+    "cancelling": "Annulation…",
+    "titleRules": "Construction de votre projet à partir du document"
   },
   "errors": {
     "loadFailed": "Nous n’avons pas pu charger le plan. Vérifiez votre connexion et réessayez.",
@@ -321,15 +332,15 @@
       "TARGET_NOT_FOUND": "Ce projet n’existe plus. Choisissez un autre projet.",
       "TARGET_UNAVAILABLE": "Ce projet n’est plus disponible. Choisissez un autre projet ou créez-en un nouveau.",
       "TARGET_ARCHIVED": "Ce projet est archivé. Choisissez un autre projet ou créez-en un nouveau.",
-      "AI_NOT_CONFIGURED": "L'IA n'est pas configurée pour cet espace de travail. Demandez à un propriétaire ou à un administrateur de la configurer.",
-      "ANALYZER_NOT_CONFIGURED": "Le service d'analyse de documents n'est pas configuré sur ce serveur. Demandez à un opérateur de l'installer.",
+      "AI_NOT_CONFIGURED": "L’IA n’est pas configurée sur ce serveur. Demandez à un opérateur de la configurer.",
       "PROVIDER_UNKNOWN": "Le fournisseur d'IA de l'espace de travail n'est pas pris en charge. Demandez à un propriétaire ou à un administrateur d'en choisir un autre.",
       "KEY_MISSING": "La clé d'IA de l'espace de travail est manquante. Demandez à un propriétaire ou à un administrateur de l'enregistrer.",
       "KEY_UNREADABLE": "La clé d'IA de l'espace de travail ne peut pas être lue. Demandez à un propriétaire ou à un administrateur de la remplacer.",
       "MODEL_MISSING": "Aucun modèle d'IA n'est configuré pour cet espace de travail.",
       "BASE_URL_INVALID": "L'adresse du fournisseur d'IA de l'espace de travail n'est pas une URL HTTPS valide.",
       "BASE_URL_PRIVATE": "L'adresse du fournisseur d'IA de l'espace de travail est privée ou réservée.",
-      "BASE_URL_UNRESOLVED": "Le nom d'hôte du fournisseur d'IA de l'espace de travail est introuvable."
+      "BASE_URL_UNRESOLVED": "Le nom d'hôte du fournisseur d'IA de l'espace de travail est introuvable.",
+      "ANALYZER_NOT_CONFIGURED": "L’analyseur Python n’est pas configuré sur ce serveur. Demandez à un opérateur de le configurer."
     },
     "failure": {
       "AI_AUTH": "Le fournisseur d'IA a refusé la clé de l'espace de travail. Demandez à un propriétaire ou à un administrateur de la remplacer dans les paramètres.",
@@ -358,7 +369,8 @@
       "MODEL_MISSING": "Aucun modèle d'IA n'est configuré pour cet espace de travail.",
       "BASE_URL_INVALID": "L'adresse du fournisseur d'IA de l'espace de travail n'est pas valide.",
       "BASE_URL_PRIVATE": "L'adresse du fournisseur d'IA de l'espace de travail est privée ou réservée.",
-      "BASE_URL_UNRESOLVED": "Le nom d'hôte du fournisseur d'IA de l'espace de travail est introuvable."
+      "BASE_URL_UNRESOLVED": "Le nom d'hôte du fournisseur d'IA de l'espace de travail est introuvable.",
+      "RULES_NO_REQUIREMENTS": "Aucune exigence n’a été trouvée dans ce document. Ajoutez des titres, des listes ou des phrases comme « Le système doit … », ou utilisez l’IA."
     }
   }
 }

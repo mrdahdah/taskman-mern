@@ -176,6 +176,24 @@ describe('AiProjectPage', () => {
     expect(await screen.findByText('Project “Online Bookshop” created')).toBeInTheDocument();
   });
 
+  it('creates a project from a document with the Python engine when AI is off, and sends the engine', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const base = settings();
+    aiSettings.getSettings.mockResolvedValue(settings({ enabled: false, plan: { ...base.plan, engines: { ai: false, rules: true } } }));
+    plans.upload.mockResolvedValue(queued());
+    plans.get.mockResolvedValue(makeAiPlan({ status: 'running', plan: null, counts: null }));
+    renderPage();
+
+    await screen.findByText(/Python analysis is available/);
+    expect(screen.getByRole('radio', { name: 'Python' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'AI' })).toBeDisabled();
+    await user.upload(screen.getByLabelText(/Drop your document here/), pdf());
+    await user.click(screen.getByRole('button', { name: 'Analyze document' }));
+
+    expect(plans.upload).toHaveBeenCalledTimes(1);
+    expect(plans.upload.mock.calls[0][2]).toMatchObject({ engine: 'rules' });
+  });
+
   it('AC-002/AC-006: goes back to the upload with the reason when the generation fails, keeping the document', async () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     plans.upload.mockResolvedValue(queued());
@@ -381,7 +399,7 @@ describe('AiProjectPage', () => {
   it('AC-034/AC-035: does not offer the page to people who cannot create both projects and tasks', async () => {
     granted = ['projects:read', 'projects:write', 'tasks:read'];
     renderPage();
-    expect(await screen.findByText('You cannot create projects with AI')).toBeInTheDocument();
+    expect(await screen.findByText('You cannot create projects from documents')).toBeInTheDocument();
     expect(aiSettings.getSettings).not.toHaveBeenCalled();
     expect(screen.queryByLabelText(/Drop your document here/)).not.toBeInTheDocument();
   });

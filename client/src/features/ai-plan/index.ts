@@ -5,6 +5,7 @@ export { useAiProjectPlan, type PlanPhase, type PlanRequest } from './hooks/useA
 export { useRecentPlans } from './hooks/useRecentPlans';
 export * from './lib/plan';
 export * from './lib/destination';
+export { defaultEngine, engineAvailability, resolveEngine, type EngineAvailability } from './lib/engine';
 export { fileProblem, formatFileSize, nextMondayKey, readPlanError } from './lib/file';
 export { describeApiError, describeFailure, describeFailureDetail } from './lib/errors';
 export { planActions, type PlanActions } from './components/actions';

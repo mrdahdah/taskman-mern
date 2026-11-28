@@ -214,17 +214,17 @@ describe('ProjectsPage', () => {
     expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
   });
 
-  it('AC-040/AC-043: offers "Create with AI" to people who can write both projects and tasks', async () => {
+  it('AC-040/AC-043: offers "Create from a document" to people who can write both projects and tasks', async () => {
     granted = [...WRITER, 'tasks:write'];
     renderPage();
-    const link = await screen.findByRole('link', { name: /Create with AI/ });
+    const link = await screen.findByRole('link', { name: /Create from a document/ });
     expect(link).toHaveAttribute('href', '/demo/projects/new/ai');
   });
 
-  it('AC-040/AC-043: keeps "Create with AI" away from people who cannot create tasks', async () => {
+  it('AC-040/AC-043: keeps "Create from a document" away from people who cannot create tasks', async () => {
     renderPage();
     await screen.findByRole('link', { name: 'Website' });
-    expect(screen.queryByRole('link', { name: /Create with AI/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Create from a document/ })).not.toBeInTheDocument();
   });
 
   it('AC-042/AC-045: explains an empty workspace and offers the first project', async () => {
@@ -248,7 +248,7 @@ describe('ProjectsPage', () => {
 
     const actions = await headerActions();
     expect(within(actions).getByRole('button', { name: 'New project' })).toBeInTheDocument();
-    expect(within(actions).getByRole('button', { name: 'Create with AI' })).toBeInTheDocument();
+    expect(within(actions).getByRole('button', { name: 'Create from a document' })).toBeInTheDocument();
 
     await userEvent.click(within(actions).getByRole('button', { name: 'New project' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -259,7 +259,7 @@ describe('ProjectsPage', () => {
     renderPage();
     await screen.findByRole('link', { name: 'Website' });
 
-    await userEvent.click(within(await headerActions()).getByRole('button', { name: 'Create with AI' }));
+    await userEvent.click(within(await headerActions()).getByRole('button', { name: 'Create from a document' }));
     expect(await screen.findByText('AI project page')).toBeInTheDocument();
   });
 
@@ -271,20 +271,20 @@ describe('ProjectsPage', () => {
     const grid = activeGrid();
     const [newCard, aiCard] = Array.from(grid.children);
     expect(within(newCard as HTMLElement).getByRole('button', { name: 'New project' })).toBeInTheDocument();
-    expect(within(aiCard as HTMLElement).getByRole('link', { name: /Create with AI/ }))
+    expect(within(aiCard as HTMLElement).getByRole('link', { name: /Create from a document/ }))
       .toHaveAttribute('href', '/demo/projects/new/ai');
     expect(within(grid).getAllByRole('listitem')[0]).toBe(newCard);
   });
 
-  it('AC-043: shows New project but not Create with AI without tasks:write', async () => {
+  it('AC-043: shows New project but not Create from a document without tasks:write', async () => {
     granted = [...WRITER];
     renderPage();
     await screen.findByRole('link', { name: 'Website' });
 
     const actions = await headerActions();
     expect(within(actions).getByRole('button', { name: 'New project' })).toBeInTheDocument();
-    expect(within(actions).queryByRole('button', { name: 'Create with AI' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Create with AI/ })).not.toBeInTheDocument();
+    expect(within(actions).queryByRole('button', { name: 'Create from a document' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Create from a document/ })).not.toBeInTheDocument();
   });
 
   it('AC-043: shows no header actions to members without projects:write', async () => {
@@ -304,13 +304,13 @@ describe('ProjectsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Archived/ }));
     const archived = screen.getByRole('list', { name: 'Archived projects' });
     expect(within(archived).queryByRole('button', { name: 'New project' })).not.toBeInTheDocument();
-    expect(within(archived).queryByRole('link', { name: /Create with AI/ })).not.toBeInTheDocument();
+    expect(within(archived).queryByRole('link', { name: /Create from a document/ })).not.toBeInTheDocument();
     expect(await headerActions()).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search projects' }), 'app');
     const active = activeGrid();
     expect(within(active).queryByRole('button', { name: 'New project' })).not.toBeInTheDocument();
-    expect(within(active).queryByRole('link', { name: /Create with AI/ })).not.toBeInTheDocument();
+    expect(within(active).queryByRole('link', { name: /Create from a document/ })).not.toBeInTheDocument();
     expect(await headerActions()).toBeInTheDocument();
   });
 
@@ -333,7 +333,7 @@ describe('ProjectsPage', () => {
     expect(within(await pageHeader()).queryByRole('group', { name: 'Project actions' })).not.toBeInTheDocument();
     const actions = screen.getByRole('group', { name: 'Project actions' });
     expect(within(actions).getByRole('button', { name: 'New project' })).toBeInTheDocument();
-    expect(within(actions).getByRole('button', { name: 'Create with AI' })).toBeInTheDocument();
+    expect(within(actions).getByRole('button', { name: 'Create from a document' })).toBeInTheDocument();
   });
 
   it('AC-045: gives the empty state only the actions allowed by permission', async () => {
@@ -344,7 +344,7 @@ describe('ProjectsPage', () => {
     expect(await screen.findByText('No projects yet')).toBeInTheDocument();
     const actions = screen.getByRole('group', { name: 'Project actions' });
     expect(within(actions).getByRole('button', { name: 'New project' })).toBeInTheDocument();
-    expect(within(actions).queryByRole('button', { name: 'Create with AI' })).not.toBeInTheDocument();
+    expect(within(actions).queryByRole('button', { name: 'Create from a document' })).not.toBeInTheDocument();
   });
 
   it('AC-045: hides every creation action from read-only members', async () => {
@@ -384,12 +384,12 @@ describe('ProjectsPage', () => {
 
     const frActions = within(await pageHeader('Projets')).getByRole('group', { name: 'Actions du projet' });
     expect(within(frActions).getByRole('button', { name: 'Nouveau projet' })).toBeInTheDocument();
-    expect(within(frActions).getByRole('button', { name: 'Créer avec l’IA' })).toBeInTheDocument();
+    expect(within(frActions).getByRole('button', { name: 'Créer à partir d’un document' })).toBeInTheDocument();
 
     await i18n.changeLanguage('ar');
     const arActions = within(await pageHeader('المشاريع')).getByRole('group', { name: 'إجراءات المشروع' });
     expect(within(arActions).getByRole('button', { name: 'مشروع جديد' })).toBeInTheDocument();
-    expect(within(arActions).getByRole('button', { name: 'إنشاء بالذكاء الاصطناعي' })).toBeInTheDocument();
+    expect(within(arActions).getByRole('button', { name: 'إنشاء من مستند' })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
   });
 });

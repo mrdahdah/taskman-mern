@@ -36,28 +36,11 @@ export interface AnalyzePlanOptions {
   targetProjectId: string | null;
 }
 
-export interface AnalyzePlanInput {
+export interface ExtractPlanInput {
   fileName: string;
   mimeType: string;
   text: string;
   options: AnalyzePlanOptions;
-  /**
-   * The workspace's provider, so the pipeline runs on that workspace's account. It is the only
-   * provider there is: the analyzer stores no credentials of its own and refuses a request without
-   * this block, so it is required here too -- there is nothing to fall back to.
-   */
-  llm: WorkspaceLlm;
-}
-
-/**
- * The BYOK block the analyzer needs to build its engine. `provider` picks DocuMind's provider:
- * `custom` = an OpenAI-compatible endpoint (every preset but Claude), `anthropic` = Claude.
- */
-export interface WorkspaceLlm {
-  provider?: 'custom' | 'anthropic';
-  model: string;
-  apiKey: string;
-  baseUrl: string;
 }
 
 export interface AnalyzePlanResult {
@@ -111,11 +94,11 @@ const isConnectFailure = (error: unknown): boolean => {
 
 const failure = (message: string, code: string): AiReviewError => new AiReviewError(message, code);
 
-/** The service's own refusal: { requestId, code, message } with a stable ANALYZER_* code. */
+/** The service's own refusal: { requestId, code, message } with a stable ANALYZER_* (or RULES_*) code. */
 const readServiceError = async (response: Response): Promise<{ code: string; message: string } | null> => {
   try {
     const body = (await response.json()) as { code?: unknown; message?: unknown } | null;
-    const code = typeof body?.code === 'string' && /^ANALYZER_[A-Z_]{2,40}$/.test(body.code) ? body.code : '';
+    const code = typeof body?.code === 'string' && /^(ANALYZER|RULES)_[A-Z_]{2,40}$/.test(body.code) ? body.code : '';
     const message = typeof body?.message === 'string' ? body.message.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
     return code || message ? { code, message } : null;
   } catch {
@@ -123,13 +106,41 @@ const readServiceError = async (response: Response): Promise<{ code: string; mes
   }
 };
 
-/** Posts one analysis request and returns the validated, still unfinalised plan. */
-export const analyzePlan = async (
-  input: AnalyzePlanInput,
+/** The request body: the document and the options, with no provider block (the rules engine uses no AI). */
+const documentBody = (input: ExtractPlanInput, requestId: string) => ({
+  contractVersion: 1,
+  requestId,
+  document: { fileName: input.fileName, mimeType: input.mimeType, text: input.text },
+  options: {
+    projectName: input.options.projectName,
+    projectKey: input.options.projectKey,
+    sprintLengthWeeks: input.options.sprintLengthWeeks,
+    startDate: input.options.startDate,
+    teamSize: input.options.teamSize,
+    extraInstructions: input.options.extraInstructions,
+    language: input.options.language,
+    existingProject: Boolean(input.options.targetProjectId),
+  },
+});
+
+/**
+ * Posts one document to the deterministic rules engine (no AI, no workspace key): it reads headings,
+ * lists and requirement sentences and answers in one request. It needs only a usable analyzer URL and token.
+ */
+export const extractDocumentPlan = (
+  input: ExtractPlanInput,
   config: AnalyzerConfig,
   fetchImpl: typeof fetch = fetch,
-  /** Reuse the id of an earlier attempt, so a retried request is answered from the service's cache. */
   requestId: string = randomUUID(),
+): Promise<AnalyzePlanResult> =>
+  postToAnalyzer('/v1/plans:extract', documentBody(input, requestId), config, fetchImpl, requestId);
+
+const postToAnalyzer = async (
+  path: string,
+  payloadBody: unknown,
+  config: AnalyzerConfig,
+  fetchImpl: typeof fetch,
+  requestId: string,
 ): Promise<AnalyzePlanResult> => {
   if (!config.configured) {
     throw failure(
@@ -141,30 +152,12 @@ export const analyzePlan = async (
     throw failure('The document analyzer is temporarily unavailable. Try again shortly.', 'ANALYZER_UNAVAILABLE');
   }
 
-  const body = JSON.stringify({
-    contractVersion: 1,
-    requestId,
-    document: { fileName: input.fileName, mimeType: input.mimeType, text: input.text },
-    options: {
-      projectName: input.options.projectName,
-      projectKey: input.options.projectKey,
-      sprintLengthWeeks: input.options.sprintLengthWeeks,
-      startDate: input.options.startDate,
-      teamSize: input.options.teamSize,
-      extraInstructions: input.options.extraInstructions,
-      language: input.options.language,
-      existingProject: Boolean(input.options.targetProjectId),
-    },
-    // The workspace's own endpoint, model and key: the plan is billed to whoever asked for it.
-    // Always sent: the analyzer holds no provider credentials of its own and refuses a request
-    // without this block, so there is no deployment-wide provider to fall back to.
-    llm: { provider: input.llm.provider ?? 'custom', model: input.llm.model, apiKey: input.llm.apiKey, baseUrl: input.llm.baseUrl },
-  });
+  const body = JSON.stringify(payloadBody);
 
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     let response: Response;
     try {
-      response = await fetchImpl(`${config.url}/v1/plans:analyze`, {
+      response = await fetchImpl(`${config.url}${path}`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',

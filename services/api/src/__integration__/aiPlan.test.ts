@@ -13,9 +13,8 @@ import { makeDocx, makePdf, makeZip, REQUIREMENTS } from '../__tests__/helpers/d
 // schema, exactly like the real provider does, so cleaning and caps are exercised too.
 jest.mock('../utils/ai/provider.js', () => ({ __esModule: true, reviewWithModel: jest.fn(), generateJson: jest.fn() }));
 
-// These tests drive the single-call provider path. DocuMind (the default engine since c241b55) needs a
-// hosted analyzer, which would turn every upload here into ANALYZER_NOT_CONFIGURED.
-process.env.DOCUMENT_ANALYZER_MODE = 'ai';
+// The AI engine runs on the deployment's own Claude account; the model fake above stands in for it.
+process.env.CLAUDE_API_KEY = 'sk-ant-test-never-logged';
 
 beforeAll(startApp);
 afterAll(stopApp);
@@ -116,11 +115,6 @@ const generate = async (user: TestUser, options: UploadOptions = {}): Promise<Js
 const rawPlanDocument = (id: string) => mongoose.connection.collection('aiplans').findOne({ _id: new mongoose.Types.ObjectId(id) });
 const settings = (user: TestUser) => http().get(aiUrl()).set(withAuth(user));
 const enable = (user: TestUser, where = slug, enabled = true) => http().patch(aiUrl(where)).set(withAuth(user)).send({ enabled });
-// AI is workspace BYOK now: a provider and key must be saved before the feature can be switched on.
-const configure = (user: TestUser, where = slug, body: Json = { provider: 'qwen', apiKey: 'sk-test-never-logged' }) =>
-  http().put(`${aiUrl(where)}/provider`).set(withAuth(user)).send(body);
-const unconfigure = (user: TestUser, where = slug) =>
-  http().delete(`${aiUrl(where)}/provider`).set(withAuth(user));
 const patchPlan = (user: TestUser, id: string, plan: Json) => http().patch(`${plansUrl()}/${id}`).set(withAuth(user)).send({ plan });
 const createPlan = (user: TestUser, id: string, where = slug) => http().post(`${plansUrl(where)}/${id}/create`).set(withAuth(user));
 
@@ -140,7 +134,6 @@ beforeAll(async () => {
   scrum = await registerUser('Sam Scrum');
   slug = team.workspace.slug;
   await joinAs(team.workspace, team.owner, scrum, 'Scrum Master');
-  expect((await configure(team.owner)).status).toBe(200);
   expect((await enable(team.owner)).status).toBe(200);
 });
 
@@ -170,21 +163,23 @@ describe('AI is opt-in', () => {
     await enable(team.owner, slug, true);
   });
 
-  it('AC-023: answers 503 AI_NOT_CONFIGURED when the workspace has no saved provider', async () => {
-    await unconfigure(team.owner);
-    const res = await upload(team.owner);
-    expect(res.status).toBe(503);
-    expect(res.body.code).toBe('AI_NOT_CONFIGURED');
-    expect(provider).not.toHaveBeenCalled();
-    // Saving a provider again starts from consent off, so the switch is turned back on explicitly.
-    expect((await configure(team.owner)).status).toBe(200);
-    expect((await enable(team.owner)).status).toBe(200);
+  it('AC-023: answers 503 AI_NOT_CONFIGURED when the server has no Claude key', async () => {
+    const key = process.env.CLAUDE_API_KEY;
+    delete process.env.CLAUDE_API_KEY;
+    try {
+      const res = await upload(team.owner);
+      expect(res.status).toBe(503);
+      expect(res.body.code).toBe('AI_NOT_CONFIGURED');
+      expect(provider).not.toHaveBeenCalled();
+    } finally {
+      process.env.CLAUDE_API_KEY = key;
+    }
   });
 
-  it('AC-027: another workspace stays unconfigured when this one turns AI on', async () => {
+  it('AC-027: another workspace has its own consent: it stays off when this one turns AI on', async () => {
     const res = await upload(other.owner, { where: other.workspace.slug });
     expect(res.status).toBe(503);
-    expect(res.body.code).toBe('AI_NOT_CONFIGURED');
+    expect(res.body.code).toBe('AI_DISABLED');
   });
 
   it('AC-022: shows the plan limits with the AI settings', async () => {
@@ -994,5 +989,107 @@ Reuse marker ${Date.now()}`;
     expect(stored?.cacheKey).toMatch(/^[a-f0-9]{64}$/);
     expect(stored?.source).not.toHaveProperty('text');
     expect(JSON.stringify(stored)).not.toContain(tail);
+  });
+});
+
+// ================================================================
+// The rules engine: no AI involved
+// ================================================================
+describe('the rules engine (no AI)', () => {
+  const ANALYZER_URL = 'http://127.0.0.1:8765';
+  const realFetch = global.fetch;
+  let analyzerCalls: { url: string; body: Json }[] = [];
+  let analyzerAnswer: () => Response;
+
+  const rulesAnswer = () => new Response(JSON.stringify({
+    contractVersion: 1,
+    requestId: 'r',
+    plan: rawPlan(),
+    analyzer: { engine: 'rules', sdkVersion: 'rules-1', model: 'rules', latencyMs: 4 },
+    warnings: [],
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  beforeEach(() => {
+    process.env.DOCUMENT_ANALYZER_URL = ANALYZER_URL;
+    process.env.DOCUMENT_ANALYZER_TOKEN = 'r'.repeat(40);
+    analyzerCalls = [];
+    analyzerAnswer = rulesAnswer;
+    // Only the analyzer is faked; every other fetch (none expected) passes through
+    global.fetch = (async (url: string, init?: { body?: string }) => {
+      if (!String(url).startsWith(ANALYZER_URL)) return realFetch(url as never, init as never);
+      analyzerCalls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+      return analyzerAnswer();
+    }) as unknown as typeof fetch;
+  });
+
+  afterEach(async () => {
+    global.fetch = realFetch;
+    delete process.env.DOCUMENT_ANALYZER_URL;
+    delete process.env.DOCUMENT_ANALYZER_TOKEN;
+    await enable(team.owner, slug, true);
+  });
+
+  it('accepts an upload with AI off and builds a ready plan from the analyzer, never calling the provider', async () => {
+    await enable(team.owner, slug, false);
+    const queued = await upload(team.owner, { fields: { engine: 'rules' } });
+    expect(queued.status).toBe(202);
+    expect(queued.body.options.engine).toBe('rules');
+    const done = await waitForPlan(team.owner, queued.body._id);
+    expect(done.status).toBe('ready');
+    expect(done.analyzer).toBe('rules');
+    expect(done.model).toBe('rules');
+    expect(done.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(analyzerCalls).toHaveLength(1);
+    expect(analyzerCalls[0].url).toBe(`${ANALYZER_URL}/v1/plans:extract`);
+    expect(analyzerCalls[0].body).not.toHaveProperty('llm');
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it('defaults to the rules engine when the request names none and AI is off', async () => {
+    await enable(team.owner, slug, false);
+    const queued = await upload(team.owner);
+    expect(queued.status).toBe(202);
+    expect(queued.body.options.engine).toBe('rules');
+    expect((await waitForPlan(team.owner, queued.body._id)).analyzer).toBe('rules');
+  });
+
+  it('still refuses engine ai when AI is off', async () => {
+    await enable(team.owner, slug, false);
+    const res = await upload(team.owner, { fields: { engine: 'ai' } });
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('AI_DISABLED');
+    expect(analyzerCalls).toHaveLength(0);
+  });
+
+  it('answers 503 ANALYZER_NOT_CONFIGURED for the rules engine without an analyzer', async () => {
+    delete process.env.DOCUMENT_ANALYZER_URL;
+    delete process.env.DOCUMENT_ANALYZER_TOKEN;
+    const res = await upload(team.owner, { fields: { engine: 'rules' } });
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('ANALYZER_NOT_CONFIGURED');
+  });
+
+  it('rejects an unknown engine', async () => {
+    const res = await upload(team.owner, { fields: { engine: 'magic' } });
+    expect(res.status).toBe(400);
+  });
+
+  it('stores a RULES_NO_REQUIREMENTS failure with that code', async () => {
+    analyzerAnswer = () => new Response(JSON.stringify({ requestId: 'r', code: 'RULES_NO_REQUIREMENTS', message: 'nothing' }), { status: 422, headers: { 'content-type': 'application/json' } });
+    const queued = await upload(team.owner, { fields: { engine: 'rules' } });
+    expect(queued.status).toBe(202);
+    const done = await waitForPlan(team.owner, queued.body._id);
+    expect(done.status).toBe('failed');
+    expect(done.errorCode).toBe('RULES_NO_REQUIREMENTS');
+    expect(done.error).toMatch(/No requirements/);
+  });
+
+  it('reports which engines are available in the settings', async () => {
+    const on = await settings(team.owner);
+    expect(on.body.plan.engines).toEqual({ ai: true, rules: true });
+    await enable(team.owner, slug, false);
+    expect((await settings(team.owner)).body.plan.engines).toEqual({ ai: false, rules: true });
+    delete process.env.DOCUMENT_ANALYZER_URL;
+    expect((await settings(team.owner)).body.plan.engines.rules).toBe(false);
   });
 });

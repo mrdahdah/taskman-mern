@@ -102,7 +102,7 @@ export interface QueueInput {
  * and stores a queued review. Throws `AiQueueError`.
  */
 export const queueReview = async (input: QueueInput): Promise<IAiReview> => {
-  const config = resolveWorkspaceAiConfig(String(input.workspaceId), input.settings, process.env, input.workspaceSlug);
+  const config = resolveWorkspaceAiConfig(String(input.workspaceId), input.settings);
   if (!config.available) {
     throw new AiQueueError(503, 'AI_NOT_CONFIGURED', 'AI code review is not configured for this workspace. An owner or admin can set it up in the workspace settings.');
   }
@@ -219,10 +219,10 @@ export const runReview = async (reviewId: Id | string): Promise<void> => {
   try {
     // A projection with only `+` paths is an exclusion projection, so the whole `ai` block is
     // loaded (including `ai.enabled`) and only the two encrypted secrets are added back.
-    const workspace = await Workspace.findById(review.workspace).select('+ai.apiKeyEncrypted +integrations.github.accessTokenEncrypted');
+    const workspace = await Workspace.findById(review.workspace).select('+integrations.github.accessTokenEncrypted');
     const task = await Task.findOne({ _id: review.task, workspace: review.workspace });
     if (!workspace || !task) throw new AiReviewError('The task no longer exists.', 'TASK_GONE');
-    const config = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai, process.env, workspace.slug);
+    const config = resolveWorkspaceAiConfig(String(workspace._id), workspace.ai);
     if (workspace.ai?.enabled !== true) throw new AiReviewError('The AI code review was turned off before it started.', 'AI_DISABLED');
     if (!config.available) throw new AiReviewError('AI code review is no longer configured for this workspace.', 'AI_NOT_CONFIGURED');
 

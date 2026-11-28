@@ -1,21 +1,14 @@
-import { analyzePlan, type AnalyzePlanInput } from '../utils/ai/plan/analyzer.js';
+import { extractDocumentPlan, type ExtractPlanInput } from '../utils/ai/plan/analyzer.js';
 import type { AnalyzerConfig } from '../utils/ai/plan/config.js';
 
 const config: AnalyzerConfig = {
-  mode: 'documind',
   url: 'http://127.0.0.1:8000',
   token: 'x'.repeat(40),
   configured: true,
   timeoutMs: 5_000,
-  fallback: false,
-  maxChars: 24_000,
-  maxBytes: 2 * 1024 * 1024,
 };
 
-/** The workspace provider block the API always sends, so the pipeline runs on that workspace's account. */
-const workspaceLlm = { model: 'qwen-plus', apiKey: 'sk-workspace', baseUrl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1' };
-
-const input: AnalyzePlanInput = {
+const input: ExtractPlanInput = {
   fileName: 'brief.txt',
   mimeType: 'text/plain',
   text: 'The clinic needs appointments.',
@@ -23,7 +16,6 @@ const input: AnalyzePlanInput = {
     projectName: '', projectKey: '', sprintLengthWeeks: 2, startDate: '2026-11-02',
     teamSize: null, extraInstructions: '', language: 'en', targetProjectId: null,
   },
-  llm: workspaceLlm,
 };
 
 const plan = {
@@ -54,20 +46,9 @@ const capture = () => {
   return { bodies, fetchImpl };
 };
 
-describe('analyzePlan', () => {
-  it('sends the workspace provider with the request, so the plan runs on that workspace', async () => {
-    const { bodies, fetchImpl } = capture();
-    await analyzePlan(input, config, fetchImpl);
-
-    // An OpenAI-compatible preset is DocuMind's `custom` provider
-    expect(bodies[0].llm).toEqual({ provider: 'custom', ...workspaceLlm });
-    // The rest of the contract is unchanged by the extra block
-    expect(bodies[0].document.text).toBe(input.text);
-    expect(bodies[0].options.startDate).toBe('2026-11-02');
-  });
-
+describe('extractDocumentPlan transport', () => {
   it('returns the plan the service validated', async () => {
-    const result = await analyzePlan(input, config, reply(200, {
+    const result = await extractDocumentPlan(input, config, reply(200, {
       contractVersion: 1, requestId: 'r', plan, analyzer: { model: 'documind', latencyMs: 12 },
     }));
     expect(result.model).toBe('documind');
@@ -76,7 +57,7 @@ describe('analyzePlan', () => {
   });
 
   it('keeps the service code and sentence when the plan is refused', async () => {
-    const run = analyzePlan(input, config, reply(422, {
+    const run = extractDocumentPlan(input, config, reply(422, {
       requestId: 'r',
       code: 'ANALYZER_INVALID_OUTPUT',
       message: 'The generated document must contain one fenced JSON block.',
@@ -88,14 +69,14 @@ describe('analyzePlan', () => {
   });
 
   it('reports a body that is too large as its own code', async () => {
-    const run = analyzePlan(input, config, reply(413, {
+    const run = extractDocumentPlan(input, config, reply(413, {
       requestId: 'r', code: 'ANALYZER_BODY_TOO_LARGE', message: 'The request body is too large.',
     }));
     await expect(run).rejects.toMatchObject({ code: 'ANALYZER_BODY_TOO_LARGE' });
   });
 
   it('keeps the timeout code of a failed service so the fallback policy still applies', async () => {
-    const run = analyzePlan(input, config, reply(504, {
+    const run = extractDocumentPlan(input, config, reply(504, {
       requestId: 'r', code: 'ANALYZER_TIMEOUT', message: 'The analyzer took too long.',
     }));
     await expect(run).rejects.toMatchObject({ code: 'ANALYZER_TIMEOUT' });
@@ -109,7 +90,7 @@ describe('analyzePlan', () => {
         status: 429, headers: { 'content-type': 'application/json' },
       });
     }) as unknown as typeof fetch;
-    await expect(analyzePlan(input, config, busy)).rejects.toMatchObject({ code: 'ANALYZER_RATE_LIMITED' });
+    await expect(extractDocumentPlan(input, config, busy)).rejects.toMatchObject({ code: 'ANALYZER_RATE_LIMITED' });
     expect(calls).toBe(1);
   });
 
@@ -119,7 +100,7 @@ describe('analyzePlan', () => {
       calls += 1;
       throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
     }) as unknown as typeof fetch;
-    await expect(analyzePlan(input, config, refused)).rejects.toMatchObject({ code: 'ANALYZER_UNAVAILABLE' });
+    await expect(extractDocumentPlan(input, config, refused)).rejects.toMatchObject({ code: 'ANALYZER_UNAVAILABLE' });
     expect(calls).toBe(2);
   });
 
@@ -129,16 +110,45 @@ describe('analyzePlan', () => {
       calls += 1;
       throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } });
     }) as unknown as typeof fetch;
-    await expect(analyzePlan(input, config, reset)).rejects.toMatchObject({ code: 'ANALYZER_UNAVAILABLE' });
+    await expect(extractDocumentPlan(input, config, reset)).rejects.toMatchObject({ code: 'ANALYZER_UNAVAILABLE' });
     expect(calls).toBe(1);
   });
 });
 
-describe('analyzePlan with Claude', () => {
-  it("asks the analyzer for DocuMind's Anthropic provider when the workspace runs on Claude", async () => {
-    const { bodies, fetchImpl } = capture();
-    const llm = { provider: 'anthropic' as const, model: 'claude-opus-5-5', apiKey: 'sk-ant', baseUrl: 'https://api.anthropic.com' };
-    await analyzePlan({ ...input, llm }, config, fetchImpl);
-    expect(bodies[0].llm).toEqual(llm);
+describe('extractDocumentPlan (rules engine)', () => {
+  const extractInput = { fileName: input.fileName, mimeType: input.mimeType, text: input.text, options: input.options };
+  const rulesConfig: AnalyzerConfig = config;
+
+  it('posts to plans:extract without any workspace provider block', async () => {
+    const urls: string[] = [];
+    const bodies: Record<string, any>[] = [];
+    const fetchImpl = (async (url: string, init: { body?: string }) => {
+      urls.push(url);
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({
+        contractVersion: 1, requestId: 'r', plan, analyzer: { engine: 'rules', model: 'rules', latencyMs: 3 },
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    const result = await extractDocumentPlan(extractInput, rulesConfig, fetchImpl);
+    expect(urls).toEqual(['http://127.0.0.1:8000/v1/plans:extract']);
+    expect(bodies[0]).not.toHaveProperty('llm');
+    expect(bodies[0].document.text).toBe(input.text);
+    expect(result.model).toBe('rules');
+  });
+
+  it('refuses without a usable endpoint', async () => {
+    await expect(extractDocumentPlan(extractInput, { ...rulesConfig, configured: false }, reply(200, {})))
+      .rejects.toMatchObject({ code: 'ANALYZER_NOT_CONFIGURED' });
+  });
+
+  it('keeps the RULES_NO_REQUIREMENTS code of a document with nothing to plan', async () => {
+    const fetchImpl = reply(422, { requestId: 'r', code: 'RULES_NO_REQUIREMENTS', message: 'No requirements found.' });
+    await expect(extractDocumentPlan(extractInput, rulesConfig, fetchImpl))
+      .rejects.toMatchObject({ code: 'RULES_NO_REQUIREMENTS', message: 'No requirements found.' });
+  });
+
+  it('maps a refused token and a busy service like the AI path', async () => {
+    await expect(extractDocumentPlan(extractInput, rulesConfig, reply(401, {}))).rejects.toMatchObject({ code: 'ANALYZER_UNAUTHORIZED' });
+    await expect(extractDocumentPlan(extractInput, rulesConfig, reply(429, {}))).rejects.toMatchObject({ code: 'ANALYZER_RATE_LIMITED' });
   });
 });

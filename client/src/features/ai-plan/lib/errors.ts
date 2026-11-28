@@ -30,6 +30,8 @@ const FAILURE_CODES = new Set([
   // longer than its ANALYZER_MAX_CHARS. Neither can be fixed from this screen, so the message says
   // so instead of asking for a shorter document.
   'ANALYZER_INVALID_REQUEST',
+  // The rules engine found nothing that reads as a requirement
+  'RULES_NO_REQUIREMENTS',
 ]);
 
 /** Why a generation ended without a plan. */

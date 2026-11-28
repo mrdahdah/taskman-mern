@@ -1,6 +1,6 @@
 import { useId, useState, type DragEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { FileUp, FileText, FolderKanban, Lock, Sparkles, X } from 'lucide-react';
+import { FileUp, FileText, FolderKanban, ListChecks, Lock, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Field, SegmentedControl, Surface, Tag } from '@/components/ds';
 import { Button } from '@/components/ui/button';
@@ -13,10 +13,11 @@ import type { AiSettings } from '@/features/ai-review/types';
 import type { Project } from '@/features/projects';
 import { todayKey } from '@/features/tasks/lib/date';
 import { ACCEPT_ATTRIBUTE, DEFAULT_MAX_BYTES, fileProblem, formatFileSize } from '../lib/file';
+import { engineAvailability, resolveEngine } from '../lib/engine';
 import { defaultOptions } from '../lib/options';
 import { cleanKey } from '../lib/plan';
 import { describeApiError } from '../lib/errors';
-import type { AiPlan, PlanApiError, PlanLanguage, PlanUploadOptions } from '../types';
+import type { AiPlan, PlanApiError, PlanEngine, PlanLanguage, PlanUploadOptions } from '../types';
 import type { PlanRequest } from '../hooks/useAiProjectPlan';
 
 const LANGUAGE_OPTIONS = SUPPORTED_LANGUAGES.map(value => ({ value, label: LANGUAGE_NAMES[value] }));
@@ -54,11 +55,7 @@ export const UploadStep = ({
 }: UploadStepProps) => {
   const { t } = useTranslation('aiPlan');
   const inputId = useId();
-  const providerLabel = settings?.provider
-    ? settings.provider.id === 'custom'
-      ? t('notice.customProvider')
-      : settings.provider.label
-    : t('notice.providerFallback');
+  const providerLabel = settings?.provider && settings.provider.id !== 'unknown' ? settings.provider.label : t('notice.providerFallback');
   const [file, setFile] = useState<File | null>(initial?.file ?? null);
   const [fileError, setFileError] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -66,10 +63,14 @@ export const UploadStep = ({
 
   const maxBytes = settings?.plan.maxBytes ?? DEFAULT_MAX_BYTES;
   const limitReached = settings ? settings.plan.usedToday >= settings.plan.dailyLimit : false;
-  // Both engines run on the workspace's own provider (the analyzer is sent its endpoint, model and key
-  // with every request), so a plan needs a saved provider, and the analyzer must be set up when it is the engine.
-  const plansAvailable = Boolean(settings?.available && settings.planSource !== 'analyzer_unconfigured');
-  const aiReady = plansAvailable && Boolean(settings?.enabled) && !limitReached;
+  // The AI engine is one request to TaskMan's Claude account and needs the workspace's opt-in.
+  // The Python (rules) engine needs only the analyzer: no AI, no opt-in.
+  const plansAvailable = Boolean(settings?.available);
+  const available = engineAvailability(settings);
+  const [engineChoice, setEngineChoice] = useState<PlanEngine | null>(initial?.options.engine ?? null);
+  const engine = resolveEngine(engineChoice, available);
+  const rules = engine === 'rules';
+  const aiReady = available[engine] && !limitReached;
   const change = <K extends keyof PlanUploadOptions>(name: K, value: PlanUploadOptions[K]) => setOptions(current => ({ ...current, [name]: value }));
 
   const choose = (chosen: File) => {
@@ -95,7 +96,7 @@ export const UploadStep = ({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (file && aiReady && !busy) {
-      onStart(file, { ...options, destination: target ? 'existing' : 'new', targetProjectId: target?._id ?? null });
+      onStart(file, { ...options, engine, destination: target ? 'existing' : 'new', targetProjectId: target?._id ?? null });
     }
   };
 
@@ -111,19 +112,41 @@ export const UploadStep = ({
         </Alert>
       )}
 
-      {/* ---- Is AI on, and what leaves the building */}
+      {/* ---- How the plan is made: with the workspace AI, or by rules on our own server */}
+      {settings && available.rules && (
+        <Surface padding="md" className="space-y-3">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-text-strong"><ListChecks aria-hidden className="size-4 text-text-subtle" /> {t('upload.engine.title')}</h2>
+          <SegmentedControl
+            aria-label={t('upload.engine.title')}
+            value={engine}
+            onValueChange={setEngineChoice}
+            options={[
+              { value: 'ai', label: t('upload.engine.ai'), disabled: !available.ai },
+              { value: 'rules', label: t('upload.engine.rules') },
+            ]}
+          />
+          <ul className="space-y-1 text-sm text-text-subtle">
+            <li>{available.ai ? t('upload.engine.aiHint') : t('upload.engine.aiOff')}</li>
+            <li>{t('upload.engine.rulesHint')}</li>
+          </ul>
+        </Surface>
+      )}
+
+      {/* ---- What leaves the building, for the chosen engine */}
       <Surface padding="md" className="space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-text-strong"><Lock aria-hidden className="size-4 text-text-subtle" /> {t('notice.title')}</h2>
         <p className="text-sm text-text-body">
-          {t('notice.body', {
-            provider: providerLabel,
-            model: settings?.model || t('notice.modelFallback'),
-          })}
+          {rules
+            ? t('notice.rulesBody')
+            : t('notice.body', {
+              provider: providerLabel,
+              model: settings?.model || t('notice.modelFallback'),
+            })}
         </p>
         <ul className="list-disc space-y-1 ps-5 text-sm text-text-body marker:text-text-faint">
-          <li>{t('notice.sent')}</li>
+          <li>{rules ? t('notice.rulesSent') : t('notice.sent')}</li>
           <li>{t('notice.stored', { days: 30 })}</li>
-          <li>{t('notice.untrusted')}</li>
+          <li>{rules ? t('notice.rulesUntrusted') : t('notice.untrusted')}</li>
         </ul>
         {settingsLoading ? (
           <p role="status" className="text-sm text-text-subtle">{t('notice.checking')}</p>
@@ -132,12 +155,17 @@ export const UploadStep = ({
             {settingsError}
             <Button type="button" variant="outline" size="sm" onClick={onRetrySettings} className="mt-2 h-10 rounded-lg sm:h-8">{t('notice.retry')}</Button>
           </Alert>
+        ) : settings && rules ? (
+          limitReached ? (
+            <Alert tone="warning" title={t('notice.limitTitle')}>{t('notice.limitBody', { limit: settings.plan.dailyLimit })}</Alert>
+          ) : (
+            <p role="status" className="flex items-center gap-2 text-sm text-success-fg">
+              <ListChecks aria-hidden className="size-4" /> {t('notice.rulesOn', { used: settings.plan.usedToday, limit: settings.plan.dailyLimit })}
+            </p>
+          )
         ) : settings && !plansAvailable ? (
           <Alert tone="warning" title={t('notice.unavailableTitle')}>
-            {t(settings.planSource === 'analyzer_unconfigured' ? 'notice.analyzerUnavailableBody' : 'notice.unavailableBody')}{' '}
-            {canManageSettings
-              ? <Link to={`/${slug}/settings`} className="font-medium underline underline-offset-2">{t('notice.openSettings')}</Link>
-              : t('notice.askAdminSetup')}
+            {t('notice.unavailableBody')}
           </Alert>
         ) : settings && !settings.enabled ? (
           <Alert tone="warning" title={t('notice.offTitle')}>

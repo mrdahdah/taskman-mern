@@ -175,6 +175,13 @@ describe('choosing the document', () => {
     expect(nextMondayKey(new Date(2031, 2, 8))).toBe('2031-03-10'); // Saturday
   });
 
+  it('sends the engine only when one was chosen', () => {
+    const base = { projectName: '', projectKey: '', sprintLengthWeeks: 2, startDate: '', teamSize: '', extraInstructions: '', language: 'en' as const };
+    expect(uploadFields(base).some(([name]) => name === 'engine')).toBe(false);
+    expect(uploadFields({ ...base, engine: 'rules' })).toContainEqual(['engine', 'rules']);
+    expect(uploadFields({ ...base, engine: 'ai' })).toContainEqual(['engine', 'ai']);
+  });
+
   it('sends only the options that were filled in', () => {
     const base = { projectName: '', projectKey: '', sprintLengthWeeks: 3, startDate: '', teamSize: '', extraInstructions: '', language: 'fr' as const };
     expect(uploadFields(base)).toEqual([['sprintLengthWeeks', '3'], ['language', 'fr']]);
@@ -213,6 +220,7 @@ describe('reading refusals', () => {
   it('explains why a generation failed', () => {
     expect(describeFailure({ errorCode: 'AI_RATE_LIMIT', error: 'raw' }, t)).toContain('limiting requests');
     expect(describeFailure({ errorCode: 'AI_INVALID_OUTPUT', error: 'raw' }, t)).toContain('usable plan');
+    expect(describeFailure({ errorCode: 'RULES_NO_REQUIREMENTS', error: 'raw' }, t)).toContain('No requirements were found');
     expect(describeFailure({ errorCode: 'ODD', error: 'The server says no' }, t)).toBe('The server says no');
     expect(describeFailure({ errorCode: 'ODD', error: '' }, t)).toContain('failed');
   });

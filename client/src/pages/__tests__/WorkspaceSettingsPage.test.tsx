@@ -115,13 +115,14 @@ describe('WorkspaceSettingsPage roles', () => {
     expect(await screen.findByRole('button', { name: 'Edit role Auditor' })).toBeInTheDocument();
   });
 
-  it('AC-022: mounts the AI provider settings only for members who can manage settings', async () => {
+  it('AC-022: mounts the AI settings only for members who can manage settings', async () => {
     const { unmount } = renderPage();
     expect(await screen.findByRole('region', { name: 'AI assistant' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'AI provider' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('combobox', { name: 'Provider' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText(/API key/)[0]).toHaveAttribute('type', 'password');
-    expect(screen.getAllByRole('button', { name: 'Test connection' }).length).toBeGreaterThan(0);
+    // AI runs on TaskMan's Claude account: no provider or API key fields any more
+    expect(screen.queryByRole('combobox', { name: 'Provider' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^API key/)).not.toBeInTheDocument();
+    expect((await screen.findAllByRole('switch', { name: 'Enable AI features' })).length).toBeGreaterThan(0);
     unmount();
 
     granted = [];
@@ -129,7 +130,7 @@ describe('WorkspaceSettingsPage roles', () => {
     expect(await screen.findByRole('region', { name: 'Permission matrix' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'AI assistant' })).not.toBeInTheDocument();
     expect(screen.queryAllByRole('heading', { name: 'AI provider' })).toHaveLength(0);
-    expect(screen.queryAllByRole('combobox', { name: 'Provider' })).toHaveLength(0);
+    expect(screen.queryAllByRole('switch', { name: 'Enable AI features' })).toHaveLength(0);
   });
 
   it('hides edit controls from read-only users but still shows the matrix', async () => {
