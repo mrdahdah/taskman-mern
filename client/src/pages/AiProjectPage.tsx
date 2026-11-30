@@ -10,7 +10,7 @@ import { useProjectDirectory } from '@/features/projects';
 import { useAiSettings } from '@/features/ai-review';
 import {
   AnalyzingStep, ReviewStep, UploadStep, aiPlanApi, describeFailure, describeFailureDetail, planActions, planBelongsToProject,
-  useAiProjectPlan, useRecentPlans, type AiPlan,
+  HistoryPanel, useAiProjectPlan, type AiPlan,
 } from '@/features/ai-plan';
 
 const STEP_INDEX = { upload: 0, analyzing: 1, review: 2, creating: 3 } as const;
@@ -45,14 +45,7 @@ const AiProjectPage = () => {
     onPlanId: keepPlanInAddress,
     targetProjectId: projectId ?? null,
   });
-  const recent = useRecentPlans(workspaceSlug, allowed && flow.phase === 'upload' && !flow.loading);
   const { resume } = flow;
-
-  // Only plans started for this project can be picked up here; a new-project plan is not offered on a project page
-  const recentPlans = useMemo(
-    () => (projectId ? recent.plans.filter(plan => plan.options.targetProjectId === projectId) : recent.plans),
-    [recent.plans, projectId],
-  );
 
   const openProject = useCallback((id: string) => {
     if (workspaceSlug) navigate(`/${workspaceSlug}/projects/${id}`, { replace: true });
@@ -123,8 +116,8 @@ const AiProjectPage = () => {
     openProject(created.project._id);
   };
 
-  const start = async (file: File, options: Parameters<typeof flow.start>[1]) => {
-    const started = await flow.start(file, options);
+  const start = async (files: File[], options: Parameters<typeof flow.start>[1]) => {
+    const started = await flow.start(files, options);
     if (!started) return;
     // The upload answer already carries today's allowance: no second settings request just to
     // show "N of M used". A server that does not send it still gets the old reload.
@@ -222,6 +215,7 @@ const AiProjectPage = () => {
                 {checking || flow.loading ? (
                   <SkeletonDetail label={t('page.loading')} />
                 ) : flow.phase === 'upload' ? (
+                  <>
                   <UploadStep
                     slug={workspaceSlug}
                     settings={ai.settings}
@@ -235,11 +229,17 @@ const AiProjectPage = () => {
                     error={flow.error}
                     failure={failure}
                     failureDetail={failureDetail}
-                    recent={recentPlans}
-                    onOpenRecent={openRecent}
                     onOpenActive={() => { void openActive(); }}
-                    onStart={(file, options) => { void start(file, options); }}
+                    onStart={(files, options) => { void start(files, options); }}
                   />
+                  <HistoryPanel
+                    slug={workspaceSlug}
+                    targetProjectId={projectId ?? null}
+                    onOpen={openRecent}
+                    regenerateId={flow.request && flow.plan ? flow.plan._id : null}
+                    onRegenerate={() => { void flow.regenerate(); }}
+                  />
+                  </>
                 ) : flow.phase === 'analyzing' && flow.plan ? (
                   <>
                     {flow.error && <Alert tone="error" onDismiss={flow.clearError}>{flow.error.message}</Alert>}

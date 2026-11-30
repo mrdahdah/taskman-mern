@@ -36,10 +36,15 @@ export interface AnalyzePlanOptions {
   targetProjectId: string | null;
 }
 
-export interface ExtractPlanInput {
+export interface ExtractDocument {
   fileName: string;
   mimeType: string;
   text: string;
+}
+
+export interface ExtractPlanInput {
+  /** One or more documents; they are planned together as one project, in one request. */
+  documents: ExtractDocument[];
   options: AnalyzePlanOptions;
 }
 
@@ -110,7 +115,8 @@ const readServiceError = async (response: Response): Promise<{ code: string; mes
 const documentBody = (input: ExtractPlanInput, requestId: string) => ({
   contractVersion: 1,
   requestId,
-  document: { fileName: input.fileName, mimeType: input.mimeType, text: input.text },
+  // One file keeps the original `document` field (older analyzers); several travel as `documents`
+  ...(input.documents.length === 1 ? { document: input.documents[0] } : { documents: input.documents }),
   options: {
     projectName: input.options.projectName,
     projectKey: input.options.projectKey,

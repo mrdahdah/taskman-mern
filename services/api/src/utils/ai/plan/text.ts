@@ -78,5 +78,24 @@ export const shortenForModel = (text: string, maxChars: number): Shortened => {
   return { text: combined.slice(0, maxChars), truncated: true, omittedChars: Math.max(0, text.length - head.length - used) };
 };
 
+/**
+ * Shortens several documents so that together they fit one budget. Every file gets a fair share: a short file
+ * keeps all of its text, and what it does not need goes to the longer ones (water-filling). Nothing is cut when
+ * the total already fits.
+ */
+export const shortenShared = (texts: string[], maxChars: number): Shortened[] => {
+  const total = texts.reduce((sum, text) => sum + text.length, 0);
+  if (total <= maxChars) return texts.map(text => ({ text, truncated: false, omittedChars: 0 }));
+  const order = texts.map((text, index) => ({ index, length: text.length })).sort((a, b) => a.length - b.length);
+  const budgets = new Array<number>(texts.length).fill(0);
+  let left = maxChars;
+  order.forEach((entry, position) => {
+    const share = Math.floor(left / (order.length - position));
+    budgets[entry.index] = Math.min(entry.length, share);
+    left -= budgets[entry.index];
+  });
+  return texts.map((text, index) => shortenForModel(text, budgets[index]));
+};
+
 /** First characters for the "what was uploaded" preview. */
 export const previewOf = (text: string, max = 2000): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);

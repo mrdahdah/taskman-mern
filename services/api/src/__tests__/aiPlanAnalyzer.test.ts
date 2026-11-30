@@ -9,9 +9,7 @@ const config: AnalyzerConfig = {
 };
 
 const input: ExtractPlanInput = {
-  fileName: 'brief.txt',
-  mimeType: 'text/plain',
-  text: 'The clinic needs appointments.',
+  documents: [{ fileName: 'brief.txt', mimeType: 'text/plain', text: 'The clinic needs appointments.' }],
   options: {
     projectName: '', projectKey: '', sprintLengthWeeks: 2, startDate: '2026-11-02',
     teamSize: null, extraInstructions: '', language: 'en', targetProjectId: null,
@@ -116,7 +114,7 @@ describe('extractDocumentPlan transport', () => {
 });
 
 describe('extractDocumentPlan (rules engine)', () => {
-  const extractInput = { fileName: input.fileName, mimeType: input.mimeType, text: input.text, options: input.options };
+  const extractInput = input;
   const rulesConfig: AnalyzerConfig = config;
 
   it('posts to plans:extract without any workspace provider block', async () => {
@@ -132,7 +130,8 @@ describe('extractDocumentPlan (rules engine)', () => {
     const result = await extractDocumentPlan(extractInput, rulesConfig, fetchImpl);
     expect(urls).toEqual(['http://127.0.0.1:8000/v1/plans:extract']);
     expect(bodies[0]).not.toHaveProperty('llm');
-    expect(bodies[0].document.text).toBe(input.text);
+    expect(bodies[0].document.text).toBe(input.documents[0].text);
+    expect(bodies[0]).not.toHaveProperty('documents');
     expect(result.model).toBe('rules');
   });
 
@@ -150,5 +149,22 @@ describe('extractDocumentPlan (rules engine)', () => {
   it('maps a refused token and a busy service like the AI path', async () => {
     await expect(extractDocumentPlan(extractInput, rulesConfig, reply(401, {}))).rejects.toMatchObject({ code: 'ANALYZER_UNAUTHORIZED' });
     await expect(extractDocumentPlan(extractInput, rulesConfig, reply(429, {}))).rejects.toMatchObject({ code: 'ANALYZER_RATE_LIMITED' });
+  });
+
+  it('sends several files as `documents` in one request', async () => {
+    const bodies: Record<string, any>[] = [];
+    const fetchImpl = (async (_url: string, init: { body?: string }) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ contractVersion: 1, requestId: 'r', plan, analyzer: { model: 'rules', latencyMs: 3 } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    const documents = [
+      { fileName: 'a.txt', mimeType: 'text/plain', text: 'Alpha' },
+      { fileName: 'b.pptx', mimeType: 'x', text: 'Beta' },
+      { fileName: 'c.pdf', mimeType: 'application/pdf', text: 'Gamma' },
+    ];
+    await extractDocumentPlan({ documents, options: input.options }, rulesConfig, fetchImpl);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].documents).toEqual(documents);
+    expect(bodies[0]).not.toHaveProperty('document');
   });
 });

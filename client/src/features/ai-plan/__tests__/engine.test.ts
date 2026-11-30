@@ -8,13 +8,14 @@ const withEngines = (engines: { ai: boolean; rules: boolean }) => {
 
 describe('engineAvailability', () => {
   it('reads the server flags', () => {
-    expect(engineAvailability(withEngines({ ai: false, rules: true }))).toEqual({ ai: false, rules: true });
+    expect(engineAvailability(withEngines({ ai: false, rules: true }))).toMatchObject({ ai: false, rules: true, aiReason: 'off' });
   });
 
   it('reads an older server (no flags) as AI only, by the old rules', () => {
-    expect(engineAvailability(settings())).toEqual({ ai: true, rules: false });
-    expect(engineAvailability(settings({ enabled: false }))).toEqual({ ai: false, rules: false });
-    expect(engineAvailability(null)).toEqual({ ai: false, rules: false });
+    expect(engineAvailability(settings())).toMatchObject({ ai: true, rules: false, aiReason: null });
+    expect(engineAvailability(settings({ enabled: false }))).toMatchObject({ ai: false, rules: false, aiReason: 'off' });
+    expect(engineAvailability(settings({ available: false }))).toMatchObject({ ai: false, aiReason: 'not_configured' });
+    expect(engineAvailability(null)).toMatchObject({ ai: false, rules: false });
   });
 });
 

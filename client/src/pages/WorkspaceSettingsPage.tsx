@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { t as translate } from '@/i18n';
 import { Shield, Plus, Pencil, Trash2, Lock, KeyRound, Copy, Check, LayoutGrid, Table2, ScrollText, ChevronRight, Zap, Code2, Columns3, TextCursorInput, Upload } from 'lucide-react';
@@ -141,6 +141,26 @@ const WorkspaceSettingsPage = () => {
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftSlug, setDraftSlug] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { hash } = useLocation();
+
+  // Links such as "Turn on AI" point at a section (#ai-review-heading); the sections load their own data, so wait
+  // for the target to appear, then bring it into view
+  useEffect(() => {
+    const id = decodeURIComponent(hash.slice(1));
+    if (!id) return;
+    let frames = 0;
+    let frame = 0;
+    const seek = () => {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ block: 'start' });
+        return;
+      }
+      if ((frames += 1) < 120) frame = requestAnimationFrame(seek);
+    };
+    frame = requestAnimationFrame(seek);
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<FeedbackMessage | null>(null);
 

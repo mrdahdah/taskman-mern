@@ -138,10 +138,10 @@ describe('runPlan: the rules engine ("Python")', () => {
     extractMock.mockResolvedValue({ plan: servicePlan, model: 'rules', latencyMs: 4 });
     const longText = 'x'.repeat(50_000);
 
-    await runPlan('p1', { text: longText, truncated: false });
+    await runPlan('p1', { files: [{ fileName: 'brief.md', mimeType: 'text/markdown', text: longText }], truncated: false });
 
     expect(extractMock).toHaveBeenCalledTimes(1);
-    expect(extractMock.mock.calls[0][0].text).toBe(longText);
+    expect(extractMock.mock.calls[0][0].documents[0].text).toBe(longText);
     expect(generateJsonMock).not.toHaveBeenCalled();
     expect(resolveWorkspaceAiConfig).not.toHaveBeenCalled();
     expect(savedWithStatus('ready')).toMatchObject({ analyzer: 'rules', model: 'rules', usage: { inputTokens: 0, outputTokens: 0 } });
@@ -150,7 +150,7 @@ describe('runPlan: the rules engine ("Python")', () => {
   it('never falls back to AI: a failure is stored with the analyzer code', async () => {
     extractMock.mockRejectedValue(new AiReviewError('down', 'ANALYZER_UNAVAILABLE'));
 
-    await runPlan('p1', { text: 'short brief', truncated: false });
+    await runPlan('p1', { files: [{ fileName: 'brief.md', mimeType: 'text/markdown', text: 'short brief' }], truncated: false });
 
     expect(generateJsonMock).not.toHaveBeenCalled();
     expect(savedWithStatus('failed')).toMatchObject({ errorCode: 'ANALYZER_UNAVAILABLE' });
@@ -159,7 +159,7 @@ describe('runPlan: the rules engine ("Python")', () => {
   it('stores RULES_NO_REQUIREMENTS with a plain message', async () => {
     extractMock.mockRejectedValue(new AiReviewError('nothing', 'RULES_NO_REQUIREMENTS'));
 
-    await runPlan('p1', { text: 'hello', truncated: false });
+    await runPlan('p1', { files: [{ fileName: 'brief.md', mimeType: 'text/markdown', text: 'hello' }], truncated: false });
 
     expect(savedWithStatus('failed')).toMatchObject({ errorCode: 'RULES_NO_REQUIREMENTS' });
     expect(savedWithStatus('failed')?.error).toMatch(/No requirements were found/);
@@ -172,7 +172,7 @@ describe('runPlan: the AI engine', () => {
   it('makes exactly one provider call, however long the document, and never calls the analyzer', async () => {
     generateJsonMock.mockResolvedValue({ output: servicePlan, model: 'claude-opus-5-5', usage: { inputTokens: 5, outputTokens: 7 } });
 
-    await runPlan('p1', { text: 'y'.repeat(50_000), truncated: true });
+    await runPlan('p1', { files: [{ fileName: 'brief.md', mimeType: 'text/markdown', text: 'y'.repeat(50_000) }], truncated: true });
 
     expect(generateJsonMock).toHaveBeenCalledTimes(1);
     expect(extractMock).not.toHaveBeenCalled();
@@ -182,7 +182,7 @@ describe('runPlan: the AI engine', () => {
   it('fails the plan with AI_DISABLED when the workspace switched AI off meanwhile', async () => {
     WorkspaceMock.findById.mockReturnValue({ select: () => ({ lean: async () => ({ _id: 'w1', ai: { enabled: false } }) }) });
 
-    await runPlan('p1', { text: 'short brief', truncated: false });
+    await runPlan('p1', { files: [{ fileName: 'brief.md', mimeType: 'text/markdown', text: 'short brief' }], truncated: false });
 
     expect(generateJsonMock).not.toHaveBeenCalled();
     expect(savedWithStatus('failed')).toMatchObject({ errorCode: 'AI_DISABLED' });

@@ -46,10 +46,10 @@ export const toClaudeMessages = (messages: ChatMessage[]): { system: string; tur
     .filter(message => message.role !== 'system')
     .map(message => ({
       role: message.role === 'assistant' ? 'assistant' : 'user',
-      // A PDF goes first as a document block (Claude reads its pages, images included), then the instructions
-      content: message.pdf
+      // PDFs go first, one document block each (Claude reads their pages, images included), then the instructions
+      content: message.pdfs && message.pdfs.length > 0
         ? [
-          { type: 'document' as const, source: { type: 'base64' as const, media_type: 'application/pdf' as const, data: message.pdf } },
+          ...message.pdfs.map(data => ({ type: 'document' as const, source: { type: 'base64' as const, media_type: 'application/pdf' as const, data } })),
           { type: 'text' as const, text: message.content },
         ]
         : message.content,

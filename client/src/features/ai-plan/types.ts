@@ -81,6 +81,15 @@ export interface PlanSource {
   preview?: string;
 }
 
+/** One uploaded document of a plan (a plan is made from 1 to 10 of them at once). */
+export interface PlanSourceInfo {
+  fileName: string;
+  mimeType: string;
+  size: number;
+  chars: number;
+  truncated: boolean;
+}
+
 export interface PlanOptions {
   projectName: string;
   projectKey: string;
@@ -108,6 +117,8 @@ export interface AiPlan {
   _id: string;
   status: AiPlanStatus;
   source: PlanSource;
+  /** Every uploaded document; absent on an old server (then `source` is the only one). */
+  sources?: PlanSourceInfo[];
   options: PlanOptions;
   counts: PlanCounts | null;
   model: string;

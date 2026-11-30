@@ -24,6 +24,8 @@ export interface IAiPlan extends Omit<Document, 'model'> {
   /** True while the project is being created from the plan (guards against a double click) */
   creating: boolean;
   source: { fileName: string; mimeType: string; size: number; chars: number; truncated: boolean; preview: string; contentHash?: string };
+  /** Every uploaded document (the plan is made from all of them at once); `source` mirrors the first. */
+  sources?: { fileName: string; mimeType: string; size: number; chars: number; truncated: boolean }[];
   /** Hash of the text plus everything that shapes the plan (see utils/ai/plan/planCache.ts); '' for older records */
   cacheKey?: string;
   /** The plan this one was copied from instead of analyzing the same document again */
@@ -75,6 +77,16 @@ const aiPlanSchema = new Schema<IAiPlan>({
     truncated: { type: Boolean, default: false },
     preview: { type: String, default: '', maxlength: MAX_PLAN_PREVIEW },
     contentHash: { type: String, default: '', maxlength: 64 },
+  },
+  sources: {
+    type: [new Schema({
+      fileName: { type: String, required: true, maxlength: 100 },
+      mimeType: { type: String, required: true, maxlength: 100 },
+      size: { type: Number, required: true, min: 0 },
+      chars: { type: Number, required: true, min: 0 },
+      truncated: { type: Boolean, default: false },
+    }, { _id: false })],
+    default: [],
   },
   cacheKey: { type: String, default: '', maxlength: 64 },
   reusedFrom: { type: Schema.Types.ObjectId, ref: 'AiPlan', default: null },

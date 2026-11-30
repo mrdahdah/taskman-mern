@@ -87,7 +87,8 @@ export const assertCanQueuePlan = async (input: { workspaceId: Id; userId: Id; s
 export interface QueuePlanInput {
   workspaceId: Id;
   userId: Id;
-  source: { fileName: string; mimeType: string; size: number; chars: number; truncated: boolean; text: string };
+  /** Every uploaded document, in upload order (at least one). `text` is only used for the short preview. */
+  sources: { fileName: string; mimeType: string; size: number; chars: number; truncated: boolean; text: string }[];
   options: PlanOptionsInput;
   /** Model resolved from the workspace configuration when the plan was queued ('rules' for the rules engine). */
   model: string;
@@ -96,22 +97,31 @@ export interface QueuePlanInput {
   cacheKey?: string;
 }
 
-/** Stores the queued plan. Only a short preview of the text is kept, never the document. */
+/** What is stored about the uploaded documents: `source` summarises them (first name, total size, any cut), `sources` lists each. */
+const storedSources = (input: QueuePlanInput) => {
+  const [first] = input.sources;
+  return {
+    source: {
+      fileName: first.fileName,
+      mimeType: first.mimeType,
+      size: input.sources.reduce((sum, file) => sum + file.size, 0),
+      chars: input.sources.reduce((sum, file) => sum + file.chars, 0),
+      truncated: input.sources.some(file => file.truncated),
+      preview: first.text.slice(0, MAX_PLAN_PREVIEW),
+      contentHash: input.contentHash ?? '',
+    },
+    sources: input.sources.map(({ fileName, mimeType, size, chars, truncated }) => ({ fileName, mimeType, size, chars, truncated })),
+  };
+};
+
+/** Stores the queued plan. Only a short preview of the text is kept, never the documents. */
 export const createQueuedPlan = async (input: QueuePlanInput): Promise<IAiPlan> => {
   try {
     return await AiPlan.create({
       workspace: input.workspaceId,
       createdBy: input.userId,
       status: 'queued',
-      source: {
-        fileName: input.source.fileName,
-        mimeType: input.source.mimeType,
-        size: input.source.size,
-        chars: input.source.chars,
-        truncated: input.source.truncated,
-        preview: input.source.text.slice(0, MAX_PLAN_PREVIEW),
-        contentHash: input.contentHash ?? '',
-      },
+      ...storedSources(input),
       options: {
         ...input.options,
         targetProjectId: input.options.targetProjectId ?? null,
@@ -151,15 +161,7 @@ export const createReusedPlan = (input: QueuePlanInput & { from: IAiPlan }): Pro
     createdBy: input.userId,
     status: 'ready',
     active: false,
-    source: {
-      fileName: input.source.fileName,
-      mimeType: input.source.mimeType,
-      size: input.source.size,
-      chars: input.source.chars,
-      truncated: input.source.truncated,
-      preview: input.source.text.slice(0, MAX_PLAN_PREVIEW),
-      contentHash: input.contentHash ?? '',
-    },
+    ...storedSources(input),
     options: { ...input.options, targetProjectId: input.options.targetProjectId ?? null },
     plan: input.from.plan,
     model: input.from.model,
@@ -192,15 +194,23 @@ const failPlan = async (plan: Pick<IAiPlan, '_id' | 'createdBy'>, message: strin
   if (failed) await publishPlanUpdated(failed);
 };
 
-export interface PreparedDocument {
-  /** Text for the model (already shortened to the budget). */
+export interface PreparedFile {
+  fileName: string;
+  mimeType: string;
+  /** Text for the model (already shortened to this file's share of the budget); empty for a picture-only PDF. */
   text: string;
-  truncated: boolean;
   /**
    * The PDF itself when it has no text layer (a scan, an infographic): the AI engine sends it to Claude, which reads
    * the pages, in the same single request. Kept in memory only for the run; never stored.
    */
   pdf?: Buffer;
+}
+
+export interface PreparedDocument {
+  /** Every uploaded document, in upload order. */
+  files: PreparedFile[];
+  /** Part of any document was left out because of its size. */
+  truncated: boolean;
 }
 
 interface ProviderPlan {
@@ -227,7 +237,8 @@ const runProviderPlan = async (
   const ai = workspaceProviderFor(workspace);
 
   const messages = buildPlanMessages({
-    document: document.pdf ? PDF_ATTACHED_NOTE : document.text,
+    document: '',
+    documents: document.files.map(file => ({ name: file.fileName, text: file.text, attached: Boolean(file.pdf) })),
     truncated: document.truncated,
     options: {
       projectName: plan.options.projectName || undefined,
@@ -240,9 +251,11 @@ const runProviderPlan = async (
     },
   });
 
-  if (document.pdf) {
+  // Picture-only PDFs travel as document blocks of the same single request
+  const pdfs = document.files.flatMap(file => (file.pdf ? [file.pdf.toString('base64')] : []));
+  if (pdfs.length > 0) {
     const last = messages[messages.length - 1];
-    messages[messages.length - 1] = { ...last, pdf: document.pdf.toString('base64') };
+    messages[messages.length - 1] = { ...last, pdfs };
   }
   const answer = await generateJson(modelPlanSchema, messages, {
     maxTokens: config.maxOutputTokens,
@@ -251,9 +264,6 @@ const runProviderPlan = async (
   });
   return { content: answer.output, model: answer.model, usage: answer.usage };
 };
-
-/** The "document" of the prompt when the model reads the attached PDF instead of extracted text. */
-export const PDF_ATTACHED_NOTE = 'The requirements document is the attached PDF. It has no text layer (it is a scan or a picture), so read its pages directly: headings, boxes, lists and diagrams.';
 
 /** The plan options as the analyzer expects them (its `options` block, not the stored shape). */
 const analyzerOptions = (plan: Pick<IAiPlan, 'options'>): AnalyzePlanOptions => ({
@@ -286,7 +296,7 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
     let generated: ProviderPlan & { engine: 'ai' | 'rules' };
     if (rules) {
       const result = await extractDocumentPlan(
-        { fileName: plan.source.fileName, mimeType: plan.source.mimeType, text: document.text, options: analyzerOptions(plan) },
+        { documents: document.files.map(({ fileName, mimeType, text }) => ({ fileName, mimeType, text })), options: analyzerOptions(plan) },
         readAnalyzerConfig(),
       );
       generated = { content: result.plan, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, engine: 'rules' };

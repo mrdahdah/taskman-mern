@@ -27,7 +27,7 @@ from .contracts import (
 from .engine import begin_provider_call_count, provider_call_count
 from .idempotency import ResponseCache
 from .limits import Limiter, with_timeout
-from .rules import extract_plan
+from .rules import extract_documents
 
 logger = logging.getLogger("document_analyzer")
 
@@ -208,7 +208,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def run_rules(payload: ExtractRequest) -> AnalyzeResponse:
         started = time.monotonic()
-        plan, warnings = extract_plan(payload.document.text, payload.document.fileName, payload.options)
+        documents = [(doc.text, doc.fileName) for doc in payload.all_documents()]
+        plan, warnings = extract_documents(documents, payload.options)
         return AnalyzeResponse(
             requestId=payload.requestId,
             plan=PlanContract.model_validate(plan),
@@ -232,7 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         limiter: Limiter = getattr(request.app.state, "limiter", None) or Limiter(
             active.max_concurrency
         )
-        if len(payload.document.text) > active.rules_max_chars:
+        if sum(len(doc.text) for doc in payload.all_documents()) > active.rules_max_chars:
             raise AnalyzerError(
                 422,
                 "ANALYZER_INVALID_REQUEST",

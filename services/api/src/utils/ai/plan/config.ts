@@ -11,6 +11,8 @@ export const DEFAULT_RULES_MAX_CHARS = 100_000;
  * not change that), so the default stays under it; raise it only on a host without that limit.
  */
 export const DEFAULT_PLAN_MAX_MB = 4;
+/** Documents one plan may be made from (all of them are read in one request). */
+export const MAX_PLAN_FILES = 10;
 /** Output budget for one plan. qwen-plus accepts up to 8192 in every mode; raise it for models that allow more. */
 export const DEFAULT_PLAN_MAX_OUTPUT_TOKENS = 8192;
 /* One generation may take this long before it is given up. The Vercel function limit is 300 s, and a

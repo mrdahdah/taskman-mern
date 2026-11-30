@@ -26,6 +26,18 @@ export const fileProblem = (file: { name: string; size: number }, maxBytes: numb
   return null;
 };
 
+/** Documents one plan may be made from (the server refuses more). */
+export const MAX_FILES = 10;
+
+/** Total size of the chosen documents, which the server limits as a whole (Vercel refuses larger bodies). */
+export const totalSize = (files: { size: number }[]): number => files.reduce((sum, file) => sum + file.size, 0);
+
+/** A file is already in the list (same name and size): adding it twice would only repeat its requirements. */
+export const sameFile = (a: { name: string; size: number }, b: { name: string; size: number }): boolean => a.name === b.name && a.size === b.size;
+
+/** "2.1 MB" for the total of the upload: binary megabytes, the unit the server limit (4 MB) is written in. */
+export const formatMb = (bytes: number): string => `${Math.round((bytes / 1_048_576) * 10) / 10} MB`;
+
 /** "1.4 MB" style size; the unit words are not translated (they are symbols). */
 export const formatFileSize = (bytes: number): string => {
   if (bytes < 1000) return `${bytes} B`;

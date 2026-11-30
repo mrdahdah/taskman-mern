@@ -1,4 +1,4 @@
-import type { PlanContent, PlanCounts, PlanItem, PlanItemType, PlanPriority, PlanProject, PlanSprint, PlanSubtask } from '../types';
+import type { PlanContent, PlanCounts, PlanItem, PlanItemType, PlanPriority, PlanProject, PlanSource, PlanSourceInfo, PlanSprint, PlanSubtask } from '../types';
 
 // Pure helpers to read and edit a generated plan. Every edit returns a new plan (nothing is mutated), so the screen
 // can keep the previous one for "Undo". The limits mirror the server (utils/ai/plan/schema.ts), which checks them again.
@@ -201,3 +201,9 @@ export const tidyPlan = (plan: PlanContent): PlanContent => ({
     subtasks: item.subtasks.map(subtask => ({ title: subtask.title.trim(), acceptanceCriteria: tidyList(subtask.acceptanceCriteria) })),
   })),
 });
+
+/** Every document a plan was made from; a plan from an older server lists its one `source`. */
+export const sourcesOf = (plan: { source: PlanSource; sources?: PlanSourceInfo[] }): PlanSourceInfo[] =>
+  plan.sources && plan.sources.length > 0
+    ? plan.sources
+    : [{ fileName: plan.source.fileName, mimeType: plan.source.mimeType, size: plan.source.size, chars: plan.source.chars, truncated: plan.source.truncated }];

@@ -2,7 +2,8 @@
 export * from './types';
 export { aiPlanApi } from './api';
 export { useAiProjectPlan, type PlanPhase, type PlanRequest } from './hooks/useAiProjectPlan';
-export { useRecentPlans } from './hooks/useRecentPlans';
+export { usePlanHistory } from './hooks/usePlanHistory';
+export { HistoryPanel } from './components/HistoryPanel';
 export * from './lib/plan';
 export * from './lib/destination';
 export { defaultEngine, engineAvailability, resolveEngine, type EngineAvailability } from './lib/engine';

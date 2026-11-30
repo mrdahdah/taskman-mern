@@ -5,13 +5,20 @@ import type { AiPlan, PlanApiError } from '../types';
 // own sentence (which is English), and finally to a generic message.
 
 const UPLOAD_CODES = new Set([
-  'FILE_TOO_LARGE', 'UNSUPPORTED_TYPE', 'EMPTY_DOCUMENT', 'IMAGE_ONLY_PDF', 'TOO_MANY_PAGES', 'UNREADABLE', 'AI_DISABLED', 'AI_NOT_CONFIGURED', 'ANALYZER_NOT_CONFIGURED', 'PLAN_IN_PROGRESS',
+  'FILE_TOO_LARGE', 'TOO_MANY_FILES', 'UNSUPPORTED_TYPE', 'EMPTY_DOCUMENT', 'IMAGE_ONLY_PDF', 'TOO_MANY_PAGES', 'UNREADABLE', 'AI_DISABLED', 'AI_NOT_CONFIGURED', 'ANALYZER_NOT_CONFIGURED', 'PLAN_IN_PROGRESS',
   'AI_DAILY_LIMIT', 'NO_FILE', 'BAD_UPLOAD', 'PROVIDER_UNKNOWN', 'KEY_MISSING', 'KEY_UNREADABLE', 'MODEL_MISSING',
   'BASE_URL_INVALID', 'BASE_URL_PRIVATE', 'BASE_URL_UNRESOLVED', 'TARGET_INVALID', 'TARGET_NOT_FOUND', 'TARGET_ARCHIVED', 'TARGET_UNAVAILABLE',
 ]);
 
 /** Why the upload (or a later call) was refused. */
+/** Refusals about one document: the server names the file ("deck.ppt: ..."), and so does the translated message. */
+const FILE_CODES = new Set(['UNSUPPORTED_TYPE', 'EMPTY_DOCUMENT', 'IMAGE_ONLY_PDF', 'TOO_MANY_PAGES', 'UNREADABLE']);
+
 export const describeApiError = (error: PlanApiError, t: TFunction<'aiPlan'>): string => {
+  if (FILE_CODES.has(error.code)) {
+    const name = /^(.{1,120}?): /.exec(error.message)?.[1];
+    if (name) return `${name}: ${t(`errors.codes.${error.code}`)}`;
+  }
   if (UPLOAD_CODES.has(error.code)) return t(`errors.codes.${error.code}`);
   // The platform itself refuses bodies over its limit (Vercel: 4.5 MB) before the API sees them
   if (error.status === 413) return t('errors.codes.FILE_TOO_LARGE');

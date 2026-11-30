@@ -227,7 +227,7 @@ describe('AI settings', () => {
     expect(res.body).toEqual({
       available: true, enabled: false, autoReview: false, model: 'claude-opus-5-5', dailyLimit: 50, usedToday: 0, githubTokenSet: false,
       provider: { id: 'anthropic', label: 'Claude (Anthropic)' }, problem: null,
-      plan: { dailyLimit: 20, usedToday: 0, maxChars: 150_000, maxBytes: 4 * 1024 * 1024, engines: { ai: false, rules: false } },
+      plan: { dailyLimit: 20, usedToday: 0, maxChars: 150_000, maxBytes: 4 * 1024 * 1024, engines: { ai: false, rules: false, aiReason: 'off' } },
     });
     expect(JSON.stringify(res.body)).not.toContain(CLAUDE_KEY);
     expect((await http().get(aiUrl())).status).toBe(401);

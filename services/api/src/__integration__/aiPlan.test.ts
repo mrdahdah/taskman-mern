@@ -4,7 +4,7 @@ import {
 } from './harness.js';
 import Task from '../models/taskModel.js';
 import { generateJson } from '../utils/ai/provider.js';
-import { modelPlanSchema } from '../utils/ai/plan/schema.js';
+import { finalizePlan, modelPlanSchema } from '../utils/ai/plan/schema.js';
 import { DEFAULT_PLAN_TIMEOUT_SECONDS } from '../utils/ai/plan/config.js';
 import { AiReviewError } from '../utils/ai/types.js';
 import { makeDocx, makePdf, makePicturePdf, makePptx, makeZip, REQUIREMENTS } from '../__tests__/helpers/documents.js';
@@ -1086,9 +1086,9 @@ describe('the rules engine (no AI)', () => {
 
   it('reports which engines are available in the settings', async () => {
     const on = await settings(team.owner);
-    expect(on.body.plan.engines).toEqual({ ai: true, rules: true });
+    expect(on.body.plan.engines).toEqual({ ai: true, rules: true, aiReason: null });
     await enable(team.owner, slug, false);
-    expect((await settings(team.owner)).body.plan.engines).toEqual({ ai: false, rules: true });
+    expect((await settings(team.owner)).body.plan.engines).toEqual({ ai: false, rules: true, aiReason: 'off' });
     delete process.env.DOCUMENT_ANALYZER_URL;
     expect((await settings(team.owner)).body.plan.engines.rules).toBe(false);
   });
@@ -1103,11 +1103,11 @@ describe('documents of every kind, one request per plan', () => {
     const plan = await generate(team.owner, { name: 'infographic.pdf', content: pictureOnlyPdf(), fields: { engine: 'ai' } });
     expect(plan.status).toBe('ready');
     expect(provider).toHaveBeenCalledTimes(1);
-    const messages = (provider.mock.calls[0] as unknown as [unknown, { content: string; pdf?: string }[]])[1];
+    const messages = (provider.mock.calls[0] as unknown as [unknown, { content: string; pdfs?: string[] }[]])[1];
     const last = messages[messages.length - 1];
     // The PDF travels as base64 ("JVBER" is "%PDF-"), with an instruction to read its pages
-    expect(last.pdf?.startsWith('JVBER')).toBe(true);
-    expect(last.content).toContain('attached PDF');
+    expect(last.pdfs?.[0].startsWith('JVBER')).toBe(true);
+    expect(last.content).toContain('attached to this message as PDF number 1');
   });
 
   it('refuses a picture-only PDF in Python mode with a message that points to AI mode', async () => {
@@ -1137,5 +1137,172 @@ describe('documents of every kind, one request per plan', () => {
     expect(provider).toHaveBeenCalledTimes(1);
     const messages = (provider.mock.calls[0] as unknown as [unknown, { content: string }[]])[1];
     expect(messages[messages.length - 1].content).toContain('## Teacher dashboard\n- Teachers must create a class');
+  });
+});
+
+// ================================================================
+// Several documents, one plan, one request
+// ================================================================
+describe('several documents at once', () => {
+  const ANALYZER_URL = 'http://127.0.0.1:8766';
+  const realFetch = global.fetch;
+  let analyzerBodies: Json[] = [];
+
+  const uploadMany = (user: TestUser, files: { name: string; content: Buffer | string }[], fields: Record<string, string> = {}) => {
+    let req = http().post(plansUrl()).set(withAuth(user));
+    for (const [key, value] of Object.entries({ reanalyze: 'true', ...fields })) req = req.field(key, value);
+    for (const file of files) req = req.attach('files', Buffer.isBuffer(file.content) ? file.content : Buffer.from(file.content, 'utf8'), file.name);
+    return req;
+  };
+
+  const three = async () => [
+    { name: 'brief.txt', content: DOCUMENT },
+    { name: 'deck.pptx', content: await makePptx([{ title: 'Phase 1', lines: ['The shop shall list books', 'The shop shall take card payments'] }]) },
+    { name: 'spec.pdf', content: makePdf(REQUIREMENTS) },
+  ];
+
+  beforeEach(() => {
+    process.env.DOCUMENT_ANALYZER_URL = ANALYZER_URL;
+    process.env.DOCUMENT_ANALYZER_TOKEN = 'm'.repeat(40);
+    analyzerBodies = [];
+    global.fetch = (async (url: string, init?: { body?: string }) => {
+      if (!String(url).startsWith(ANALYZER_URL)) return realFetch(url as never, init as never);
+      analyzerBodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({
+        contractVersion: 1, requestId: 'r', plan: rawPlan(), analyzer: { engine: 'rules', model: 'rules', latencyMs: 4 }, warnings: [],
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    global.fetch = realFetch;
+    delete process.env.DOCUMENT_ANALYZER_URL;
+    delete process.env.DOCUMENT_ANALYZER_TOKEN;
+    delete process.env.AI_PLAN_MAX_MB;
+  });
+
+  it('rules mode: three mixed files make one plan with one analyzer request carrying documents[3]', async () => {
+    const queued = await uploadMany(team.owner, await three(), { engine: 'rules' });
+    expect(queued.status).toBe(202);
+    expect(queued.body.sources.map((source: Json) => source.fileName)).toEqual(['brief.txt', 'deck.pptx', 'spec.pdf']);
+    expect(queued.body.source.fileName).toBe('brief.txt');
+    const done = await waitForPlan(team.owner, queued.body._id);
+    expect(done.status).toBe('ready');
+    expect(analyzerBodies).toHaveLength(1);
+    expect(analyzerBodies[0].documents.map((doc: Json) => doc.fileName)).toEqual(['brief.txt', 'deck.pptx', 'spec.pdf']);
+    expect(analyzerBodies[0]).not.toHaveProperty('document');
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it('rules mode: a single file still travels as `document`', async () => {
+    const queued = await uploadMany(team.owner, [{ name: 'brief.txt', content: DOCUMENT }], { engine: 'rules' });
+    await waitForPlan(team.owner, queued.body._id);
+    expect(analyzerBodies[0].document.fileName).toBe('brief.txt');
+    expect(analyzerBodies[0]).not.toHaveProperty('documents');
+  });
+
+  it('AI mode: one provider call whose message holds every document as its own section', async () => {
+    const queued = await uploadMany(team.owner, await three(), { engine: 'ai' });
+    expect(queued.status).toBe(202);
+    await waitForPlan(team.owner, queued.body._id);
+    expect(provider).toHaveBeenCalledTimes(1);
+    const user = provider.mock.calls[0][1][1].content as string;
+    expect(user).toContain('## Document 1: brief.txt');
+    expect(user).toContain('## Document 2: deck.pptx');
+    expect(user).toContain('## Document 3: spec.pdf');
+    expect(user).toContain('The shop shall list books');
+    expect(analyzerBodies).toHaveLength(0);
+  });
+
+  it('AI mode: a picture-only PDF travels as a document block of the same single request', async () => {
+    const queued = await uploadMany(team.owner, [{ name: 'brief.txt', content: DOCUMENT }, { name: 'poster.pdf', content: makePicturePdf() }], { engine: 'ai' });
+    expect(queued.status).toBe(202);
+    await waitForPlan(team.owner, queued.body._id);
+    expect(provider).toHaveBeenCalledTimes(1);
+    expect(provider.mock.calls[0][1][1].pdfs).toHaveLength(1);
+    expect(provider.mock.calls[0][1][1].content).toContain('attached to this message as PDF number 1');
+  });
+
+  it('rules mode refuses a picture-only PDF and names the file', async () => {
+    const res = await uploadMany(team.owner, [{ name: 'brief.txt', content: DOCUMENT }, { name: 'poster.pdf', content: makePicturePdf() }], { engine: 'rules' });
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('IMAGE_ONLY_PDF');
+    expect(res.body.message).toMatch(/^poster\.pdf: /);
+  });
+
+  it('answers 413 when the files together are over the total limit, though each is under it', async () => {
+    process.env.AI_PLAN_MAX_MB = '1';
+    const half = 'requirement line that is long enough to count\n'.repeat(13_000);
+    const res = await uploadMany(team.owner, [{ name: 'a.txt', content: half }, { name: 'b.txt', content: half }], { engine: 'ai' });
+    expect(res.status).toBe(413);
+    expect(res.body.code).toBe('FILE_TOO_LARGE');
+    expect(res.body.message).toMatch(/1 MB in total/);
+  });
+
+  it('names the file that is refused', async () => {
+    const res = await uploadMany(team.owner, [{ name: 'brief.txt', content: DOCUMENT }, { name: 'deck.ppt', content: 'x'.repeat(50) }], { engine: 'ai' });
+    expect(res.status).toBe(415);
+    expect(res.body.message).toMatch(/^deck\.ppt: Old \.ppt files/);
+    expect(await mongoose.connection.collection('aiplans').countDocuments({ 'sources.fileName': 'deck.ppt' })).toBe(0);
+  });
+
+  it('refuses more than 10 documents', async () => {
+    const files = Array.from({ length: 11 }, (_, index) => ({ name: `doc${index}.txt`, content: DOCUMENT }));
+    const res = await uploadMany(team.owner, files, { engine: 'ai' });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('TOO_MANY_FILES');
+  });
+
+  it('reuses an earlier analysis of the same set of files whatever their order, and not for a different set', async () => {
+    // A set of files nobody uploaded before, so the first request really runs
+    const files = (await three()).map(file => (file.name === 'brief.txt' ? { ...file, content: `${DOCUMENT}
+The shop shall remember ${Date.now()}` } : file));
+    const first = await uploadMany(team.owner, files, { engine: 'ai', reanalyze: 'false' });
+    expect(first.status).toBe(202);
+    await waitForPlan(team.owner, first.body._id);
+    const callsBefore = provider.mock.calls.length;
+
+    const reordered = await uploadMany(team.owner, [files[2], files[0], files[1]], { engine: 'ai', reanalyze: 'false' });
+    expect(reordered.status).toBe(201);
+    expect(reordered.body.reused.from).toBe(first.body._id);
+    expect(provider.mock.calls.length).toBe(callsBefore);
+
+    const fewer = await uploadMany(team.owner, files.slice(0, 2), { engine: 'ai', reanalyze: 'false' });
+    expect(fewer.status).toBe(202);
+    await waitForPlan(team.owner, fewer.body._id);
+  });
+
+  it('lists the history in pages of 20 with sources and counts, never the plan body', async () => {
+    const owner = new mongoose.Types.ObjectId(team.owner.id);
+    const workspace = new mongoose.Types.ObjectId(team.workspace.id);
+    await mongoose.connection.collection('aiplans').deleteMany({ workspace, createdBy: owner });
+    const stamp = Math.floor(Date.now() / 1000) + 1000;
+    const docs = Array.from({ length: 25 }, (_, index) => ({
+      _id: mongoose.Types.ObjectId.createFromTime(stamp + index),
+      workspace, createdBy: owner, status: index === 24 ? 'queued' : 'ready', active: false, creating: false, deletedAt: null,
+      source: { fileName: `f${index}.txt`, mimeType: 'text/plain', size: 10, chars: 10, truncated: false, preview: 'secret preview' },
+      sources: [{ fileName: `f${index}.txt`, mimeType: 'text/plain', size: 10, chars: 10, truncated: false }, { fileName: 'x.md', mimeType: 'text/markdown', size: 5, chars: 5, truncated: false }],
+      options: { projectName: '', projectKey: '', sprintLengthWeeks: 2, startDate: '2032-05-03', teamSize: null, language: 'en', engine: 'rules', targetProjectId: null },
+      plan: index === 24 ? null : finalizePlan(modelPlanSchema.parse(rawPlan()), { startDate: '2032-05-03', sprintLengthWeeks: 2 }),
+      model: 'rules', analyzer: 'rules', usage: { inputTokens: 0, outputTokens: 0 },
+      createdAt: new Date(), cacheKey: '',
+    }));
+    await mongoose.connection.collection('aiplans').insertMany(docs);
+
+    const page1 = await http().get(plansUrl()).set(withAuth(team.owner));
+    expect(page1.status).toBe(200);
+    expect(page1.body).toHaveLength(20);
+    expect(page1.body[0].source.fileName).toBe('f24.txt');
+    expect(page1.body[0]).toMatchObject({ status: 'queued', counts: null });
+    expect(page1.body[0].sources).toHaveLength(2);
+    expect(page1.body[1].counts).toMatchObject({ items: 3, subtasks: 2 });
+    expect(JSON.stringify(page1.body)).not.toContain('secret preview');
+    expect(page1.body.every((item: Json) => item.plan === undefined)).toBe(true);
+
+    const cursor = page1.body[page1.body.length - 1]._id;
+    const page2 = await http().get(`${plansUrl()}?before=${cursor}`).set(withAuth(team.owner));
+    expect(page2.body).toHaveLength(5);
+    expect(new Set([...page1.body, ...page2.body].map((item: Json) => item._id)).size).toBe(25);
+    expect((await http().get(`${plansUrl()}?limit=3`).set(withAuth(team.owner))).body).toHaveLength(3);
   });
 });

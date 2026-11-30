@@ -28,11 +28,11 @@ export const uploadFields = (options: PlanUploadOptions): [string, string][] => 
 
 export const aiPlanApi = {
   /** Uploads the document and queues the generation (202); the work continues on the server. */
-  upload: async (slug: string, file: File, options: PlanUploadOptions, signal?: AbortSignal): Promise<AiPlan> => {
+  upload: async (slug: string, files: File[], options: PlanUploadOptions, signal?: AbortSignal): Promise<AiPlan> => {
     const body = new FormData();
     // Fields first, so the server has them when the file arrives
     for (const [name, value] of uploadFields(options)) body.append(name, value);
-    body.append('file', file);
+    for (const file of files) body.append('files', file);
     const { data } = await api.post(plansUrl(slug), body, {
       // Let the browser set the multipart boundary
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -45,9 +45,9 @@ export const aiPlanApi = {
     const { data } = await api.get(`${plansUrl(slug)}/${part(id)}`, { signal });
     return data;
   },
-  /** The latest 10 plans of the signed-in person, without their content. */
-  list: async (slug: string): Promise<AiPlan[]> => {
-    const { data } = await api.get(plansUrl(slug));
+  /** One page of the signed-in person's plans, newest first, without their content. `before` is the id of the last plan of the previous page. */
+  list: async (slug: string, page: { before?: string; limit?: number } = {}): Promise<AiPlan[]> => {
+    const { data } = await api.get(plansUrl(slug), { params: page });
     return Array.isArray(data) ? data : [];
   },
   /** Saves the person's edits (validated by the server with the same rules). */

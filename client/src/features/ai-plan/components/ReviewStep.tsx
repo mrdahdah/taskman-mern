@@ -150,6 +150,7 @@ export const ReviewStep = ({
       <PlanHeader
         plan={draft}
         source={plan.source}
+        sources={plan.sources}
         actions={actions}
         destination={existing ? 'existing' : 'new'}
         target={target}

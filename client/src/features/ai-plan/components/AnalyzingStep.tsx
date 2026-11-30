@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Spinner, Stepper, Surface } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { chunkProgress, phaseIndex } from '../lib/progress';
+import { sourcesOf } from '../lib/plan';
 import type { AiPlan } from '../types';
 
 const useElapsedSeconds = (since: string | null | undefined): number => {
@@ -32,12 +33,15 @@ export const AnalyzingStep = ({ plan, cancelling, timedOut, onCancel }: Analyzin
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(elapsed % 60).padStart(2, '0');
   const rules = plan.options.engine === 'rules';
+  const documents = sourcesOf(plan);
 
   return (
     <Surface padding="md" className="space-y-5">
       <div className="flex items-center gap-3">
         <FileText aria-hidden className="size-5 shrink-0 text-text-subtle" />
-        <p className="min-w-0 flex-1 truncate text-sm font-medium text-text-strong">{plan.source.fileName}</p>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium text-text-strong" dir="auto">
+          {documents.length > 1 ? t('analyzing.documents', { count: documents.length, names: documents.map(item => item.fileName).join(', ') }) : plan.source.fileName}
+        </p>
         <span className="text-sm tabular-nums text-text-subtle">{t('analyzing.elapsed', { time: `${minutes}:${seconds}` })}</span>
       </div>
 
