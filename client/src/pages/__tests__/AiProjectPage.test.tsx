@@ -71,8 +71,8 @@ const READY_WAIT_MS = 4 * DEFAULT_POLL_MS;
 
 /** Picks the document and presses Analyze. */
 const analyze = async (user: ReturnType<typeof userEvent.setup>) => {
-  await screen.findByText(/AI is on for this workspace/);
-  await user.upload(screen.getByLabelText(/Drop your document here/), pdf());
+  await screen.findByText('One Claude request. The text is sent to Anthropic.');
+  await user.upload(screen.getByLabelText(/Drop your documents here/), pdf());
   await user.click(screen.getByRole('button', { name: 'Analyze document' }));
 };
 
@@ -93,7 +93,7 @@ afterEach(() => {
 describe('AiProjectPage', () => {
   it('TEST-003 AC-003 (superseded by AC-034): the upload step has no destination choice and always asks for the new project name and key', async () => {
     renderPage();
-    await screen.findByText(/AI is on for this workspace/);
+    await screen.findByText('One Claude request. The text is sent to Anthropic.');
 
     // The destination picker was removed with US-013: this page always creates a new project.
     expect(screen.queryByRole('radiogroup', { name: /destination/i })).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('AiProjectPage', () => {
   it('TEST-011 AC-011 (superseded by AC-030/AC-046): the surviving upload controls keep programmatic labels and keyboard focus', async () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     renderPage();
-    await screen.findByText(/AI is on for this workspace/);
+    await screen.findByText('One Claude request. The text is sent to Anthropic.');
 
     const name = screen.getByLabelText('Project name');
     const key = screen.getByLabelText('Project key');
@@ -141,9 +141,9 @@ describe('AiProjectPage', () => {
     expect(screen.getByRole('list', { name: 'Progress' })).toBeInTheDocument();
     await analyze(user);
     expect(plans.upload).toHaveBeenCalledTimes(1);
-    const [slug, file, options] = plans.upload.mock.calls[0];
+    const [slug, files, options] = plans.upload.mock.calls[0];
     expect(slug).toBe('demo');
-    expect(file.name).toBe('bookshop.pdf');
+    expect(files.map((item: File) => item.name)).toEqual(['bookshop.pdf']);
     expect(options).toMatchObject({ sprintLengthWeeks: 2, language: 'en' });
 
     // 2. analyzing, then the plan arrives (the address keeps the plan id)
@@ -184,10 +184,10 @@ describe('AiProjectPage', () => {
     plans.get.mockResolvedValue(makeAiPlan({ status: 'running', plan: null, counts: null }));
     renderPage();
 
-    await screen.findByText(/Python analysis is available/);
+    await screen.findByText(/AI is off for this workspace/);
     expect(screen.getByRole('radio', { name: 'Python' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'AI' })).toBeDisabled();
-    await user.upload(screen.getByLabelText(/Drop your document here/), pdf());
+    await user.upload(screen.getByLabelText(/Drop your documents here/), pdf());
     await user.click(screen.getByRole('button', { name: 'Analyze document' }));
 
     expect(plans.upload).toHaveBeenCalledTimes(1);
@@ -392,7 +392,7 @@ describe('AiProjectPage', () => {
     renderPage('/demo/projects/p-archived/plan');
 
     expect(await screen.findByText('This project is archived')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Drop your document here/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Drop your documents here/)).not.toBeInTheDocument();
     expect(plans.upload).not.toHaveBeenCalled();
   });
 
@@ -401,6 +401,6 @@ describe('AiProjectPage', () => {
     renderPage();
     expect(await screen.findByText('You cannot create projects from documents')).toBeInTheDocument();
     expect(aiSettings.getSettings).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText(/Drop your document here/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Drop your documents here/)).not.toBeInTheDocument();
   });
 });

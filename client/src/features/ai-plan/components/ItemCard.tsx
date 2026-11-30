@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ChevronDown, ListChecks, ListTree, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { EditableText } from './EditableText';
 import { StringListEditor } from './StringListEditor';
 import { SubtaskEditor } from './SubtaskEditor';
 
+const NO_EPIC = 'none';
 const TYPE_OPTIONS = TASK_TYPE_OPTIONS.filter((option): option is SelectOption<PlanItemType> => option.value !== 'epic');
 
 interface ItemCardProps {
@@ -33,6 +34,10 @@ export const ItemCard = ({ item, plan, actions, onRemove, showSprint = false }: 
   const detailsId = useId();
   const pointOptions = usePointOptions();
   const sprintOptions = useSprintOptions(plan);
+  const epicOptions = useMemo<SelectOption<string>[]>(
+    () => [{ value: NO_EPIC, label: t('item.noEpic') }, ...plan.epics.map(entry => ({ value: entry.ref, label: entry.title }))],
+    [plan.epics, t],
+  );
   const epic = item.epicRef ? plan.epics.find(entry => entry.ref === item.epicRef) : undefined;
   const sprintValue = item.sprintIndex === null ? BACKLOG : String(item.sprintIndex);
   const noCriteria = item.acceptanceCriteria.length === 0;
@@ -154,6 +159,18 @@ export const ItemCard = ({ item, plan, actions, onRemove, showSprint = false }: 
                 className="max-md:h-10"
               />
             </label>
+            {plan.epics.length > 0 && (
+              <label className="space-y-1 text-sm font-medium text-slate-700">
+                <span>{t('item.epic')}</span>
+                <OptionSelect
+                  aria-label={t('item.epicLabel', { title: item.title })}
+                  value={item.epicRef ?? NO_EPIC}
+                  options={epicOptions}
+                  onChange={value => actions.updateItem(item.ref, { epicRef: value === NO_EPIC ? null : value })}
+                  className="max-md:h-10"
+                />
+              </label>
+            )}
           </div>
           <StringListEditor
             title={t('criteria.title')}

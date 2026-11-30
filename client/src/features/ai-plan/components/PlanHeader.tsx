@@ -5,13 +5,15 @@ import { formatNumber } from '@/i18n/format';
 import { colorStyleOf } from '@/features/projects/lib/appearance';
 import { cleanKey, isValidKey, PLAN_LIMITS, totals } from '../lib/plan';
 import { formatFileSize } from '../lib/file';
-import type { PlanContent, PlanDestination, PlanSource, PlanTarget } from '../types';
+import type { PlanContent, PlanDestination, PlanSource, PlanSourceInfo, PlanTarget } from '../types';
 import type { PlanActions } from './actions';
 import { EditableText } from './EditableText';
 
 interface PlanHeaderProps {
   plan: PlanContent;
   source: PlanSource;
+  /** Every document of the plan; with several, the header says "From N documents" and names them. */
+  sources?: PlanSourceInfo[];
   actions: PlanActions;
   /** Existing targets get a read-only summary instead of the project fields. */
   destination?: PlanDestination;
@@ -31,11 +33,14 @@ const Stat = ({ label, value }: { label: string; value: number }) => (
 );
 
 /** The generated project at a glance: name, key, description and totals, all editable in place. */
-export const PlanHeader = ({ plan, source, actions, destination = 'new', target = null, targetProblem, nameProblem, keyProblem }: PlanHeaderProps) => {
+export const PlanHeader = ({ plan, source, sources = [], actions, destination = 'new', target = null, targetProblem, nameProblem, keyProblem }: PlanHeaderProps) => {
   const { t } = useTranslation('aiPlan');
   const counts = totals(plan);
   const keyInvalid = !isValidKey(plan.project.key);
   const swatch = colorStyleOf(plan.project.color).swatch;
+  const sourceLine = sources.length > 1
+    ? t('header.fromDocuments', { count: sources.length, names: sources.map(item => item.fileName).join(', ') })
+    : t('header.source', { name: source.fileName, size: formatFileSize(source.size) });
 
   if (destination === 'existing') {
     return (
@@ -57,7 +62,7 @@ export const PlanHeader = ({ plan, source, actions, destination = 'new', target 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-text-subtle">
             <FileText aria-hidden className="size-3.5 shrink-0" />
-            <span className="truncate">{t('header.source', { name: source.fileName, size: formatFileSize(source.size) })}</span>
+            <span className="truncate" dir="auto">{sourceLine}</span>
           </span>
         </div>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -121,7 +126,7 @@ export const PlanHeader = ({ plan, source, actions, destination = 'new', target 
         )}
         <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-text-subtle">
           <FileText aria-hidden className="size-3.5 shrink-0" />
-          <span className="truncate">{t('header.source', { name: source.fileName, size: formatFileSize(source.size) })}</span>
+          <span className="truncate" dir="auto">{sourceLine}</span>
         </span>
       </div>
 

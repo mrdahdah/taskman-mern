@@ -74,7 +74,7 @@ export interface AiSettings {
   plan: {
     dailyLimit: number; usedToday: number; maxChars: number; maxBytes: number;
     /** Which document-plan engines can run: AI needs the Claude key and this workspace's opt-in; Python (rules) only the analyzer. */
-    engines?: { ai: boolean; rules: boolean };
+    engines?: { ai: boolean; rules: boolean; aiReason?: 'off' | 'not_configured' | null };
   };
 }
 

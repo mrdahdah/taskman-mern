@@ -161,12 +161,25 @@ class AnalyzeRequest(StrictModel):
 
 
 class ExtractRequest(StrictModel):
-    """The rules engine request: an ``AnalyzeRequest`` without ``llm`` (no model is ever called)."""
+    """The rules engine request: an ``AnalyzeRequest`` without ``llm`` (no model is ever called).
+
+    It carries either one ``document`` or up to ten ``documents`` of any format, planned as one project.
+    """
 
     contractVersion: Literal[1]
     requestId: str = Field(min_length=8, max_length=64)
-    document: DocumentPayload
+    document: DocumentPayload | None = None
+    documents: list[DocumentPayload] | None = Field(default=None, min_length=1, max_length=10)
     options: PlanOptions
+
+    @model_validator(mode="after")
+    def one_of_document_or_documents(self) -> ExtractRequest:
+        if (self.document is None) == (self.documents is None):
+            raise ValueError("send exactly one of document or documents")
+        return self
+
+    def all_documents(self) -> list[DocumentPayload]:
+        return self.documents if self.documents is not None else [self.document]  # type: ignore[list-item]
 
 
 class AnalyzerInfo(StrictModel):

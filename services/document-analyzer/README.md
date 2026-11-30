@@ -112,7 +112,10 @@ block". The provider's own message is never echoed.
 `POST /v1/plans:extract` builds a plan from the document text with fixed rules: no model, no network and
 no provider key. It has the same bearer token, request-id header, size limits, concurrency slot, timeout
 and error envelope as `plans:analyze`. The request is `plans:analyze` without the `llm` block (a request
-that carries one is refused, because the contract is strict):
+that carries one is refused, because the contract is strict). It carries **either** one `document` **or**
+`documents`: 1 to 10 documents of different formats (a deck as Markdown, a spec from a PDF, a Word brief)
+that are planned as ONE project. Exactly one of the two is allowed, and the total text of all the documents
+is bounded by `ANALYZER_RULES_MAX_CHARS`:
 
 ```json
 {
@@ -124,6 +127,24 @@ that carries one is refused, because the contract is strict):
 }
 ```
 
+```json
+{
+  "contractVersion": 1,
+  "requestId": "0f0b2f7c-1a11-4c0e-9a0e-9f1c2f7e6f4a",
+  "documents": [
+    { "fileName": "pitch.md", "mimeType": "text/markdown", "text": "..." },
+    { "fileName": "spec.pdf", "mimeType": "application/pdf", "text": "..." }
+  ],
+  "options": { "projectName": "", "language": "en", "sprintLengthWeeks": 2, "teamSize": 5 }
+}
+```
+
+Each document gets its own structure pass; the results are merged: epics with the same title (ignoring
+case, spacing, punctuation and a simple plural) become one, near-identical items inside an epic become one
+(criteria and subtasks are unioned, the larger estimate wins), and the sprints are planned once over the
+merged backlog. The project name is `options.projectName`, else the title of the first document. The
+response shape does not change.
+
 The answer has the `plans:analyze` shape with `analyzer = { engine: "rules", sdkVersion: "rules-1",
 model: "rules", latencyMs }` and `warnings` containing `rules-engine` (plus `items-capped`, `epics-capped`
 or `sprints-capped` when a plan limit dropped something). The same text and options always give the same plan.
@@ -134,13 +155,37 @@ What it extracts (`app/rules.py`):
   kind (`-`, `*`, bullets from PDF or DOCX, `1.`, `1)`, `a)`, `(i)`), hard-wrapped lines; page numbers and
   repeated headers or footers are dropped. Introduction, overview, scope, glossary, references, appendix
   and revision-history sections yield no items (the introduction still feeds the project description).
-- **Epics:** one per top-level section that holds items. **Items:** each bullet and each requirement
+- **Real specifications:** a number written on its own line ("01", "1.", "1)", "Section 3", "Chapter 2")
+  joins the title line below it, also when the title wraps over two lines, and "Step 3 - X" /
+  "Steps 5 to 9 - X" epics are named "X". A line repeated on many pages ("Product | Technical
+  Specification") and "Page N" lines are removed. The cover (title, subtitle, stack line before section 01)
+  names and describes the project and is never an epic. Code, schema and configuration lines are ignored,
+  and a flattened table (many short lines with hardly any sentence end) is not read as prose. Context
+  sections (product flow and scope, design principles, "About ...", "Recommended ...", assumptions,
+  glossary, roadmap) are not epics: their sentences feed the assumptions and the risks.
+- **Epics:** one per top-level section that holds items (or, for a "Step" style section that states no
+  requirement, a task "Build <section>" or one task per numbered sub-section "7.1 Summary cards").
+  Foundations (setup, accounts, authentication, data model, upload) come before features.
+  A table row that names a component ("UploadModule Receive file or prompt, validate, store original,
+  create Lesson row  No -") becomes the task "Build UploadModule" whose responsibilities are its subtasks,
+  and an endpoint line ("POST /lessons") becomes the task "Implement POST /lessons" under the API / data
+  model epic. **Items:** each bullet and each requirement
   sentence (shall, must, should, can, "As a ... I want ... so that ...", and the French and Arabic
   equivalents), de-duplicated. Title, type, priority (must = high, should = medium, could / optional /
-  later = low, which goes to the backlog), Fibonacci story points, up to three labels, 2 to 4
-  acceptance criteria and subtasks are derived from the wording.
-- **Sprints:** capacity is `teamSize (default 4) x sprintLengthWeeks x 3` points; high priority first, then
-  medium, in document order; low priority and overflow stay in the backlog.
+  later = low, which goes to the backlog), Fibonacci story points and up to three labels are derived from
+  the wording.
+- **Subtasks:** every task, story and bug gets 2 to 5 (not spikes): the document's own steps (sub-bullets,
+  the comma / semicolon separated responsibilities of a table row) first, otherwise templates by keyword
+  (UI -> "Build the <thing> UI", API -> "Add the <thing> endpoint", data -> "Model the data for <thing>",
+  integration -> "Integrate <X>"), and always "Write tests for <title>" last. A task with 3 or more
+  subtasks is at least 3 points. The 300 subtasks of a plan are shared evenly when the document is large.
+- **Sprints:** when a section is a roadmap / phases / milestones / timeline with numbered phases ("1. Auth
+  and dashboard ...", "3b. Remaining generators ...", optional "Done when" column), there is one sprint
+  per phase, named "Sprint N: <phase>" with the outcome as goal; every item goes to the phase whose name or
+  build text overlaps its title and epic most, foundations to the first one, "later" work to the backlog
+  (more than 8 phases: the trailing ones merge, warning `sprints-merged`). Without a roadmap the capacity
+  is `teamSize (default 4) x sprintLengthWeeks x 3` points; high priority first, then medium, foundations
+  epics first, in document order; low priority and overflow stay in the backlog.
 - **Language:** `options.language` (`en`, `fr`, `ar`) sets every generated phrase (criteria, subtasks, sprint
   names and goals, default assumption); text taken from the document is left as written.
 - **PDF text:** text extracted from a PDF has no bullet markers, so a plain line that follows a requirement
@@ -149,11 +194,11 @@ What it extracts (`app/rules.py`):
   `Later:`, `(Must)` and the French `Doit :` / `Optionnel :` tags set the priority and are removed from the
   title. Narrative ("We agreed ... and will meet again") and past tense are not requirements; `will` only
   counts with a system or user subject. Criteria come from the document (the following lines, `so that`
-  clauses, measurable fragments); when it gives none, one criterion restates the requirement as a check
-  ("Verify that ...", "Vérifier que ...", "التحقق من أن ...").
+  clauses, measurable fragments); when it gives none, one criterion restates the requirement without its
+  modal ("The system shall let patients sign up" -> "The system lets patients sign up.").
 - **Size:** the rules endpoint has its own limit, `ANALYZER_RULES_MAX_CHARS` (default 100,000), because it
   reads text with plain code and not through a model context; `ANALYZER_MAX_CHARS` only applies to
-  `plans:analyze`.
+  `plans:analyze`. With `documents` it bounds the total of all the texts.
 - **Limits:** at most 120 items, 12 epics, 8 sprints, 12 notes; titles up to 90 characters, descriptions
   up to 300. A document with no requirement is refused with `422 RULES_NO_REQUIREMENTS`.
 

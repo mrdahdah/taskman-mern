@@ -101,3 +101,31 @@ describe('the engine line in the review step', () => {
     expect(document.activeElement?.closest('[role="dialog"]') ?? null).toBeNull();
   });
 });
+
+describe('the documents of a plan on the review screen', () => {
+  const source = (fileName: string) => ({ fileName, mimeType: 'x', size: 1000, chars: 10, truncated: false });
+
+  it('says "From N documents" and names them when the plan was made from several', () => {
+    render(<Harness plan={makeAiPlan({ sources: [source('a.pdf'), source('b.pptx'), source('c.md')] })} />);
+    expect(screen.getByText('From 3 documents: a.pdf, b.pptx, c.md')).toBeInTheDocument();
+  });
+
+  it('keeps the single-file line for one document', () => {
+    render(<Harness plan={makeAiPlan({ sources: [source('only.pdf')] })} />);
+    expect(screen.queryByText(/From 1 documents/)).not.toBeInTheDocument();
+    expect(screen.getByText(/bookshop\.pdf/)).toBeInTheDocument();
+  });
+});
+
+describe('moving a task between epics', () => {
+  it('offers an Epic select among the details of every task, showing the current epic', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('tab', { name: /Tasks/ }));
+    await user.click(screen.getAllByRole('button', { name: 'Show details of Browse the catalogue' })[0]);
+    expect(await screen.findByRole('combobox', { name: 'Epic of Browse the catalogue' })).toHaveTextContent('Catalogue');
+    // Subtasks can be added, renamed and removed from the same details
+    expect(screen.getByRole('button', { name: 'Add a subtask' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Remove subtask 1 of Browse the catalogue/ })).toBeInTheDocument();
+  });
+});

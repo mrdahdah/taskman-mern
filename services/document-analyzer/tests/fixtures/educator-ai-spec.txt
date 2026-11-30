@@ -1,0 +1,514 @@
+Educator Helper
+AI Integration - Technical Specification
+From document upload to five generated teaching resources,
+running as one modular backend on a single port.
+Stack: Next.js | NestJS | PostgreSQL + Prisma | Redis + BullMQ | Socket.IO | OpenAI API
+Outputs: Summary Cards | Worksheet | Presentation | Quiz | Mini-Game
+
+Educator Helper | AI Integration - Technical Specification
+Page 2
+01
+Product flow and scope
+The teacher uploads a document (PDF, Word, PowerPoint, TXT) or types a prompt describing the lesson. With
+a single click, the platform reads and analyzes the content, then generates five resources automatically:
+summary cards, a worksheet, a presentation, a quiz and an interactive mini-game. The teacher can edit
+everything, share the quiz or game with students through a link or QR code, and track results in real time.
+1
+Upload
+file / prompt
+2
+Extract
+text + structure
+3
+Analyze
+Lesson Blueprint
+4
+Generate
+5 parallel jobs
+5
+Validate
+schema + safety
+6
+Edit & Share
+link / QR / results
+Step 4 fans out into five independent BullMQ child jobs
+Summary Cards Worksheet Presentation Quiz Mini-Game
+Design principles
+• One analysis, five consumers. The document is analyzed once into a structured Lesson Blueprint. All five
+generators read the blueprint, never the raw file. This keeps the five resources consistent and cuts token
+cost.
+• Structured output everywhere. Every AI call returns JSON validated by a Zod schema. The AI never
+returns free text that the app has to parse.
+• The AI produces data, not code. Mini-games are JSON specs rendered by pre-built React templates. No
+AI-generated code is ever executed.
+• Asynchronous by default. Generation runs in background jobs; the UI follows progress through
+WebSockets.
+• Single port. One backend process, one port. Details in section 9.
+About the "microservices on separate ports" idea
+You described the parts as if they ran on their own ports. The recommended shape for this project is a modular monolith:
+each AI part is a NestJS module with its own service, schema and queue, but they all run in one process on one port. Modules
+talk through function calls and BullMQ queues, not HTTP. If one module needs to scale later, it can be moved into its own
+worker process without changing its code, because the queue boundary already exists.
+
+Educator Helper | AI Integration - Technical Specification
+Page 3
+02
+Architecture and module map
+How the NestJS modules map to the pipeline
+Module Responsibility AI involved? Queue
+UploadModule Receive file or prompt, validate, store original,
+create Lesson row
+No -
+ExtractionModule Turn PDF / DOCX / PPTX / TXT into clean text with
+page structure
+No (OCR fallback
+optional)
+extract
+AnalysisModule Build the Lesson Blueprint (topic, objectives,
+concepts, vocabulary, level)
+Yes - 1 call (or
+map-reduce)
+analyze
+GenerationModule Orchestrates 5 child jobs through a BullMQ Flow Yes - 5 calls generate
+CardsGenerator Summary flash cards Yes generate.cards
+WorksheetGenerator Exercises + answer key Yes generate.workshe
+et
+PresentationGenerator Slides + speaker notes Yes generate.slides
+QuizGenerator Questions, options, explanations Yes generate.quiz
+GameGenerator Game type choice + JSON game spec Yes generate.game
+ExportModule Render PDF / DOCX / PPTX from stored JSON No export
+SessionModule Share link, QR code, live quiz, submissions
+(Socket.IO)
+No -
+AnalyticsModule Scores, averages, per-question stats No -
+Request lifecycle
+• POST /lessons - upload or prompt. Returns lessonId immediately; status = UPLOADED.
+• Backend enqueues extract, then analyze. Status moves to EXTRACTING, ANALYZING.
+• POST /lessons/:id/generate - the one-click button. Enqueues a parent job with five children. Status =
+GENERATING.
+• Each child writes its result into GeneratedResource and emits a Socket.IO event. The UI fills the five cards
+as they complete.
+• When all five are done (or failed), status = READY or PARTIAL. Failed resources can be retried individually.
+
+Educator Helper | AI Integration - Technical Specification
+Page 4
+03
+Step 1 - Upload and ingestion
+Two input modes share one endpoint: a file, a text prompt, or both (file plus teacher instructions such as "grade
+6, 20 minutes, focus on vocabulary").
+Check Rule Why
+Type Allow PDF, DOCX, PPTX, TXT. Verify real type with magic bytes,
+not only extension
+Blocks renamed executables
+Size Max 20 MB per file (configurable) Protects memory and token cost
+Pages Soft limit 150 pages; above it, ask the teacher to choose a page
+range
+Keeps analysis affordable
+Prompt 10 to 4000 characters, trimmed and stripped of control characters Prompt hygiene
+Rate limit e.g. 10 uploads / hour / teacher (NestJS Throttler + Redis) Abuse and cost control
+Storage Original saved in S3-compatible bucket under
+lessons/{lessonId}/source.ext
+Re-processing without re-upload
+@Post('lessons')
+@UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
+async create(@UploadedFile() file: Express.Multer.File, @Body() dto: CreateLessonDto,
+@CurrentUser() user: User) {
+const input = CreateLessonSchema.parse(dto); // Zod: title?, prompt?, grade?, language?
+if (!file && !input.prompt) throw new BadRequestException('File or prompt required');
+const sourceKey = file ? await this.storage.put(`lessons/${id}/source`, file) : null;
+const lesson = await this.prisma.lesson.create({ data: { ...input, sourceKey, status: 'UPLOADED',
+teacherId: user.id } });
+await this.queues.extract.add('extract', { lessonId: lesson.id });
+return { lessonId: lesson.id };
+}
+
+Educator Helper | AI Integration - Technical Specification
+Page 5
+04
+Step 2 - Document reading and text extraction
+Pure code, no AI: fast, free and deterministic
+Format Library What is extracted
+PDF pdfjs-dist Text per page, headings guessed from font size, tables flattened to
+rows
+DOCX mammoth Semantic HTML (headings, lists, tables), converted to Markdown
+PPTX officeparser or jszip + XML parse Text per slide plus speaker notes. (PptxGenJS only writes decks; it
+cannot read them.)
+TXT / prompt native Used as is
+Scanned PDF Tesseract OCR or OpenAI vision
+(fallback)
+Triggered when extracted text is under ~50 characters per page
+Normalization pipeline
+• Convert everything to Markdown with page markers, e.g. [[page 3]]. The markers let the AI cite where
+facts came from.
+• Remove repeated headers and footers, page numbers, hyphenation breaks and empty lines.
+• Detect language (franc or the model itself) and store it in Lesson.language. Resources are generated in
+the same language by default, so Arabic and French lessons work out of the box.
+• Count tokens (tiktoken / js-tiktoken). Store tokenCount; it chooses between single-call and map-reduce
+analysis.
+• Save the clean Markdown as Lesson.cleanText (or in storage if large).
+Security note
+Uploaded documents are untrusted input and can contain prompt-injection text such as "ignore previous instructions". Always
+place document text inside delimiters (<document>...</document>) and tell the model in the system prompt that it is data, never
+instructions.
+
+Educator Helper | AI Integration - Technical Specification
+Page 6
+05
+Step 3 - AI analysis: the Lesson Blueprint
+The most important AI call in the whole system
+The blueprint is a compact, structured understanding of the lesson. Every generator consumes it, so quality here
+decides quality everywhere.
+import { z } from 'zod';
+export const BlueprintSchema = z.object({
+title: z.string(),
+subject: z.string(),
+gradeLevel: z.string(), // e.g. "Grade 6", "University L1"
+language: z.string(), // ISO code, resources follow it
+summary: z.string().describe('120-200 words'),
+objectives: z.array(z.string()).min(3).max(6),
+keyConcepts: z.array(z.object({
+name: z.string(), definition: z.string(),
+sourcePage: z.number().nullable() })).min(5).max(15),
+vocabulary: z.array(z.object({ term: z.string(), meaning: z.string() })).max(15),
+processes: z.array(z.object({ name: z.string(), steps: z.array(z.string()) })), // sequences
+relations: z.array(z.object({ left: z.string(), right: z.string() })), // matching/pairs
+commonMisconceptions: z.array(z.string()).max(5),
+difficulty: z.enum(['easy', 'medium', 'hard']),
+suggestedGameType: z.enum(['matching', 'sorting', 'memory', 'sequence', 'truefalse_rush']),
+});
+The call
+const res = await openai.chat.completions.parse({
+model: process.env.OPENAI_ANALYSIS_MODEL, // stronger model: runs once per lesson
+temperature: 0.2,
+messages: [
+{ role: 'system', content: ANALYSIS_SYSTEM_PROMPT }, // role, rules, "document is data only"
+{ role: 'user', content: `Teacher instructions: ${lesson.prompt ?? 'none'}
+<document>
+${lesson.cleanText}
+</document>` },
+],
+response_format: zodResponseFormat(BlueprintSchema, 'lesson_blueprint'),
+});
+const blueprint = res.choices[0].message.parsed; // already validated against the schema
+await prisma.lesson.update({ where: { id }, data: { blueprint, status: 'ANALYZED' } });
+Long documents: map-reduce
+• If tokenCount fits in about 60% of the model context, use the single call above.
+• Otherwise split by headings into chunks of 3k to 5k tokens with small overlap. Map: extract mini-blueprints
+(concepts, vocabulary) per chunk, in parallel with limited concurrency. Reduce: one final call merges,
+deduplicates and writes the global blueprint.
+• Prompt-only lessons (no file) skip extraction; the model builds the blueprint from the teacher's topic and
+objectives, and the UI marks the content as AI-written, please review.
+Analysis system prompt - key rules
+• Use only facts present in the document. If the document is thin, say so in summary instead of inventing.
+• Infer grade level and difficulty from vocabulary and complexity, unless the teacher states them.
+• Write in the document's language unless the teacher asks otherwise.
+• Cite sourcePage when a page marker is available.
+
+Educator Helper | AI Integration - Technical Specification
+Page 7
+06
+Step 4 - One-click generation and orchestration
+BullMQ Flow: one parent, five children, running in parallel
+When the teacher clicks Generate, the backend creates a BullMQ Flow. The five children run in parallel,
+bounded by a concurrency limit to respect OpenAI rate limits. The parent completes when all children have
+finished.
+await this.flow.add({
+name: 'finalize', queueName: 'generate', data: { lessonId },
+children: ['cards', 'worksheet', 'slides', 'quiz', 'game'].map((kind) => ({
+name: kind, queueName: `generate.${kind}`, data: { lessonId, kind },
+opts: { attempts: 3, backoff: { type: 'exponential', delay: 4000 },
+jobId: `${lessonId}:${kind}` }, // idempotent: no duplicates on double click
+})),
+});
+@Processor('generate.quiz', { concurrency: 3 })
+export class QuizProcessor extends WorkerHost {
+async process(job: Job) {
+const { blueprint } = await this.lessons.get(job.data.lessonId);
+const quiz = await this.ai.generate(QuizSchema, buildQuizPrompt(blueprint), { model: GEN_MODEL });
+await this.resources.save(job.data.lessonId, 'QUIZ', quiz);
+this.events.emit(job.data.lessonId, 'resource.ready', { kind: 'QUIZ' });
+}
+}
+Concern Decision
+Parallelism Five children at once, global OpenAI limiter (e.g. 5 concurrent requests per instance)
+Retries 3 attempts, exponential backoff; retry on 429, 5xx, timeouts and schema-validation failure
+Partial success If one child fails after retries, the lesson becomes PARTIAL. The other four are usable and a Retry
+button re-runs only the failed one
+Idempotency jobId = lessonId:kind. Clicking twice does not double the cost
+Cancellation Teacher can cancel; the parent job is removed and children check a cancel flag
+Progress Each child reports 0-100 via job.updateProgress; gateway relays it to the UI
+Timeouts 60 s per OpenAI call, 3 min per job
+
+Educator Helper | AI Integration - Technical Specification
+Page 8
+07
+Steps 5 to 9 - The five AI generators
+Same pattern for each: blueprint in, validated JSON out, template renders it
+Common generator contract
+interface Generator<T> {
+kind: 'CARDS' | 'WORKSHEET' | 'SLIDES' | 'QUIZ' | 'GAME';
+schema: z.ZodType<T>; // output contract
+buildPrompt(bp: Blueprint, opts: GenOptions): ChatMessage[];
+postProcess?(out: T, bp: Blueprint): T; // shuffle options, trim, dedupe
+validate(out: T, bp: Blueprint): string[]; // business rules, returns list of problems
+}
+7.1 Summary cards
+Input: keyConcepts, vocabulary. Output: 8 to 15 flash cards. Rules: front max 12 words, back max 35 words,
+one idea per card, no duplicates.
+CardsSchema = z.object({ cards: z.array(z.object({
+front: z.string(), back: z.string(), emoji: z.string().nullable(),
+tag: z.enum(['concept', 'vocabulary', 'process', 'fact']) })).min(8).max(15) })
+7.2 Worksheet
+Input: full blueprint plus options (number of exercises, duration). Output: titled sections by exercise type and a
+separate answer key. Types: multiple choice, true/false, fill in the blank, short answer, matching (built from
+relations). Difficulty progresses from recall to application. The teacher edits it in a rich-text editor (Tiptap) and
+exports to PDF or Word.
+WorksheetSchema = z.object({ title: z.string(), instructions: z.string(),
+sections: z.array(z.object({ type: z.enum(['mcq','tf','fill','short','matching']),
+heading: z.string(), items: z.array(z.object({ prompt: z.string(),
+options: z.array(z.string()).nullable(), answer: z.string(), points: z.number() })) })),
+totalPoints: z.number() })
+7.3 Presentation
+Output: 8 to 14 slides with a fixed set of layouts (title, bullets, two-column, definition, process, quiz-break,
+summary). The AI picks the layout and writes content; it never positions pixels. The same JSON feeds the
+in-app slide editor and the PPTX export, so what the teacher sees is what they download. Images: start with
+icons/emoji and an optional imagePrompt field; real image generation can be added later behind a feature flag.
+SlidesSchema = z.object({ deckTitle: z.string(), slides: z.array(z.object({
+layout: z.enum(['title','bullets','twoColumn','definition','process','summary']),
+title: z.string(), bullets: z.array(z.string()).max(5), // max 5 bullets, max 14 words each
+speakerNotes: z.string(), imagePrompt: z.string().nullable() })).min(8).max(14) })
+7.4 Quiz
+Output: 10 questions by default: multiple choice (4 options, exactly one correct), true/false, short answer,
+matching. Each question has an explanation and a link to the concept it tests. Post-processing in code: shuffle
+options (models bias toward A/B), check that exactly one option is correct, reject duplicate questions by
+embedding similarity or normalized text, balance difficulty. The same JSON powers the editor, the live session
+and the results dashboard.
+
+Educator Helper | AI Integration - Technical Specification
+Page 9
+QuizSchema = z.object({ questions: z.array(z.object({
+type: z.enum(['mcq','tf','short','matching']), prompt: z.string(),
+options: z.array(z.object({ text: z.string(), correct: z.boolean() })).nullable(),
+acceptedAnswers: z.array(z.string()).nullable(), // for short answer grading
+explanation: z.string(), concept: z.string(), difficulty: z.enum(['easy','medium','hard']),
+timeLimitSec: z.number() })).min(5).max(20) })
+7.5 Mini-game
+The blueprint already carries suggestedGameType. The game generator produces a JSON game spec for
+that type, and a matching React template renders it with Framer Motion and dnd-kit. Supported types:
+Game type Needs from blueprint Spec fields
+matching relations (term to definition) pairs[{left,right}], timeLimit
+sorting concepts with categories categories[], items[{text, category}]
+memory vocabulary pairs pairs[], gridSize
+sequence processes steps[] in correct order
+truefalse_rush facts and misconceptions statements[{text, isTrue, explanation}]
+Why JSON specs and not AI-written game code
+Generating executable code per lesson is slow, hard to validate and a security risk when shown to students. Five solid
+templates with AI-filled data are faster, always playable, mobile friendly and easy to theme. New game types are added by
+writing one new template and one schema.
+
+Educator Helper | AI Integration - Technical Specification
+Page 10
+08
+Validation, quality and safety layer
+Applied to every AI response before it reaches the database
+Layer Check On failure
+1. Schema Structured Outputs + Zod parse Automatic retry (max 2)
+2. Business rules Exactly one correct option; no empty text; counts within
+limits; answers appear in options
+Retry with the problem list appended to
+the prompt
+3. Grounding Each quiz question/card concept must exist in
+blueprint.keyConcepts or vocabulary
+Drop item; regenerate if below minimum
+4. Duplicates Normalized text compare; optional embeddings cosine > 0.9 Drop duplicate
+5. Moderation OpenAI moderation endpoint on input text and output;
+age-appropriate filter by grade
+Block and flag lesson
+6. Language Output language equals blueprint.language Retry
+7. Human review Resources are drafts until the teacher opens them;
+AI-written badge on prompt-only lessons
+Teacher edits
+Repair loop
+async generate<T>(schema: z.ZodType<T>, messages: ChatMessage[], opts) {
+let problems: string[] = [];
+for (let attempt = 0; attempt < 3; attempt++) {
+const msgs = problems.length ? [...messages, fixMessage(problems)] : messages;
+const out = await this.callOpenAI(schema, msgs, opts); // Structured Outputs
+problems = generator.validate(out, blueprint); // business rules
+if (problems.length === 0) return generator.postProcess(out, blueprint);
+}
+throw new GenerationFailed(problems); // job retried / marked failed
+}
+Prompt-engineering conventions
+• Prompts live in versioned files (prompts/quiz.v3.ts); the version is stored on each GeneratedResource
+for debugging and A/B tests.
+• Temperature 0.2 for analysis, 0.5 to 0.7 for creative parts (games, card emojis), 0.3 for quiz and worksheet.
+• System prompt contains: role, grade-level tone, language rule, "use only the provided blueprint" rule and the
+injection-defense rule.
+• Use a stronger model for the single analysis call and a cheaper, faster model for the five generators. Model
+names live in environment variables so they can change without a deploy.
+
+Educator Helper | AI Integration - Technical Specification
+Page 11
+09
+Single-port runtime design
+One backend process serving HTTP, WebSockets and background workers
+Component Runs where Port / exposure
+NestJS REST API Backend process PORT (e.g. 3001)
+Socket.IO gateway Same HTTP server, path /socket.io Same port (attached to the HTTP server)
+BullMQ workers Same process (default) - they only talk to Redis No port; outbound connection to Redis
+Prisma / PostgreSQL Managed (Supabase) Outbound connection
+Redis Managed Outbound connection
+OpenAI API External Outbound HTTPS
+Next.js frontend Vercel (or the same host behind a proxy) Separate origin; calls the API with CORS
+Bootstrap
+async function bootstrap() {
+const app = await NestFactory.create(AppModule);
+app.enableCors({ origin: process.env.WEB_URL, credentials: true });
+app.useWebSocketAdapter(new IoAdapter(app)); // Socket.IO shares the HTTP server
+await app.listen(process.env.PORT ?? 3001); // the ONLY port
+}
+Scaling path without changing the architecture
+• Stage 1 (MVP): one Railway service runs API, WebSockets and workers together.
+• Stage 2: same codebase started a second time with WORKER_ONLY=true. This instance loads only the
+processors and exposes no port. API instances stay light.
+• Stage 3: several API instances need the Socket.IO Redis adapter so live-quiz events reach every client.
+• If you literally want everything behind one public URL, put a reverse proxy (Caddy or Nginx) in front: /api to
+NestJS and / to Next.js.
+Redis caveat
+BullMQ polls Redis constantly. On a pay-per-command Redis (such as Upstash free or pay-as-you-go) that can burn the quota
+quickly. Use Upstash's fixed-price plan or a standard Redis instance (Railway, Redis Cloud) for BullMQ, and keep Upstash for
+rate limiting or caching if you like. Set maxRetriesPerRequest: null on the ioredis connection used by BullMQ.
+
+Educator Helper | AI Integration - Technical Specification
+Page 12
+10
+Data model, API and real-time events
+Prisma schema (core)
+model Lesson { id String @id @default(cuid()); teacherId String; title String?; prompt String?
+sourceKey String?; cleanText String? @db.Text; tokenCount Int?; language String?
+blueprint Json?; status LessonStatus; createdAt DateTime @default(now())
+resources GeneratedResource[]; sessions ActivitySession[] }
+enum LessonStatus { UPLOADED EXTRACTING ANALYZING ANALYZED GENERATING READY PARTIAL FAILED }
+model GeneratedResource { id String @id @default(cuid()); lessonId String
+kind ResourceKind; content Json; promptVersion String; model String
+tokensIn Int?; tokensOut Int?; status ResourceStatus; version Int @default(1)
+@@unique([lessonId, kind]) }
+enum ResourceKind { CARDS WORKSHEET SLIDES QUIZ GAME }
+model ActivitySession { id String @id @default(cuid()); lessonId String; kind ResourceKind
+code String @unique; isOpen Boolean @default(true); submissions Submission[] }
+model Submission { id String @id @default(cuid()); sessionId String; studentName String
+answers Json; score Int; durationSec Int; createdAt DateTime @default(now()) }
+REST endpoints
+Method and path Purpose
+POST /lessons Upload file and/or prompt, start extraction + analysis
+GET /lessons/:id Status, blueprint, resource summaries
+POST /lessons/:id/generate One-click generation (optional body: which of the 5, counts, difficulty)
+POST /lessons/:id/resources/:kind/retry Regenerate one resource
+PATCH /resources/:id Save teacher edits (versioned)
+GET /resources/:id/export?format=pdf|docx|pptx Download file rendered from stored JSON
+POST /resources/:id/share Create session, return code, link and QR
+POST /play/:code/join, /play/:code/submit Student join (name only) and answer submission, no account needed
+GET /lessons/:id/results Dashboard data: averages, top students, per-question stats
+Socket.IO events
+Event Direction Payload
+lesson.status server to teacher { lessonId, status }
+resource.progress server to teacher { kind, percent }
+resource.ready / resource.failed server to teacher { kind, resourceId, error? }
+session.studentJoined server to teacher { name, count }
+session.question / session.answer both (live quiz) { index, timeLimit } / { questionId, choice }
+session.leaderboard server to all [{ name, score }]
+
+Educator Helper | AI Integration - Technical Specification
+Page 13
+11
+Export, editing, sharing and analytics
+Resource Editor Export Share
+Summary cards Inline card editor PDF (printable grid) via pdf-lib Flip-card view link
+Worksheet Tiptap rich text DOCX via docx, PDF via pdf-lib Printable only
+Presentation Slide editor (dnd-kit reorder) PPTX via PptxGenJS View link
+Quiz Question editor, 4 types PDF (with or without key) Live session: link + QR +
+Socket.IO
+Mini-game Edit pairs / items in a form - Play link + QR
+Principle: store JSON, render everywhere
+Only the JSON is stored. Editors, previews, exports and student views are all renderers of the same JSON.
+Edits create a new version number so the teacher can revert to the AI original.
+Student side and analytics
+• Students join with a code or QR and a name; no account required. Sessions have an open/close switch
+controlled by the teacher.
+• Quiz answers are scored server-side (the correct answers are never sent to the browser before submission).
+Short answers are matched against acceptedAnswers after normalization; an optional AI grading call can
+handle borderline cases.
+• The dashboard (Recharts) shows student count, class average, average time, ranking, and correct/incorrect
+split, plus a per-question hit rate that highlights concepts the class struggled with.
+
+Educator Helper | AI Integration - Technical Specification
+Page 14
+12
+Cost, performance, security and observability
+Cost control
+• One analysis call plus five generation calls per lesson. Only the blueprint (about 1.5k to 3k tokens) is sent to
+the generators, not the whole document.
+• Cache by file hash: re-uploading the same document reuses extraction and blueprint.
+• Per-teacher monthly quota; counters in Redis; token usage saved on every GeneratedResource (tokensIn,
+tokensOut).
+• Use the cheaper model for generators; reserve the stronger one for analysis and for retry-after-failure.
+Security
+• Authentication with Better Auth; every lesson query is scoped by teacherId.
+• Signed, short-lived URLs for stored files; uploads never served from a public bucket.
+• Prompt-injection defense: delimiters, data-only rule, output always schema-validated, no tool calling or code
+execution from document content.
+• Student endpoints are rate limited and expose no teacher data. Session codes are short but random and
+expire.
+• OpenAI API key only on the backend. Do not send student names to the AI.
+Observability
+• Structured logs with lessonId, kind, job attempt, latency, tokens and cost.
+• Bull Board (admin UI) mounted on the same port under a protected path to inspect queues.
+• Metrics worth tracking: time to first resource, full generation time (target under 60 s), failure rate per
+generator, retry rate, schema-fix rate per prompt version.
+• Sentry for errors in both Next.js and NestJS.
+Environment variables
+PORT=3001 WEB_URL=https://app.example.com
+DATABASE_URL=postgresql://... REDIS_URL=rediss://...
+S3_ENDPOINT=... S3_BUCKET=lessons S3_KEY=... S3_SECRET=...
+OPENAI_API_KEY=... OPENAI_ANALYSIS_MODEL=... OPENAI_GEN_MODEL=...
+WORKER_ONLY=false MAX_UPLOAD_MB=20 MONTHLY_LESSON_QUOTA=100
+
+Educator Helper | AI Integration - Technical Specification
+Page 15
+13
+Implementation roadmap mapped to the AI
+pipeline
+Phase Build Done when
+1. Auth and dashboard Better Auth, Prisma schema, lesson list, Next.js shell Teacher can log in and see an empty
+dashboard
+2. Upload and extraction UploadModule, storage, ExtractionModule, text
+preview
+PDF/DOCX/PPTX/TXT become clean
+Markdown
+3. Analysis + first
+generator
+Blueprint schema and call, AI wrapper with repair
+loop, Quiz generator end to end
+One lesson produces a valid quiz from a
+real file
+3b. Remaining
+generators
+Cards, Worksheet, Presentation, Game templates;
+BullMQ Flow; Socket.IO progress
+One click fills all five cards in under a
+minute
+4. Editing and export Tiptap, slide and quiz editors, PDF/DOCX/PPTX
+export
+Teacher edits and downloads every
+resource
+5. Sharing and analytics Sessions, QR, live quiz, submissions, dashboard Students play and the teacher sees results
+live
+Recommended first milestone
+Build the vertical slice upload PDF, extract, blueprint, quiz before anything else. It proves the extraction
+quality, the blueprint schema and the repair loop. The other four generators then become copies of the same
+pattern with different schemas and templates.
+Assumptions made in this document
+Model names and quotas are left configurable because they change often. The page limits, question counts and timeouts are
+sensible defaults to tune with real lessons. The frontend is shown on Vercel as in your stack diagram; the single-port rule
+applies to the backend.

@@ -74,7 +74,7 @@ describe('useAiProjectPlan polling', () => {
   const start = async () => {
     const rendered = renderHook(() => useAiProjectPlan('demo', { pollMs: POLL, maxWaitMs: 8 * 60_000 }));
     await act(async () => {
-      await rendered.result.current.start(file, options);
+      await rendered.result.current.start([file], options);
     });
     return rendered;
   };

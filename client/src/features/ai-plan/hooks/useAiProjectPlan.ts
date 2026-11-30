@@ -9,7 +9,7 @@ import type { AiPlan, CreatedFromPlan, PlanApiError, PlanContent, PlanUploadOpti
 export type PlanPhase = 'upload' | 'analyzing' | 'review' | 'creating';
 
 export interface PlanRequest {
-  file: File;
+  files: File[];
   options: PlanUploadOptions;
 }
 
@@ -198,17 +198,17 @@ export const useAiProjectPlan = (
     onPlanIdRef.current?.(null);
   }, []);
 
-  /** Uploads the document; the generation continues on the server. Returns the queued plan (null when it did not start). */
-  const start = useCallback(async (file: File, options: PlanUploadOptions): Promise<AiPlan | null> => {
+  /** Uploads the documents; the generation continues on the server. Returns the queued plan (null when it did not start). */
+  const start = useCallback(async (files: File[], options: PlanUploadOptions): Promise<AiPlan | null> => {
     if (!slug) return null;
     const target = targetProjectId ?? null;
     const payload: PlanUploadOptions = { ...options, destination: target ? 'existing' : 'new', targetProjectId: target };
     setUploading(true);
     setError(null);
     setTimedOut(false);
-    setRequest({ file, options: payload });
+    setRequest({ files, options: payload });
     try {
-      const queued = await aiPlanApi.upload(slug, file, payload);
+      const queued = await aiPlanApi.upload(slug, files, payload);
       setPlan(queued);
       // A reused analysis comes back ready at once: open it for review instead of waiting for it
       setDraft(queued.status === 'ready' ? queued.plan ?? null : null);
@@ -279,7 +279,7 @@ export const useAiProjectPlan = (
     reset();
     if (previous) await aiPlanApi.remove(slug, previous._id).catch(() => undefined);
     // "Again" means a new analysis, not the copy of the earlier one the same upload would get back
-    return (await start(request.file, { ...request.options, reanalyze: true })) !== null;
+    return (await start(request.files, { ...request.options, reanalyze: true })) !== null;
   }, [slug, request, plan, reset, start]);
 
   /** Edits the draft; nothing is sent until the project is created. */

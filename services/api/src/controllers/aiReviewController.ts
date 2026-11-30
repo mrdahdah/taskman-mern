@@ -179,6 +179,8 @@ const settingsView = async (req: Request) => {
       // opt-in; "Python" (rules, no AI) needs only the analyzer
       engines: {
         ai: isWorkspaceAiUsable(workspace._id as Id, ai),
+        // Why AI cannot run, so the page can say it in a few words and offer the right action
+        aiReason: !config.available ? 'not_configured' : ai?.enabled === true ? null : 'off',
         rules: readAnalyzerConfig().configured,
       },
     },

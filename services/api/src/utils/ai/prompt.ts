@@ -12,8 +12,8 @@ const MAX_PR_BODY = 4000;
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
-  /** A PDF (base64) read by the model itself, for documents without a text layer (scans, infographics). Claude only. */
-  pdf?: string;
+  /** PDFs (base64) read by the model itself, for documents without a text layer (scans, infographics). Claude only. */
+  pdfs?: string[];
 }
 
 /** A fresh boundary for one request. */
