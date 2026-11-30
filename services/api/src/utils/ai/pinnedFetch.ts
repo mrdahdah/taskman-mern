@@ -1,5 +1,6 @@
 import https from 'node:https';
 import net from 'node:net';
+import { trimTrailingSlashes } from '../safeText.js';
 import { resolveSafeEndpoint, type SafeEndpoint } from './urlGuard.js';
 
 // A fetch replacement that pins the public address resolved when the client was created. It prevents
@@ -27,7 +28,7 @@ const bodyBuffer = async (body: BodyInit | null | undefined, request: Request | 
 
 const sameEndpoint = (request: URL, endpoint: SafeEndpoint): boolean => {
   if (request.origin !== endpoint.url.origin) return false;
-  const basePath = endpoint.url.pathname.replace(/\/+$/, '');
+  const basePath = trimTrailingSlashes(endpoint.url.pathname);
   if (!basePath) return true;
   return request.pathname === basePath || request.pathname.startsWith(`${basePath}/`);
 };

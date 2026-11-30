@@ -1,4 +1,5 @@
 // Text and value clean-up shared by the importers and the commit step.
+import { looksLikeEmailAddress, trimLineEnds } from '../safeText.js';
 import type { ImportPriority } from './types.js';
 
 // C0 control characters except tab and newline, plus DEL and the C1 range
@@ -10,7 +11,7 @@ const BIDI_AND_ZERO_WIDTH = /[​-‏‪-‮⁦-⁩﻿]/g;
 export const cleanText = (value: unknown, max: number, multiline = false): string => {
   if (typeof value !== 'string' && typeof value !== 'number') return '';
   let text = String(value).replace(/\r\n?/g, '\n').replace(CONTROL_CHARS, '').replace(BIDI_AND_ZERO_WIDTH, '');
-  text = multiline ? text.replace(/[ \t]+\n/g, '\n').trim() : text.replace(/\s+/g, ' ').trim();
+  text = multiline ? trimLineEnds(text).trim() : text.replace(/\s+/g, ' ').trim();
   return text.length > max ? text.slice(0, max).trimEnd() : text;
 };
 
@@ -110,8 +111,7 @@ export const parseStoryPoints = (raw: unknown): number | null => {
   return parseStoryPoints(Number(text));
 };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const looksLikeEmail = (value: string): boolean => EMAIL.test(value);
+export const looksLikeEmail = (value: string): boolean => looksLikeEmailAddress(value);
 
 /** Splits a cell holding several values ("a, b; c") into trimmed, unique, non-empty parts. */
 export const splitList = (raw: unknown, separators = /[,;\n]/): string[] => {
