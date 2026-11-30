@@ -1,6 +1,8 @@
 // Single sign-on providers (OpenID Connect), configured from the environment.
 // A provider is enabled only when both its client id and its client secret are set.
 
+import { trimTrailingSlashes } from '../utils/safeText.js';
+
 export type SsoProviderId = 'google' | 'microsoft';
 
 export const SSO_PROVIDER_IDS: readonly SsoProviderId[] = ['google', 'microsoft'];
@@ -74,7 +76,7 @@ export const getSsoProvider = (id: unknown): SsoProviderConfig | null =>
  * set `API_PUBLIC_URL` when they do not (for example `http://localhost:5000/api` in development).
  */
 export const getApiPublicUrl = (clientUrl: string): string =>
-  (clean(process.env.API_PUBLIC_URL) || `${clientUrl}/api`).replace(/\/+$/, '');
+  trimTrailingSlashes(clean(process.env.API_PUBLIC_URL) || `${clientUrl}/api`);
 
 export const callbackUrl = (clientUrl: string, provider: SsoProviderId): string =>
   `${getApiPublicUrl(clientUrl)}/auth/sso/${provider}/callback`;

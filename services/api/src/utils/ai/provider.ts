@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import type { z } from 'zod';
 import { createAnthropicChatClient } from './anthropicClient.js';
 import { createPinnedFetch } from './pinnedFetch.js';
+import { stripCodeFence } from '../safeText.js';
 import { buildMessages, buildRepairMessages, type ChatMessage } from './prompt.js';
 import { parseJsonWith, parseModelOutput } from './schema.js';
 import { AiReviewError, type ReviewModelInput, type ReviewModelResult } from './types.js';
@@ -234,10 +235,8 @@ const CUT_OFF_HINT = 'The answer was cut off because it was too long. Return a s
 /** How much of the document a repair keeps: enough to name items, far less than the first call. */
 /** True when the answer already parses as JSON, so only its shape was wrong. */
 const isJsonObject = (raw: string): boolean => {
-  const trimmed = raw.trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
   try {
-    const value: unknown = JSON.parse(fenced ? fenced[1] : trimmed);
+    const value: unknown = JSON.parse(stripCodeFence(raw));
     return value !== null && typeof value === 'object';
   } catch {
     return false;

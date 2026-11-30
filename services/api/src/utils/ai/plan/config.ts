@@ -1,6 +1,8 @@
 // Settings of "create a project from a document", read from the environment on every call (so tests can change them).
 // The provider, key and model are the ones of the AI code review (see ../config.ts).
 
+import { trimTrailingSlashes } from '../../safeText.js';
+
 export const DEFAULT_PLAN_DAILY_LIMIT = 20;
 /** Characters the AI engine sends in its one request (about 40k tokens: a 50-page specification fits). */
 export const DEFAULT_PLAN_MAX_CHARS = 150_000;
@@ -77,7 +79,7 @@ export const isAnalyzerUrlAllowed = (value: string, environment = process.env.NO
 
 export const readAnalyzerConfig = (source: NodeJS.ProcessEnv = process.env): AnalyzerConfig => {
   const plan = readPlanConfig(source);
-  const url = (source.DOCUMENT_ANALYZER_URL ?? '').trim().replace(/\/+$/, '');
+  const url = trimTrailingSlashes((source.DOCUMENT_ANALYZER_URL ?? '').trim());
   const token = (source.DOCUMENT_ANALYZER_TOKEN ?? '').trim();
   const timeout = positiveInt(source.DOCUMENT_ANALYZER_TIMEOUT_SECONDS, DEFAULT_PLAN_TIMEOUT_SECONDS, 780) * 1000;
   return {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { stripCodeFence } from '../safeText.js';
 import {
   CRITERION_STATUSES, ISSUE_CATEGORIES, ISSUE_SEVERITIES, MAX_REVIEW_CRITERIA, MAX_REVIEW_ISSUES,
   type AiReviewVerdict, type IReviewCriterion, type IReviewIssue,
@@ -51,11 +52,7 @@ export const modelOutputSchema = z.object({
 export type ModelOutput = z.infer<typeof modelOutputSchema>;
 
 /** Models sometimes wrap JSON in a code fence even in JSON mode. */
-const stripFence = (raw: string): string => {
-  const trimmed = raw.trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
-  return fenced ? fenced[1] : trimmed;
-};
+const stripFence = stripCodeFence;
 
 export type ParseOutcome = { ok: true; output: ModelOutput } | { ok: false; problem: string };
 

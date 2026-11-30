@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { pageText, type PdfTextItem } from './pdfText.js';
 import { normalizeText } from './text.js';
+import { readZipText } from '../../safeText.js';
 
 // Turns an uploaded requirements document into plain text. The file type is decided by its extension AND its first
 // bytes (the type the browser declares is never trusted), and nothing is written anywhere: the file stays in memory.
@@ -132,7 +133,7 @@ export const wordXmlToText = (xml: string): string => {
 const readDocx = async (buffer: Buffer): Promise<string> => {
   let zip: JSZip;
   try {
-    zip = await JSZip.loadAsync(buffer);
+    zip = await JSZip.loadAsync(buffer); // NOSONAR: entry count, declared sizes and readZipText's hard inflate cap bound the expansion
   } catch {
     throw new DocumentError(422, 'UNREADABLE', 'This DOCX file is damaged and could not be read.');
   }
@@ -146,7 +147,7 @@ const readDocx = async (buffer: Buffer): Promise<string> => {
     throw new DocumentError(422, 'UNREADABLE', 'This DOCX file expands to far more than a normal document.');
   }
   try {
-    return wordXmlToText(await body.async('string'));
+    return wordXmlToText(await readZipText(body, MAX_DOCX_XML));
   } catch {
     throw new DocumentError(422, 'UNREADABLE', 'This DOCX file could not be read.');
   }
@@ -263,7 +264,7 @@ const slidePaths = (presentationXml: string, relations: Map<string, string>): st
 const readPptx = async (buffer: Buffer): Promise<string> => {
   let zip: JSZip;
   try {
-    zip = await JSZip.loadAsync(buffer);
+    zip = await JSZip.loadAsync(buffer); // NOSONAR: entry count, declared sizes and readZipText's hard inflate cap bound the expansion
   } catch {
     throw new DocumentError(422, 'UNREADABLE', 'This PowerPoint file is damaged and could not be read.');
   }
@@ -278,7 +279,7 @@ const readPptx = async (buffer: Buffer): Promise<string> => {
   if (!presentation || !presentationRels) throw new DocumentError(415, 'UNSUPPORTED_TYPE', 'This file is not a real PowerPoint (.pptx) presentation.');
 
   try {
-    const paths = slidePaths(await presentation.async('string'), relationsOf(await presentationRels.async('string')));
+    const paths = slidePaths(await readZipText(presentation, MAX_DOCX_XML), relationsOf(await readZipText(presentationRels, MAX_DOCX_XML)));
     if (paths.length > MAX_PAGES) {
       throw new DocumentError(413, 'TOO_MANY_PAGES', `This presentation has ${paths.length} slides. The limit is ${MAX_PAGES}; split it and upload the parts.`);
     }
@@ -288,16 +289,16 @@ const readPptx = async (buffer: Buffer): Promise<string> => {
       if (collected >= MAX_COLLECTED_CHARS) break;
       const slide = zip.file(path);
       if (!slide || sizeOf(slide) > MAX_DOCX_XML) continue;
-      const { title, lines } = slideXmlToText(await slide.async('string'));
+      const { title, lines } = slideXmlToText(await readZipText(slide, MAX_DOCX_XML));
 
       // Speaker notes often hold the detail behind a slide's bullets
       const folder = path.slice(0, path.lastIndexOf('/'));
       const rels = zip.file(`${folder}/_rels/${path.slice(folder.length + 1)}.rels`);
       let notes: string[] = [];
       if (rels) {
-        const notesTarget = [...relationsOf(await rels.async('string')).values()].find(target => target.includes('notesSlide'));
+        const notesTarget = [...relationsOf(await readZipText(rels, MAX_DOCX_XML)).values()].find(target => target.includes('notesSlide'));
         const notesPart = notesTarget ? zip.file(resolvePart(folder, notesTarget)) : null;
-        if (notesPart && sizeOf(notesPart) <= MAX_DOCX_XML) notes = slideXmlToText(await notesPart.async('string')).lines;
+        if (notesPart && sizeOf(notesPart) <= MAX_DOCX_XML) notes = slideXmlToText(await readZipText(notesPart, MAX_DOCX_XML)).lines;
       }
 
       if (!title && lines.length === 0 && notes.length === 0) continue;
