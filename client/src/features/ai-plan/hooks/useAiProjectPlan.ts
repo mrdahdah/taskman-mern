@@ -40,6 +40,8 @@ export const DEFAULT_POLL_MS = 5_000;
  * is reported as failed before the screen gives up on it.
  */
 export const DEFAULT_MAX_WAIT_MS = 12 * 60_000;
+/** A plan's statuses in the only order they can happen. */
+const STATUS_RANK: Record<AiPlan['status'], number> = { queued: 0, running: 1, ready: 2, failed: 2, created: 3 };
 const isRunning = (plan: AiPlan | null): boolean => plan?.status === 'queued' || plan?.status === 'running';
 
 /** A hidden tab has nobody watching it, so it stops asking until it is visible again. */
@@ -72,13 +74,27 @@ export const useAiProjectPlan = (
   /** The server pushes plan status changes, so polling is only a fallback while that channel is down. */
   const [live, setLive] = useState(false);
 
+  /**
+   * Status reads can overlap (the catch-up read and the read an event triggers) and answer out of order. A plan
+   * only moves forward, so an older answer ("running") never replaces a newer one ("ready"): otherwise the page would
+   * go back to waiting for an event that was already delivered.
+   */
+  const latest = useRef<{ id: string; rank: number } | null>(null);
+  const isStale = useCallback((next: AiPlan): boolean => {
+    const seen = latest.current;
+    if (seen && seen.id === next._id && STATUS_RANK[next.status] < seen.rank) return true;
+    latest.current = { id: next._id, rank: STATUS_RANK[next.status] };
+    return false;
+  }, []);
+
   const applyPlan = useCallback((next: AiPlan) => {
+    if (isStale(next)) return;
     setPlan(next);
     if (next.status === 'ready') {
       setDraft(next.plan ?? null);
       setDirty(false);
     }
-  }, []);
+  }, [isStale]);
 
   /** The plan whose status was already read once on connect: a re-subscribe does not read it again. */
   const caughtUpFor = useRef<string | null>(null);
@@ -150,13 +166,9 @@ export const useAiProjectPlan = (
         if (cancelled) return;
         failures = 0;
         if (next.status === 'queued' || next.status === 'running') {
-          if (next.status !== planStatus) setPlan(next);
+          if (next.status !== planStatus) applyPlan(next);
         } else {
-          setPlan(next);
-          if (next.status === 'ready') {
-            setDraft(next.plan ?? null);
-            setDirty(false);
-          }
+          applyPlan(next);
           return;
         }
       } catch (err) {
@@ -187,7 +199,7 @@ export const useAiProjectPlan = (
       controller.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [slug, planId, planStatus, pollMs, maxWaitMs, live]);
+  }, [slug, planId, planStatus, pollMs, maxWaitMs, live, applyPlan]);
 
   const reset = useCallback(() => {
     setPlan(null);

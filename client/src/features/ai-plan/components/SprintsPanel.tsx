@@ -5,7 +5,7 @@ import { Surface } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/features/tasks/lib/date';
-import { canAddItem, groupBySprint, PLAN_LIMITS, weekRange, type SprintGroup } from '../lib/plan';
+import { canAddItem, groupBySprint, PLAN_LIMITS, sprintWeekRange, type SprintGroup } from '../lib/plan';
 import type { PlanContent, PlanItem } from '../types';
 import type { PlanActions } from './actions';
 import { EditableText } from './EditableText';
@@ -27,7 +27,7 @@ const SprintSection = ({ group, plan, weeks, actions, onRemove }: SprintSectionP
   const bodyId = useId();
   const { sprint, sprintIndex } = group;
   const name = sprint ? (sprint.name || t('sprint.unnamed', { number: (sprintIndex ?? 0) + 1 })) : t('sprint.backlog');
-  const range = sprintIndex !== null ? weekRange(sprintIndex, weeks) : null;
+  const range = sprintIndex !== null ? sprintWeekRange(plan, sprintIndex, weeks) : null;
 
   return (
     <Surface as="section" padding="none" aria-label={name} className="overflow-hidden">
@@ -46,9 +46,9 @@ const SprintSection = ({ group, plan, weeks, actions, onRemove }: SprintSectionP
             <ChevronDown aria-hidden className={cn('transition-transform', open ? '' : '-rotate-90 rtl:rotate-90')} />
           </Button>
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               {sprint && sprintIndex !== null ? (
-                <h3 className="min-w-0 flex-1 text-base font-semibold text-text-strong sm:flex-none">
+                <h3 className="min-w-0 max-w-full flex-1 text-base font-semibold text-text-strong break-words [overflow-wrap:anywhere] sm:flex-none">
                   <EditableText
                     value={sprint.name}
                     label={t('sprint.nameLabel', { name })}

@@ -326,7 +326,7 @@ describe('AiProjectPage', () => {
     expect(within(destination).getByText('Website (WEB)')).toBeInTheDocument();
     expect(within(destination).getByText('Existing project')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: /destination|project/i })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Add \d+ items? to Website \(WEB\)/ })[0]).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Add to Website \(WEB\)/ })[0]).toBeInTheDocument();
   });
 
   it('TEST-038 AC-010/AC-038: adds the reviewed plan to the project, says so and returns to the project', async () => {
@@ -343,17 +343,17 @@ describe('AiProjectPage', () => {
     });
     renderPage('/demo/projects/p1/plan?plan=plan-1');
 
-    await user.click((await screen.findAllByRole('button', { name: /^Add \d+ items? to Website \(WEB\)/ }, { timeout: READY_WAIT_MS }))[0]);
+    await user.click((await screen.findAllByRole('button', { name: /^Add to Website \(WEB\)/ }, { timeout: READY_WAIT_MS }))[0]);
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Add this plan to “Website (WEB)”?')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: /^Add \d+ items?$/ }));
+    await user.click(within(dialog).getByRole('button', { name: /^Add plan$/ }));
 
     await waitFor(() => expect(plans.create).toHaveBeenCalledWith('demo', 'plan-1', 'p1'));
     expect(await screen.findByRole('heading', { name: 'Project page' })).toBeInTheDocument();
     expect(screen.getByTestId('where')).toHaveTextContent('/demo/projects/p1');
     expect(screen.getByTestId('where')).not.toHaveTextContent('plan=');
     expect(await screen.findByText('Plan added to “Website”')).toBeInTheDocument();
-    expect(screen.getByText('6 tasks in 2 sprints were added. The project\'s existing work was not changed.')).toBeInTheDocument();
+    expect(screen.getByText('3 tasks and 2 subtasks in 2 sprints were added. The project\'s existing work was not changed.')).toBeInTheDocument();
     expect(reload).toHaveBeenCalled();
   });
 

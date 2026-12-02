@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import PurePath
 
+from .backlog import STRUCTURED_BACKLOG, backlog_plan, parse_backlog
 from .contracts import AnalyzerError, ProjectColor
 from .plan_limits import PLAN_LIMITS
 from .roadmap import FOUNDATION, ROADMAP_TITLE, Phase, assign_phases, merge_trailing, parse_phases
@@ -2186,6 +2187,10 @@ def extract_documents(documents: list[tuple[str, str]], options: object) -> tupl
     """
     language = str(getattr(getattr(options, "language", "en"), "value", getattr(options, "language", "en")))
     templates = TEMPLATES.get(language, TEMPLATES["en"])
+    # A document that already is a backlog (sprints, ID'd tasks, subtasks, criteria) is imported as written
+    backlogs = [parse_backlog(text) for text, _ in documents]
+    if any(backlogs):
+        return _import_backlogs(documents, backlogs, options, templates)
     warnings = ["rules-engine"]
     docs = [_analyze_doc(text, name, templates, n) for n, (text, name) in enumerate(documents)]
     if not any(doc.items for doc in docs):
@@ -2317,6 +2322,51 @@ def extract_documents(documents: list[tuple[str, str]], options: object) -> tupl
         "assumptions": assumptions,
         "risks": risks,
     }
+    return plan, warnings
+
+
+def _import_backlogs(
+    documents: list[tuple[str, str]], backlogs: list, options: object, templates: dict
+) -> tuple[dict, list[str]]:
+    """Backlog documents imported exactly, in order; the other documents planned into the product backlog."""
+    warnings = ["rules-engine", STRUCTURED_BACKLOG]
+    plan: dict | None = None
+    for backlog in (b for b in backlogs if b):
+        part = backlog_plan(backlog, options, templates["sprint_named"], warnings)
+        if plan is None:
+            plan = part
+            continue
+        offset = len(plan["sprints"])
+        plan["sprints"].extend(part["sprints"])
+        for item in part["items"]:
+            item["sprintIndex"] = None if item["sprintIndex"] is None else item["sprintIndex"] + offset
+        plan["items"].extend(part["items"])
+        plan["assumptions"].extend(a for a in part["assumptions"] if a not in plan["assumptions"])
+    assert plan is not None
+    others = [doc for doc, backlog in zip(documents, backlogs, strict=True) if not backlog]
+    if others:
+        try:
+            extra, extra_warnings = extract_documents(others, options)
+        except AnalyzerError:
+            extra, extra_warnings = None, []
+        if extra:
+            # Their work is not scheduled: the backlog document owns the sprints
+            known = {epic["ref"] for epic in extra["epics"]}
+            plan["epics"].extend(extra["epics"])
+            for item in extra["items"]:
+                item["sprintIndex"] = None
+                item["epicRef"] = item["epicRef"] if item["epicRef"] in known else None
+                plan["items"].append(item)
+            plan["risks"].extend(extra["risks"])
+            warnings.append("other-documents-in-backlog")
+            warnings.extend(w for w in extra_warnings if w not in warnings and w != "rules-engine")
+    plan["items"] = plan["items"][: PLAN_LIMITS.items]
+    plan["sprints"] = plan["sprints"][: PLAN_LIMITS.sprints]
+    plan["assumptions"] = plan["assumptions"][: PLAN_LIMITS.notes]
+    plan["risks"] = plan["risks"][:MAX_NOTES]
+    if not plan["project"]["key"]:
+        plan["project"]["key"] = _project_key(plan["project"]["name"])
+    plan["project"]["color"] = _project_color(plan["project"]["name"])
     return plan, warnings
 
 

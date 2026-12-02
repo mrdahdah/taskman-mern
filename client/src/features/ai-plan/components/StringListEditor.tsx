@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { editList, PLAN_LIMITS } from '../lib/plan';
 
 interface StringListEditorProps {
@@ -26,7 +26,7 @@ export const StringListEditor = ({
   title, items, onChange, rowLabel, removeLabel, addLabel, max = PLAN_LIMITS.criteria, maxLength = PLAN_LIMITS.criterion, compact = false,
 }: StringListEditorProps) => {
   const { t } = useTranslation('aiPlan');
-  const lastRef = useRef<HTMLInputElement | null>(null);
+  const lastRef = useRef<HTMLTextAreaElement | null>(null);
   const full = items.length >= max;
 
   const add = () => {
@@ -45,14 +45,18 @@ export const StringListEditor = ({
       {items.length === 0 && <p className="text-xs text-text-subtle">{t('list.empty')}</p>}
       <ul className="space-y-1.5">
         {items.map((text, index) => (
-          <li key={index} className="flex items-center gap-1.5">
-            <Input
+          <li key={index} className="flex items-start gap-1.5">
+            {/* One logical line that wraps and grows, so long criteria stay readable */}
+            <Textarea
               ref={index === items.length - 1 ? lastRef : undefined}
+              rows={1}
               value={text}
               maxLength={maxLength}
               aria-label={rowLabel(index)}
-              onChange={event => onChange(editList(items, index, event.target.value))}
-              className="h-10 min-w-0 flex-1 rounded-lg border-border-strong bg-surface-raised text-base shadow-none md:h-9 md:text-sm"
+              dir="auto"
+              onChange={event => onChange(editList(items, index, event.target.value.replace(/\r?\n/g, ' ')))}
+              onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+              className="min-h-10 min-w-0 flex-1 resize-none rounded-lg border-border-strong bg-surface-raised py-2 text-base leading-snug break-words shadow-none md:min-h-9 md:text-sm"
             />
             <Button
               type="button"

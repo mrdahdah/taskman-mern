@@ -11,6 +11,7 @@ export const uploadFields = (options: PlanUploadOptions): [string, string][] => 
     ['language', options.language],
   ];
   if (options.engine) fields.push(['engine', options.engine]);
+  if (options.engine === 'ai' && options.model) fields.push(['model', options.model]);
   const optional: [string, string][] = [
     ['startDate', options.startDate.trim()],
     ['teamSize', options.teamSize.trim()],

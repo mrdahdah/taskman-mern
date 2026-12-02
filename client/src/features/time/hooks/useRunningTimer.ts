@@ -20,7 +20,8 @@ export const useNow = (active: boolean): number => {
 
 /**
  * The caller's running timer in a workspace, shared by the header pill and the task dialog.
- * Reloads when the window regains focus; start and stop go through `timerStore`, which updates it at once.
+ * Loads once on mount, then only when the window regains focus or the tab becomes visible (at most every 30 s);
+ * never on an interval. Start and stop go through `timerStore`, which updates it at once.
  */
 export const useRunningTimer = (slug: string | undefined, enabled = true) => {
   const state = useSyncExternalStore(subscribeTimer, getTimerSnapshot);
@@ -30,6 +31,7 @@ export const useRunningTimer = (slug: string | undefined, enabled = true) => {
     if (!slug || !enabled) return;
     selectWorkspace(slug);
     void refreshTimer(slug);
+    // refreshTimer throttles to one request per 30 s, so focus plus visibilitychange (which usually fire together) cost one
     const refresh = () => { void refreshTimer(slug); };
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener('focus', refresh);

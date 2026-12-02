@@ -36,6 +36,7 @@ export const PLAN_LIMITS = {
   projectDescription: 500,
   sprintName: 60,
   sprintGoal: 300,
+  dependsOn: 20,
 } as const;
 
 export interface PlanSubtask { title: string; acceptanceCriteria: string[] }
@@ -52,6 +53,8 @@ export interface PlanItem {
   labels: string[];
   acceptanceCriteria: string[];
   subtasks: PlanSubtask[];
+  /** Refs of the items that must be finished first; they become "blocked by" links when the project is created */
+  dependsOn?: string[];
 }
 export interface PlanEpic { ref: string; title: string; description: string }
 export interface PlanSprint { name: string; goal: string; startDate: string; endDate: string }
@@ -196,6 +199,10 @@ const buildPlanSchema = (lenient: boolean) => {
     labels,
     acceptanceCriteria: strings(PLAN_LIMITS.criteria, PLAN_LIMITS.criterion, lenient),
     subtasks: lenient ? forgiving(subtask, PLAN_LIMITS.subtasksPerItem) : z.array(subtask).max(PLAN_LIMITS.subtasksPerItem, `at most ${PLAN_LIMITS.subtasksPerItem} subtasks`).default([]),
+    // Optional on both sides: plans saved before dependencies existed have none
+    dependsOn: lenient
+      ? looseArray.transform(values => values.filter((value): value is string => typeof value === 'string' && REF.test(value)).slice(0, PLAN_LIMITS.dependsOn))
+      : z.array(z.string().regex(REF)).max(PLAN_LIMITS.dependsOn, `at most ${PLAN_LIMITS.dependsOn} dependencies`).default([]),
   };
 
   const item = lenient
@@ -225,6 +232,7 @@ const buildPlanSchema = (lenient: boolean) => {
         labels: value.labels,
         acceptanceCriteria: value.acceptanceCriteria,
         subtasks: value.subtasks,
+        dependsOn: value.dependsOn,
       };
     })
     : z.object({
@@ -359,7 +367,9 @@ export const finalizePlan = (content: PlanContent, context: FinalizeContext): Pl
   const epicRefs = new Set(epics.map(epic => epic.ref));
 
   let subtasksLeft: number = PLAN_LIMITS.subtasksTotal;
-  const items = uniqueRefs(content.items.slice(0, PLAN_LIMITS.items), 'T', used).map((item): PlanItem => {
+  const kept = uniqueRefs(content.items.slice(0, PLAN_LIMITS.items), 'T', used);
+  const itemRefs = new Set(kept.map(item => item.ref));
+  const items = kept.map((item): PlanItem => {
     const subtasks = item.subtasks.slice(0, Math.min(PLAN_LIMITS.subtasksPerItem, subtasksLeft)).map(subtask => ({
       title: subtask.title,
       acceptanceCriteria: subtask.acceptanceCriteria.slice(0, PLAN_LIMITS.criteria),
@@ -372,6 +382,8 @@ export const finalizePlan = (content: PlanContent, context: FinalizeContext): Pl
       labels: item.labels.slice(0, PLAN_LIMITS.labels),
       acceptanceCriteria: item.acceptanceCriteria.slice(0, PLAN_LIMITS.criteria),
       subtasks,
+      // A dependency points at another item of this plan (a deleted item takes its links with it)
+      dependsOn: [...new Set((item.dependsOn ?? []).filter(ref => ref !== item.ref && itemRefs.has(ref)))].slice(0, PLAN_LIMITS.dependsOn),
     };
   });
 

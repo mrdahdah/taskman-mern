@@ -9,6 +9,8 @@ export type AiPlanStatus = (typeof AI_PLAN_STATUSES)[number];
 
 /** How a plan is made: the workspace AI, or the deterministic rules engine (no AI involved). */
 export const PLAN_ENGINES = ['ai', 'rules'] as const;
+/** What actually made a plan: the AI, the rules engine, or an exact import of the document's own backlog. */
+export const PLAN_ANALYZERS = ['documind', 'ai', 'rules', 'backlog'] as const;
 export type PlanEngine = (typeof PLAN_ENGINES)[number];
 
 export const MAX_PLAN_PREVIEW = 2000;
@@ -47,7 +49,7 @@ export interface IAiPlan extends Omit<Document, 'model'> {
   model: string;
   usage: { inputTokens: number; outputTokens: number };
   /** Which path produced the plan; existing records and older fixtures may omit it. */
-  analyzer?: 'documind' | 'ai' | 'rules';
+  analyzer?: (typeof PLAN_ANALYZERS)[number];
   /**
    * Coarse progress while a document is being generated page by page, so the waiting screen can show
    * how far the run is. Null for a single-call plan (and for older records), which reports no phases.
@@ -108,7 +110,7 @@ const aiPlanSchema = new Schema<IAiPlan>({
     inputTokens: { type: Number, default: 0 },
     outputTokens: { type: Number, default: 0 },
   },
-  analyzer: { type: String, enum: ['documind', 'ai', 'rules'], default: 'ai' },
+  analyzer: { type: String, enum: PLAN_ANALYZERS, default: 'ai' },
   progress: {
     type: new Schema(
       {

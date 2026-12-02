@@ -17,9 +17,11 @@ export const DEFAULT_PLAN_MAX_MB = 4;
 export const MAX_PLAN_FILES = 10;
 /** Output budget for one plan. qwen-plus accepts up to 8192 in every mode; raise it for models that allow more. */
 export const DEFAULT_PLAN_MAX_OUTPUT_TOKENS = 8192;
-/* One generation may take this long before it is given up. The Vercel function limit is 300 s, and a
- * chunked document spends this budget across several pages, so this is the ceiling a plan must fit. */
-export const DEFAULT_PLAN_TIMEOUT_SECONDS = 300;
+/* One generation may take this long before it is given up. The Vercel function limit is 300 s: the run must
+ * end (and record its failure) inside it, so the provider gets 270 s and the rest is left for the upload and the save. */
+export const DEFAULT_PLAN_TIMEOUT_SECONDS = 270;
+/** A run still queued or running this long after it started was cut off (the function hit its time limit). */
+export const PLAN_RUN_LIMIT_MS = 6 * 60 * 1000;
 
 export interface PlanConfig {
   /** Plan generations a workspace may start per UTC day (separate from the code review limit). */

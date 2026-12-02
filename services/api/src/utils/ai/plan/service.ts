@@ -5,9 +5,9 @@ import Workspace from '../../../models/workspaceModel.js';
 import { generateJson } from '../provider.js';
 import { AiQueueError, STALE_AFTER_MS, startOfUtcDay } from '../reviewService.js';
 import { AiReviewError } from '../types.js';
-import { resolveWorkspaceAiConfig, type WorkspaceAiConfig, type WorkspaceAiSettings } from '../workspaceConfig.js';
-import { readAnalyzerConfig, readPlanConfig } from './config.js';
-import { extractDocumentPlan, type AnalyzePlanOptions } from './analyzer.js';
+import { CLAUDE_MODELS, resolveWorkspaceAiConfig, type WorkspaceAiConfig, type WorkspaceAiSettings } from '../workspaceConfig.js';
+import { PLAN_RUN_LIMIT_MS, readAnalyzerConfig, readPlanConfig } from './config.js';
+import { extractDocumentPlan, looksLikeBacklog, STRUCTURED_BACKLOG, type AnalyzePlanOptions } from './analyzer.js';
 import { publishPlanUpdated } from './events.js';
 import { buildPlanMessages } from './prompt.js';
 import { finalizePlan, modelPlanSchema, type PlanContent, type PlanLanguage } from './schema.js';
@@ -184,6 +184,26 @@ export const usedProjectNames = async (workspaceId: Id): Promise<{ names: Set<st
   };
 };
 
+export const PLAN_CUT_OFF_MESSAGE = 'The generation took too long and was stopped. Try Python mode, or fewer or shorter documents.';
+
+/**
+ * Marks as failed the runs that were cut off: a serverless function that hits its time limit is stopped without
+ * running any catch block, so its plan would otherwise say "running" forever. Called whenever plans are read.
+ */
+export const expireCutOffPlans = async (filter: { workspace: unknown; createdBy?: unknown; _id?: unknown }, now = Date.now()): Promise<number> => {
+  const limit = new Date(now - PLAN_RUN_LIMIT_MS);
+  const query = {
+    ...filter,
+    status: { $in: ['queued', 'running'] },
+    $or: [{ startedAt: { $lt: limit } }, { startedAt: null, createdAt: { $lt: limit } }],
+  } as unknown as Parameters<typeof AiPlan.updateMany>[0];
+  const result = await AiPlan.updateMany(
+    query,
+    { $set: { status: 'failed', active: false, error: PLAN_CUT_OFF_MESSAGE, errorCode: 'AI_PLAN_CUT_OFF', completedAt: new Date(now) }, $unset: { progress: 1 } },
+  );
+  return result.modifiedCount;
+};
+
 const failPlan = async (plan: Pick<IAiPlan, '_id' | 'createdBy'>, message: string, code: string): Promise<void> => {
   const failed = await AiPlan.findOneAndUpdate(
     { _id: plan._id, status: { $in: ['queued', 'running'] } },
@@ -229,12 +249,14 @@ const workspaceProviderFor = (workspace: { _id: unknown; ai?: WorkspaceAiSetting
 
 /** The AI engine: exactly one call to the provider, whatever the length of the (already shortened) document. */
 const runProviderPlan = async (
-  plan: Pick<IAiPlan, 'options'>,
+  plan: Pick<IAiPlan, 'options' | 'model'>,
   document: PreparedDocument,
   config: ReturnType<typeof readPlanConfig>,
   workspace: { _id: unknown; ai?: WorkspaceAiSettings },
 ): Promise<ProviderPlan> => {
-  const ai = workspaceProviderFor(workspace);
+  const resolved = workspaceProviderFor(workspace);
+  // The model chosen for this plan when it was queued (Opus or Sonnet); anything else keeps the deployment's model
+  const ai = (CLAUDE_MODELS as readonly string[]).includes(plan.model) ? { ...resolved, model: plan.model } : resolved;
 
   const messages = buildPlanMessages({
     document: '',
@@ -292,22 +314,30 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
     const workspace = await Workspace.findById(plan.workspace).select(rules ? 'slug' : 'ai').lean();
     if (!workspace) throw new AiReviewError('The workspace no longer exists.', 'WORKSPACE_GONE');
 
-    // One request either way: the provider (AI), or the analyzer's rules engine (Python, no AI, no fallback)
-    let generated: ProviderPlan & { engine: 'ai' | 'rules' };
-    if (rules) {
+    // One request either way: the provider (AI), or the analyzer's rules engine (Python, no AI, no fallback).
+    // A document that already is a backlog (sprints, ID'd tasks, subtasks, criteria) is imported as written by the
+    // analyzer in both modes: asking a model to copy hundreds of tickets is slow, and copying is not planning.
+    const analyzer = readAnalyzerConfig();
+    const backlog = !rules && analyzer.configured && document.files.some(file => looksLikeBacklog(file.text));
+    let generated: ProviderPlan & { engine: 'ai' | 'rules' | 'backlog' } | null = null;
+    if (rules || backlog) {
       const result = await extractDocumentPlan(
         { documents: document.files.map(({ fileName, mimeType, text }) => ({ fileName, mimeType, text })), options: analyzerOptions(plan) },
-        readAnalyzerConfig(),
+        analyzer,
       );
-      generated = { content: result.plan, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, engine: 'rules' };
-    } else {
-      generated = { ...(await runProviderPlan(plan, document, readPlanConfig(), workspace)), engine: 'ai' };
+      const imported = (result.warnings ?? []).includes(STRUCTURED_BACKLOG);
+      if (rules || imported) {
+        generated = { content: result.plan, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, engine: imported ? 'backlog' : 'rules' };
+      }
     }
+    generated ??= { ...(await runProviderPlan(plan, document, readPlanConfig(), workspace)), engine: 'ai' };
 
     const { names, keys } = await usedProjectNames(plan.workspace);
     const content = finalizePlan(generated.content, {
       startDate: plan.options.startDate,
       sprintLengthWeeks: plan.options.sprintLengthWeeks,
+      // The analyzer dates the sprints itself (a backlog's own "Weeks 3-4"); a model's dates are recomputed
+      keepDates: generated.engine !== 'ai',
       projectName: plan.options.projectName,
       projectKey: plan.options.projectKey,
       takenNames: names,

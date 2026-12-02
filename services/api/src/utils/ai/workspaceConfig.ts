@@ -48,6 +48,13 @@ export interface WorkspaceAiConfig {
  * (provider, model, endpoint, key) is ignored, so an old saved configuration can neither redirect the
  * key nor replace the model.
  */
+/** Claude models an operator may choose with CLAUDE_MODEL; anything else falls back to the default. */
+export const CLAUDE_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'] as const;
+export const claudeModelOf = (source: NodeJS.ProcessEnv = process.env): string => {
+  const wanted = (source.CLAUDE_MODEL ?? '').trim();
+  return (CLAUDE_MODELS as readonly string[]).includes(wanted) ? wanted : DEFAULT_CLAUDE_MODEL;
+};
+
 export const resolveWorkspaceAiConfig = (
   _workspaceId: string,
   _settings?: WorkspaceAiSettings | null,
@@ -58,7 +65,7 @@ export const resolveWorkspaceAiConfig = (
   return {
     available: apiKey !== '',
     provider: { id: preset.id, label: preset.label },
-    model: DEFAULT_CLAUDE_MODEL,
+    model: claudeModelOf(source),
     baseURL: preset.baseURL,
     apiKey,
     keySet: apiKey !== '',

@@ -5,7 +5,7 @@ import { describeApiError, describeFailure, describeFailureDetail } from '../lib
 import { fileProblem, formatFileSize, nextMondayKey, readPlanError } from '../lib/file';
 import { chunkProgress, phaseIndex } from '../lib/progress';
 import {
-  addItem, addSubtask, canAddItem, canAddSubtask, cleanKey, countCriteria, countSubtasks, editList, groupBySprint, isValidKey, itemsWithoutCriteria,
+  addItem, addSubtask, canAddItem, canAddSubtask, cleanKey, countCriteria, countSubtasks, countTasks, sprintWeekRange, editList, groupBySprint, isValidKey, itemsWithoutCriteria,
   moveItem, newRef, planProblems, PLAN_LIMITS, removeItem, removeSubtask, tidyPlan, totals, updateItem, updateProject, updateSprint, updateSubtask, weekRange,
 } from '../lib/plan';
 import { makeItem, makePlan } from './fixtures';
@@ -184,6 +184,13 @@ describe('choosing the document', () => {
     expect(uploadFields({ ...base, engine: 'ai' })).toContainEqual(['engine', 'ai']);
   });
 
+  it('sends the Claude model only in AI mode', () => {
+    const base = { projectName: '', projectKey: '', sprintLengthWeeks: 2, startDate: '', teamSize: '', extraInstructions: '', language: 'en' as const };
+    expect(uploadFields({ ...base, engine: 'ai', model: 'claude-sonnet-5-5' })).toContainEqual(['model', 'claude-sonnet-5-5']);
+    expect(uploadFields({ ...base, engine: 'rules', model: 'claude-sonnet-5-5' }).some(([name]) => name === 'model')).toBe(false);
+    expect(uploadFields({ ...base, engine: 'ai' }).some(([name]) => name === 'model')).toBe(false);
+  });
+
   it('sends only the options that were filled in', () => {
     const base = { projectName: '', projectKey: '', sprintLengthWeeks: 3, startDate: '', teamSize: '', extraInstructions: '', language: 'fr' as const };
     expect(uploadFields(base)).toEqual([['sprintLengthWeeks', '3'], ['language', 'fr']]);
@@ -287,5 +294,32 @@ describe('progress while waiting', () => {
     expect(chunkProgress({ progress: { total: 1, done: 1 } })).toBeNull();
     expect(chunkProgress({ progress: null })).toBeNull();
     expect(chunkProgress({})).toBeNull();
+  });
+});
+
+describe('task counts and sprint weeks', () => {
+  it('counts tasks as the top-level items only, never adding subtasks', () => {
+    const plan = makePlan();
+    expect(countTasks(plan)).toBe(plan.items.length);
+    expect(countSubtasks(plan)).toBeGreaterThan(0);
+    expect(totals(plan).items).toBe(plan.items.length);
+  });
+
+  it('derives the week range of a sprint from its own dates, relative to the first sprint', () => {
+    const plan = makePlan({
+      sprints: [
+        { name: 'A', goal: '', startDate: '2031-03-03', endDate: '2031-03-14' },
+        { name: 'B', goal: '', startDate: '2031-03-17', endDate: '2031-03-28' },
+        { name: 'C', goal: '', startDate: '2031-03-31', endDate: '2031-04-04' },
+      ],
+    });
+    expect(sprintWeekRange(plan, 0, 2)).toEqual({ from: 1, to: 2 });
+    expect(sprintWeekRange(plan, 1, 2)).toEqual({ from: 3, to: 4 });
+    expect(sprintWeekRange(plan, 2, 2)).toEqual({ from: 5, to: 5 });
+  });
+
+  it('falls back to the index when a date is missing', () => {
+    const plan = makePlan({ sprints: [{ name: 'A', goal: '', startDate: '', endDate: '' }] });
+    expect(sprintWeekRange(plan, 0, 2)).toEqual({ from: 1, to: 2 });
   });
 });

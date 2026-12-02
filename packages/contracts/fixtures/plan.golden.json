@@ -6,11 +6,25 @@
     "color": "blue"
   },
   "sprints": [
-    { "name": "Sprint 1", "goal": "Checkout foundations", "startDate": "2026-11-02", "endDate": "2026-11-15" },
-    { "name": "Sprint 2", "goal": "Payments and rollout", "startDate": "2026-11-16", "endDate": "2026-11-29" }
+    {
+      "name": "Sprint 1",
+      "goal": "Checkout foundations",
+      "startDate": "2026-11-02",
+      "endDate": "2026-11-15"
+    },
+    {
+      "name": "Sprint 2",
+      "goal": "Payments and rollout",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-29"
+    }
   ],
   "epics": [
-    { "ref": "E1", "title": "Checkout", "description": "Cart, address and payment steps." }
+    {
+      "ref": "E1",
+      "title": "Checkout",
+      "description": "Cart, address and payment steps."
+    }
   ],
   "items": [
     {
@@ -22,11 +36,21 @@
       "type": "story",
       "priority": "high",
       "storyPoints": 5,
-      "labels": ["checkout"],
-      "acceptanceCriteria": ["Totals match the server calculation."],
+      "labels": [
+        "checkout"
+      ],
+      "acceptanceCriteria": [
+        "Totals match the server calculation."
+      ],
       "subtasks": [
-        { "title": "Add the summary component", "acceptanceCriteria": ["Renders on mobile and desktop."] }
-      ]
+        {
+          "title": "Add the summary component",
+          "acceptanceCriteria": [
+            "Renders on mobile and desktop."
+          ]
+        }
+      ],
+      "dependsOn": []
     },
     {
       "ref": "T2",
@@ -37,11 +61,22 @@
       "type": "task",
       "priority": "medium",
       "storyPoints": 8,
-      "labels": ["payments"],
-      "acceptanceCriteria": ["A declined card shows a retry."],
-      "subtasks": []
+      "labels": [
+        "payments"
+      ],
+      "acceptanceCriteria": [
+        "A declined card shows a retry."
+      ],
+      "subtasks": [],
+      "dependsOn": [
+        "T1"
+      ]
     }
   ],
-  "assumptions": ["The payment provider stays the same."],
-  "risks": ["The provider sandbox may be unavailable."]
+  "assumptions": [
+    "The payment provider stays the same."
+  ],
+  "risks": [
+    "The provider sandbox may be unavailable."
+  ]
 }

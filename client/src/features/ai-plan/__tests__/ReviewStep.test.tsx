@@ -213,11 +213,24 @@ describe('ReviewStep', () => {
     expect(banner).toHaveTextContent('the middle was left out');
   });
 
+  it('counts only top-level tasks on the create button, subtasks apart; the header labels the project color and clamps a long description', async () => {
+    const user = userEvent.setup();
+    const description = 'A long description. '.repeat(20);
+    const initial = makePlan({ project: { name: 'Online Bookshop', key: 'BOOK', description, color: 'teal' } });
+    render(<Harness initial={initial} />);
+    expect(screen.getAllByRole('button', { name: /^Create project · 3 tasks ?, 2 subtasks$/ })[0]).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Project color: / })).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Show more' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('AC-007/AC-010: creates the project with the button, and not while it is already being created', async () => {
     const user = userEvent.setup();
     const onCreate = jest.fn();
     const { rerender } = render(<Harness onCreate={onCreate} />);
-    await user.click(screen.getAllByRole('button', { name: 'Create project (5 tasks)' })[0]);
+    await user.click(screen.getAllByRole('button', { name: /^Create project · 3 tasks ?, 2 subtasks$/ })[0]);
     expect(onCreate).toHaveBeenCalledTimes(1);
     rerender(<Harness onCreate={onCreate} creating />);
     expect(screen.getAllByRole('button', { name: 'Creating the project…' })[0]).toBeDisabled();
