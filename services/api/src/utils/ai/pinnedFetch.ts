@@ -8,7 +8,13 @@ import { resolveSafeEndpoint, type SafeEndpoint } from './urlGuard.js';
 // origin and path prefix as the configured base URL.
 
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-const REQUEST_TIMEOUT_MS = 120_000;
+/*
+ * Socket backstop only. A Claude answer is not streamed, so the socket is silent until the whole answer is written:
+ * an idle timer shorter than the longest call cuts every long answer off (a 48-task plan was stopped at exactly
+ * 120 s). Each call's real limit is the caller's own timeout, enforced by the SDK through the abort signal
+ * (120 s for a review, 270 s for a plan); this one only has to sit below the 300 s function limit.
+ */
+const REQUEST_TIMEOUT_MS = 290_000;
 
 const isRequest = (value: RequestInfo | URL): value is Request =>
   typeof value === 'object' && value !== null && 'url' in value && 'method' in value;
