@@ -15,6 +15,7 @@ import type { PlanActions } from './actions';
 import { CriteriaPanel, SubtasksPanel, TasksPanel } from './ListPanels';
 import { NotesPanel } from './NotesPanel';
 import { PlanHeader } from './PlanHeader';
+import { PlanInsight } from './PlanInsight';
 import { SprintsPanel } from './SprintsPanel';
 
 type TabValue = 'sprints' | 'tasks' | 'subtasks' | 'criteria';
@@ -172,6 +173,8 @@ export const ReviewStep = ({
         {/* Plans made before the switch to one Claude request (DocuMind) report no token usage */}
         {plan.analyzer === 'documind' && <> · {t('review.usageUnavailable')}</>}
       </p>
+
+      <PlanInsight trace={plan.trace} />
 
       {plan.reused && (
         <Alert tone="info" title={t('review.reusedTitle')}>

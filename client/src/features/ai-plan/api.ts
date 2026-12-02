@@ -1,5 +1,5 @@
 import api from '@/utils/api';
-import type { AiPlan, CreatedFromPlan, PlanContent, PlanUploadOptions } from './types';
+import { DEFAULT_PLAN_MODEL, type AiPlan, CreatedFromPlan, PlanContent, PlanUploadOptions } from './types';
 
 const part = (value: string) => encodeURIComponent(value);
 const plansUrl = (slug: string) => `/workspaces/${part(slug)}/ai/plans`;
@@ -11,7 +11,7 @@ export const uploadFields = (options: PlanUploadOptions): [string, string][] => 
     ['language', options.language],
   ];
   if (options.engine) fields.push(['engine', options.engine]);
-  if (options.engine === 'ai' && options.model) fields.push(['model', options.model]);
+  if (options.engine === 'ai') fields.push(['model', options.model ?? DEFAULT_PLAN_MODEL]);
   const optional: [string, string][] = [
     ['startDate', options.startDate.trim()],
     ['teamSize', options.teamSize.trim()],

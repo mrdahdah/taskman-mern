@@ -6,7 +6,7 @@ import { body, validationResult } from 'express-validator';
 import AiPlan, { PLAN_ENGINES, type IAiPlan, type PlanEngine } from '../models/aiPlanModel.js';
 import Workspace, { IWorkspace } from '../models/workspaceModel.js';
 import { sanitizeFilename } from '../middleware/uploadMiddleware.js';
-import { MAX_PLAN_FILES, readAnalyzerConfig, readPlanConfig } from '../utils/ai/plan/config.js';
+import { DEFAULT_PLAN_MODEL, MAX_PLAN_FILES, readAnalyzerConfig, readPlanConfig } from '../utils/ai/plan/config.js';
 import { createFromPlan as writePlan } from '../utils/ai/plan/create.js';
 import { isDateKey, nextMonday } from '../utils/ai/plan/dates.js';
 import { DOCUMENT_MIME, DocumentError, extractDocument, pdfHasPictures, type ExtractedDocument } from '../utils/ai/plan/extract.js';
@@ -22,6 +22,12 @@ import { consumeUpload, removeUpload, uploadDir } from '../utils/ai/plan/upload.
 import { AiQueueError, runInBackground } from '../utils/ai/reviewService.js';
 import { CLAUDE_MODELS } from '../utils/ai/workspaceConfig.js';
 
+/** A deployment that pins CLAUDE_PLAN_MODEL keeps it; otherwise plans use Sonnet (the deployment's model is for reviews). */
+const planModelOf = (deploymentModel: string): string => {
+  const pinned = (process.env.CLAUDE_PLAN_MODEL ?? '').trim();
+  return (CLAUDE_MODELS as readonly string[]).includes(pinned) ? pinned : (deploymentModel && process.env.CLAUDE_MODEL ? deploymentModel : DEFAULT_PLAN_MODEL);
+};
+
 type Id = mongoose.Types.ObjectId;
 
 const HISTORY_PAGE = 20;
@@ -32,7 +38,7 @@ const workspaceOf = (req: Request): IWorkspace => req.workspace as IWorkspace;
 const userIdOf = (req: Request): Id => req.user?._id as Id;
 
 /** A plan as the API returns it. The list leaves out the content (plan, preview); the detail route has them. */
-export const planView = (plan: Pick<IAiPlan, '_id' | 'status' | 'source' | 'sources' | 'options' | 'model' | 'usage' | 'analyzer' | 'progress' | 'error' | 'errorCode' | 'projectId' | 'createdAt' | 'startedAt' | 'completedAt'>
+export const planView = (plan: Pick<IAiPlan, '_id' | 'status' | 'source' | 'sources' | 'options' | 'model' | 'usage' | 'analyzer' | 'progress' | 'live' | 'trace' | 'error' | 'errorCode' | 'projectId' | 'createdAt' | 'startedAt' | 'completedAt'>
   & { plan?: IAiPlan['plan']; createdBy?: unknown }, detail: boolean, targetProject: PlanTarget | null = null) => ({
   _id: String(plan._id),
   status: plan.status,
@@ -48,6 +54,9 @@ export const planView = (plan: Pick<IAiPlan, '_id' | 'status' | 'source' | 'sour
   analyzer: plan.analyzer ?? 'ai',
   // How many pages of a chunked document run are done; absent for a single-call plan
   progress: plan.progress ?? null,
+  live: plan.live ?? null,
+  // The full trace (with the thinking text) only on the plan itself, not in the history list
+  ...(detail ? { trace: plan.trace ?? null } : {}),
   error: plan.error,
   errorCode: plan.errorCode,
   projectId: plan.projectId ? String(plan.projectId) : null,
@@ -206,6 +215,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     // A PDF without a text layer (a scan, an infographic) is refused by the Python engine, but the AI engine sends the
     // PDF itself to Claude, which reads the pages, in the same single request. Refusals name the file.
     const read: { fileName: string; size: number; extracted: ExtractedDocument; pdf?: Buffer; hash: string }[] = [];
+    const readStarted = Date.now();
     for (const file of files) {
       const fileName = sanitizeFilename(file.originalname);
       try {
@@ -232,6 +242,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
 
     // One budget for the engine, shared fairly between the documents (a cut is never silent: `truncated` says so)
     const textBudget = engine === 'rules' ? config.rulesMaxChars : config.maxChars;
+    const readMs = Date.now() - readStarted;
     const shortened = shortenShared(read.map(item => item.extracted.text), textBudget);
     const truncated = shortened.some(item => item.truncated);
 
@@ -249,7 +260,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
 
     // AI mode may pick Opus (best plans) or Sonnet (faster, cheaper) per plan; otherwise the deployment's model
     const chosen = field('model');
-    const model = ai ? ((CLAUDE_MODELS as readonly string[]).includes(chosen) ? chosen : ai.model) : 'rules';
+    const model = ai ? ((CLAUDE_MODELS as readonly string[]).includes(chosen) ? chosen : planModelOf(ai.model)) : 'rules';
     const contentHash = combinedHash(read.map(item => item.hash));
     const queueInput: QueuePlanInput = {
       workspaceId,
@@ -285,8 +296,15 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
     // The work continues after the response (kept alive by waitUntil on Vercel); the text lives only in this closure
     runInBackground(runPlan(plan._id as Id, {
       truncated,
+      readMs: readMs,
       files: read.map((item, index) => ({
-        fileName: item.fileName, mimeType: item.extracted.mimeType, text: shortened[index].text, ...(item.pdf ? { pdf: item.pdf } : {}),
+        fileName: item.fileName,
+        mimeType: item.extracted.mimeType,
+        kind: item.extracted.kind,
+        text: shortened[index].text,
+        chars: item.extracted.text.length,
+        truncated: shortened[index].truncated,
+        ...(item.pdf ? { pdf: item.pdf } : {}),
       })),
     }));
     // Today's allowance travels with the answer, so the client does not have to re-read the whole

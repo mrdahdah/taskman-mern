@@ -39,12 +39,17 @@ export interface ChatClient {
           response_format?: { type: 'json_object' };
           temperature?: number;
           max_tokens?: number;
+          /** Claude only (anthropicClient.ts); other providers ignore them */
+          effort?: 'low' | 'medium' | 'high';
+          onText?: (snapshot: string) => void;
+          onThinking?: (snapshot: string) => void;
         },
         options: { timeout: number; maxRetries: number },
       ): Promise<{
         choices: { message: { content: string | null }; finish_reason?: string | null }[];
         usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
         model?: string;
+        thinking?: string;
       }>;
     };
   };
@@ -142,7 +147,11 @@ interface Completion {
   finishReason: string;
   inputTokens: number;
   outputTokens: number;
+  thinking?: string;
 }
+
+/** Streaming and reasoning settings of one call (Claude only) */
+type CallExtras = Pick<GenerateOptions, 'effort' | 'onText' | 'onThinking'>;
 
 /** One chat call with up to MAX_HTTP_RETRIES retries on 429 and 5xx (backoff 2s, 6s). */
 const complete = async (
@@ -153,6 +162,7 @@ const complete = async (
   options: Required<Pick<ProviderOptions, 'sleep' | 'now'>>,
   limits: CallLimits = REVIEW_LIMITS,
   budgetMs: number = TOTAL_BUDGET_MS,
+  extras: CallExtras = {},
 ): Promise<Completion> => {
   for (let attempt = 0; ; attempt += 1) {
     try {
@@ -162,6 +172,7 @@ const complete = async (
         response_format: { type: 'json_object' },
         temperature: 0.1,
         max_tokens: limits.maxTokens,
+        ...extras,
       }, { timeout: limits.timeoutMs, maxRetries: 0 });
       const content = response.choices?.[0]?.message?.content;
       if (typeof content !== 'string' || content.trim() === '') throw new AiReviewError('The AI provider returned an empty answer. Try again.', 'AI_EMPTY');
@@ -170,6 +181,7 @@ const complete = async (
         finishReason: response.choices?.[0]?.finish_reason ?? '',
         inputTokens: response.usage?.prompt_tokens ?? 0,
         outputTokens: response.usage?.completion_tokens ?? 0,
+        ...(response.thinking ? { thinking: response.thinking } : {}),
       };
     } catch (error) {
       const outOfTime = options.now() - started > budgetMs;
@@ -218,6 +230,11 @@ export const reviewWithModel = async (input: ReviewModelInput, options: Provider
 // ----------------------------------------------------------------
 export interface GenerateOptions extends ProviderOptions {
   maxTokens?: number;
+  /** Claude: reasoning depth; a plan uses medium (faster, and its answer is mostly structure) */
+  effort?: 'low' | 'medium' | 'high';
+  /** Streams the answer (text so far) and Claude's summarized thinking (thinking so far) */
+  onText?: (snapshot: string) => void;
+  onThinking?: (snapshot: string) => void;
   /** Time one request may take. */
   timeoutMs?: number;
   /** Time the whole call may take, retries included (the function limit minus a margin). */
@@ -228,9 +245,14 @@ export interface GenerateResult<T> {
   output: T;
   model: string;
   usage: { inputTokens: number; outputTokens: number };
+  /** Claude's summarized thinking for the accepted answer, when it was asked for */
+  thinking?: string;
+  /** Why a second request was needed: the first answer was cut off, or had the wrong shape */
+  repaired?: 'cut_off' | 'shape';
 }
 
-const CUT_OFF_HINT = 'The answer was cut off because it was too long. Return a shorter complete JSON object: at most 40 items, at most 4 sprints, at most 6 epics, at most 2 acceptance criteria per item, no subtasks, and descriptions under 160 characters.';
+// Shorter, not poorer: subtasks stay (as titles), only the per-subtask criteria and long prose go
+const CUT_OFF_HINT = 'The answer was cut off because it was too long. Return a shorter complete JSON object: at most 45 items, at most 6 sprints, at most 8 epics, 2 acceptance criteria per item, 2 to 4 subtasks per item with titles only (empty acceptanceCriteria), and descriptions under 160 characters.';
 
 /** How much of the document a repair keeps: enough to name items, far less than the first call. */
 /** True when the answer already parses as JSON, so only its shape was wrong. */
@@ -283,7 +305,9 @@ export const generateJson = async <S extends z.ZodType>(
   const usage = { inputTokens: 0, outputTokens: 0 };
 
   // A retry after a transport error may only start when a whole request still fits
-  let completion = await complete(client, model, messages, started, runtime, limits, Math.max(0, hardLimitMs - timeoutMs));
+  const extras: CallExtras = { effort: options.effort, onText: options.onText, onThinking: options.onThinking };
+  let completion = await complete(client, model, messages, started, runtime, limits, Math.max(0, hardLimitMs - timeoutMs), extras);
+  let repaired: GenerateResult<unknown>['repaired'];
   usage.inputTokens += completion.inputTokens;
   usage.outputTokens += completion.outputTokens;
 
@@ -292,17 +316,21 @@ export const generateJson = async <S extends z.ZodType>(
     const remaining = hardLimitMs - (runtime.now() - started);
     if (remaining > 30_000) {
       const problem = completion.finishReason === 'length' ? CUT_OFF_HINT : parsed.problem;
+      repaired = completion.finishReason === 'length' ? 'cut_off' : 'shape';
+      const firstThinking = completion.thinking;
       // The first answer was valid JSON, so only its shape was wrong: repair from a short digest of the
       // document instead of paying for the whole document again (a plan's input is the expensive part).
       const base = isJsonObject(completion.content) ? buildRepairDigest(messages) : messages;
       const repairLimits: CallLimits = { ...limits, timeoutMs: Math.min(timeoutMs, remaining - 5000) };
-      completion = await complete(client, model, buildRepairMessages(base, completion.content, problem), started, runtime, repairLimits, 0);
+      completion = await complete(client, model, buildRepairMessages(base, completion.content, problem), started, runtime, repairLimits, 0, { effort: options.effort, onText: options.onText });
       usage.inputTokens += completion.inputTokens;
       usage.outputTokens += completion.outputTokens;
+      // The understanding came from reading the documents, which only the first request did
+      completion.thinking = completion.thinking ?? firstThinking;
       parsed = parseJsonWith(schema, completion.content);
     }
   }
   if (!parsed.ok) throw new AiReviewError('The AI provider did not return a usable answer twice in a row. Try again, or use a shorter document.', 'AI_INVALID_OUTPUT');
 
-  return { output: parsed.output, model, usage };
+  return { output: parsed.output, model, usage, ...(completion.thinking ? { thinking: completion.thinking } : {}), ...(repaired ? { repaired } : {}) };
 };

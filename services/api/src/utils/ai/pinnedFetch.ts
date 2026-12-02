@@ -7,7 +7,8 @@ import { resolveSafeEndpoint, type SafeEndpoint } from './urlGuard.js';
 // DNS rebinding between validation and the request, refuses redirects, and only talks to the same
 // origin and path prefix as the configured base URL.
 
-const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+// A streamed plan arrives as many small events (about 8 MB of events for the largest answer allowed)
+const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 /*
  * Socket backstop only. A Claude answer is not streamed, so the socket is silent until the whole answer is written:
  * an idle timer shorter than the longest call cuts every long answer off (a 48-task plan was stopped at exactly
@@ -48,6 +49,8 @@ const requestOnce = (endpoint: SafeEndpoint, url: URL, method: string, headers: 
     const port = Number(endpoint.url.port) || 443;
     const servername = net.isIP(host) ? undefined : host;
     let settled = false;
+    // Set once the body stream exists: errors after the headers end the stream instead of the promise
+    let streamFailed: (error: unknown) => void = () => undefined;
     const cleanup = () => signal?.removeEventListener('abort', abort);
     const fail = (error: unknown) => {
       if (settled) return;
@@ -58,7 +61,7 @@ const requestOnce = (endpoint: SafeEndpoint, url: URL, method: string, headers: 
     const succeed = (response: Response) => {
       if (settled) return;
       settled = true;
-      cleanup();
+      // The abort listener stays until the body ends: aborting must still stop a streaming answer
       resolve(response);
     };
     const abort = () => {
@@ -91,32 +94,60 @@ const requestOnce = (endpoint: SafeEndpoint, url: URL, method: string, headers: 
         fail(new Error('The AI endpoint redirected the request'));
         return;
       }
-      const chunks: Buffer[] = [];
+      const responseHeaders = new Headers();
+      for (const [key, value] of Object.entries(response.headers)) {
+        if (value !== undefined) responseHeaders.set(key, Array.isArray(value) ? value.join(', ') : value);
+      }
+      // The body is handed over as it arrives (a streamed answer shows progress, and a long answer keeps the
+      // socket busy); it is still capped, and an abort or a socket error ends it with that error.
       let size = 0;
-      response.on('data', (chunk: Buffer) => {
-        size += chunk.length;
-        if (size > MAX_RESPONSE_BYTES) {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          streamFailed = (error: unknown) => {
+            try {
+              controller.error(error);
+            } catch {
+              // Already closed
+            }
+          };
+          response.on('data', (chunk: Buffer) => {
+            size += chunk.length;
+            if (size > MAX_RESPONSE_BYTES) {
+              response.destroy();
+              streamFailed(new Error('The AI response was too large'));
+              return;
+            }
+            controller.enqueue(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+          });
+          response.on('error', error => {
+            cleanup();
+            streamFailed(error);
+          });
+          response.on('end', () => {
+            cleanup();
+            try {
+              controller.close();
+            } catch {
+              // Already failed
+            }
+          });
+        },
+        cancel() {
+          cleanup();
           response.destroy();
-          fail(new Error('The AI response was too large'));
-          return;
-        }
-        chunks.push(chunk);
+        },
       });
-      response.on('error', fail);
-      response.on('end', () => {
-        const responseHeaders = new Headers();
-        for (const [key, value] of Object.entries(response.headers)) {
-          if (value !== undefined) responseHeaders.set(key, Array.isArray(value) ? value.join(', ') : value);
-        }
-        succeed(new Response(Buffer.concat(chunks), {
-          status: response.statusCode ?? 502,
-          statusText: response.statusMessage ?? '',
-          headers: responseHeaders,
-        }));
-      });
+      succeed(new Response(body, {
+        status: response.statusCode ?? 502,
+        statusText: response.statusMessage ?? '',
+        headers: responseHeaders,
+      }));
     });
 
-    request.on('error', fail);
+    request.on('error', error => {
+      fail(error);
+      streamFailed(error);
+    });
     request.setTimeout(REQUEST_TIMEOUT_MS, () => request.destroy(new Error('The AI request timed out')));
     if (signal) {
       if (signal.aborted) {

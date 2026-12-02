@@ -260,11 +260,11 @@
       "team_other": "{{count}} people"
     },
     "model": "AI model",
-    "modelHintOpus": "Best plans. Takes longer on long documents.",
-    "modelHintSonnet": "Faster and cheaper. Good for most documents.",
+    "modelHintOpus": "Can take 3–4 minutes on long documents.",
+    "modelHintSonnet": "About 1–2 minutes for a long specification.",
     "models": {
-      "claude-opus-5-5": "Claude Opus 5.5 (best)",
-      "claude-sonnet-5-5": "Claude Sonnet 5.5 (faster)"
+      "claude-opus-5-5": "Claude Opus 5.5 (most thorough, slower)",
+      "claude-sonnet-5-5": "Claude Sonnet 5.5 (recommended, faster)"
     }
   },
   "notice": {
@@ -298,7 +298,15 @@
     "cancel": "Cancel",
     "cancelling": "Cancelling…",
     "titleRules": "Building your project from the document",
-    "documents": "{{count}} documents: {{names}}"
+    "documents": "{{count}} documents: {{names}}",
+    "live": {
+      "reading": "Reading the documents…",
+      "analyzing": "Analyzing the documents…",
+      "writing": "Writing the plan…",
+      "checking": "Checking the plan…",
+      "saving": "Saving the plan…",
+      "counts": "{{sprints}} · {{tasks}} · {{subtasks}} so far"
+    }
   },
   "errors": {
     "loadFailed": "We could not load the plan. Check your connection and try again.",
@@ -410,5 +418,107 @@
     "deleteError": "We could not delete it. Try again.",
     "loadMore": "Load more",
     "loadingMore": "Loading…"
+  },
+  "insight": {
+    "title": "How TaskMan made this plan",
+    "stepsLabel": "Steps taken",
+    "engines": {
+      "ai": "AI (Claude)",
+      "rules": "Python rules, no AI",
+      "backlog": "Exact import, no AI"
+    },
+    "noAi": "No AI used",
+    "steps": {
+      "read": "Read the documents",
+      "route": "Chose the engine",
+      "analyze": "Analyzed",
+      "repair": "Fixed the first answer",
+      "finalize": "Checked and finalized"
+    },
+    "routeTitle": "Chose the engine: {{engine}}",
+    "reasons": {
+      "chosen": "You picked this engine.",
+      "backlog": "The document already is a backlog, so it was imported as written. No AI.",
+      "default": "AI is not available here, so the Python engine was used.",
+      "fallback": "The document did not look like a finished backlog, so the AI read it."
+    },
+    "analyzeAi": "Analyzed by {{model}}",
+    "analyzeRules": "Analyzed by rules, no AI",
+    "analyzeBacklog": "Read as a backlog, no AI",
+    "tokens": "{{input}} in · {{output}} out (tokens)",
+    "streamed": "Streamed live",
+    "repairReasons": {
+      "cut_off": "The first answer was cut off, so it was completed.",
+      "shape": "The first answer did not match the plan format, so it was corrected."
+    },
+    "renamed": "The project name or key was changed because it was taken.",
+    "shortened": "Shortened",
+    "pictures": "Read from pictures",
+    "filesTitle": "Documents",
+    "showThinking": "Show Claude’s reasoning",
+    "hideThinking": "Hide Claude’s reasoning",
+    "thinkingLabel": "Claude’s reasoning",
+    "approachTitle": "TaskMan’s understanding",
+    "findingsTitle": "What was found",
+    "duration": {
+      "lt": "under 0.1 s",
+      "s": "{{value}} s",
+      "min": "{{min}} min",
+      "minSec": "{{min}} min {{sec}} s"
+    },
+    "kinds": {
+      "pdf": "PDF",
+      "docx": "Word",
+      "pptx": "PowerPoint",
+      "text": "Text"
+    },
+    "count": {
+      "file_one": "{{count}} document",
+      "file_other": "{{count}} documents",
+      "sprint_one": "{{count}} sprint",
+      "sprint_other": "{{count}} sprints",
+      "task_one": "{{count}} task",
+      "task_other": "{{count}} tasks",
+      "subtask_one": "{{count}} subtask",
+      "subtask_other": "{{count}} subtasks",
+      "criterion_one": "{{count}} acceptance criterion",
+      "criterion_other": "{{count}} acceptance criteria",
+      "point_one": "{{count}} story point",
+      "point_other": "{{count}} story points",
+      "char_one": "{{count}} character",
+      "char_other": "{{count}} characters",
+      "picturePdf_one": "{{count}} document read from pictures",
+      "picturePdf_other": "{{count}} documents read from pictures"
+    },
+    "findings": {
+      "headings_one": "{{count}} heading in the document",
+      "headings_other": "{{count}} headings in the document",
+      "requirements_one": "{{count}} requirement found",
+      "requirements_other": "{{count}} requirements found",
+      "user_stories_one": "{{count}} user story found",
+      "user_stories_other": "{{count}} user stories found",
+      "moscow_one": "{{count}} item with a MoSCoW priority",
+      "moscow_other": "{{count}} items with a MoSCoW priority",
+      "roadmap_phases_one": "{{count}} roadmap phase found",
+      "roadmap_phases_other": "{{count}} roadmap phases found",
+      "criteria_lines_one": "{{count}} acceptance-criteria line found",
+      "criteria_lines_other": "{{count}} acceptance-criteria lines found",
+      "backlog_sprints_one": "{{count}} sprint read from the backlog",
+      "backlog_sprints_other": "{{count}} sprints read from the backlog",
+      "backlog_tasks_one": "{{count}} task read from the backlog",
+      "backlog_tasks_other": "{{count}} tasks read from the backlog",
+      "backlog_subtasks_one": "{{count}} subtask read from the backlog",
+      "backlog_subtasks_other": "{{count}} subtasks read from the backlog",
+      "duplicates_merged_one": "{{count}} duplicate merged",
+      "duplicates_merged_other": "{{count}} duplicates merged",
+      "items_capped_one": "{{count}} item left out to keep the plan a workable size",
+      "items_capped_other": "{{count}} items left out to keep the plan a workable size",
+      "sprints_capped_one": "{{count}} sprint left out to keep the plan a workable size",
+      "sprints_capped_other": "{{count}} sprints left out to keep the plan a workable size",
+      "other_documents_in_backlog_one": "{{count}} other document read alongside the backlog",
+      "other_documents_in_backlog_other": "{{count}} other documents read alongside the backlog",
+      "pictures_skipped_one": "{{count}} picture skipped (only text is read)",
+      "pictures_skipped_other": "{{count}} pictures skipped (only text is read)"
+    }
   }
 }

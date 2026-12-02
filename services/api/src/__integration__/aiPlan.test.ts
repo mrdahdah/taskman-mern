@@ -232,7 +232,7 @@ describe('generating a plan', () => {
     expect(user.slice(0, user.indexOf(`<<<BEGIN ${boundary}`))).toContain('Mobile first');
     expect(messages[0].content).toContain('Modern Standard Arabic');
     // The provider call gets the whole plan budget (DEFAULT_PLAN_TIMEOUT_SECONDS: 270 s, inside the 300 s function limit)
-    expect(options).toMatchObject({ maxTokens: 8192, timeoutMs: DEFAULT_PLAN_TIMEOUT_SECONDS * 1000 });
+    expect(options).toMatchObject({ maxTokens: 32_000, timeoutMs: DEFAULT_PLAN_TIMEOUT_SECONDS * 1000 });
   });
 
   it('AC-005: defaults to two-week sprints starting on the next Monday', async () => {
@@ -1116,6 +1116,13 @@ describe('the rules engine (no AI)', () => {
     expect(done.plan.sprints[0]).toMatchObject({ startDate: '2031-01-06', endDate: '2031-01-19' });
     // A dependency on an unknown ref is dropped, the others kept
     expect(done.plan.items.map((item: Json) => item.dependsOn)).toEqual([[], ['S0-T01'], ['S0-T01', 'S0-T02']]);
+    // How it was made: read -> routed to the exact import (no AI) -> imported -> finalized with the counts
+    expect(done.trace.engine).toBe('backlog');
+    expect(done.trace.steps.map((step: Json) => step.key)).toEqual(['read', 'route', 'analyze', 'finalize']);
+    expect(done.trace.steps[1].facts).toEqual({ engine: 'backlog', reason: 'backlog' });
+    expect(done.trace.steps[3].facts).toMatchObject({ sprints: 1, tasks: 3, subtasks: 1 });
+    expect(done.trace.files[0]).toMatchObject({ name: 'backlog.txt', pictures: false });
+    expect(done.live).toBeNull();
 
     const created = await createPlan(team.owner, done._id);
     expect(created.status).toBe(201);

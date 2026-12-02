@@ -360,12 +360,25 @@ class PlanContract(LenientModel):
         return self
 
 
+class TraceFinding(StrictModel):
+    code: str = Field(pattern=r"^[a-z_]{2,40}$")
+    count: int | None = None
+
+
+class PlanTrace(StrictModel):
+    """What the engine found, for the plan's "How this plan was made" view (never changes the plan)."""
+
+    findings: list[TraceFinding] = Field(default_factory=list, max_length=20)
+    explain: list[str] = Field(default_factory=list, max_length=8)
+
+
 class AnalyzeResponse(StrictModel):
     contractVersion: Literal[1] = 1
     requestId: str
     plan: PlanContract
     analyzer: AnalyzerInfo
     warnings: list[str] = Field(default_factory=list)
+    trace: PlanTrace | None = None
 
 
 class AnalyzerError(Exception):

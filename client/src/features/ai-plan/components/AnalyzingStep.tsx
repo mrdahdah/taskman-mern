@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FileText, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Spinner, Stepper, Surface } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { chunkProgress, phaseIndex } from '../lib/progress';
 import { sourcesOf } from '../lib/plan';
-import type { AiPlan } from '../types';
+import type { AiPlan, PlanLive } from '../types';
 
 const useElapsedSeconds = (since: string | null | undefined): number => {
   const [now, setNow] = useState(() => Date.now());
@@ -16,6 +16,21 @@ const useElapsedSeconds = (since: string | null | undefined): number => {
   const started = since ? new Date(since).getTime() : now;
   return Math.max(0, Math.floor((now - started) / 1000));
 };
+
+/** The live counters, refreshed at most once per `ms` so the numbers do not flicker or flood a screen reader. */
+const useThrottledLive = (live: PlanLive | null | undefined, ms = 1000): PlanLive | null => {
+  const [shown, setShown] = useState<PlanLive | null>(live ?? null);
+  const last = useRef(0);
+  useEffect(() => {
+    if (!live) return undefined;
+    const wait = Math.max(0, last.current + ms - Date.now());
+    const timer = setTimeout(() => { last.current = Date.now(); setShown(live); }, wait);
+    return () => clearTimeout(timer);
+  }, [live, ms]);
+  return live ? shown : null;
+};
+
+const LIVE_STEP: Record<PlanLive['phase'], number> = { reading: 0, analyzing: 1, writing: 2, checking: 2, saving: 2 };
 
 interface AnalyzingStepProps {
   plan: AiPlan;
@@ -29,7 +44,8 @@ export const AnalyzingStep = ({ plan, cancelling, timedOut, onCancel }: Analyzin
   const { t } = useTranslation('aiPlan');
   const elapsed = useElapsedSeconds(plan.startedAt ?? plan.createdAt);
   const pages = chunkProgress(plan);
-  const current = phaseIndex(plan.status, elapsed, pages);
+  const live = useThrottledLive(plan.live);
+  const current = live ? LIVE_STEP[live.phase] : phaseIndex(plan.status, elapsed, pages);
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(elapsed % 60).padStart(2, '0');
   const rules = plan.options.engine === 'rules';
@@ -49,7 +65,17 @@ export const AnalyzingStep = ({ plan, cancelling, timedOut, onCancel }: Analyzin
         <h2 className="flex items-center gap-3 text-lg font-semibold text-text-strong">
           <Spinner decorative /> {t(rules ? 'analyzing.titleRules' : 'analyzing.title')}
         </h2>
-        <p className="text-sm text-text-body">{t(`analyzing.phase.${current}`)}</p>
+        <p className="text-sm text-text-body">{live ? t(`analyzing.live.${live.phase}`) : t(`analyzing.phase.${current}`)}</p>
+        {live && (
+          // Always one line tall, so the card does not jump when the counters appear
+          <p className="min-h-5 text-sm tabular-nums text-text-subtle">
+            {live.phase === 'writing' && live.sprints + live.tasks + live.subtasks > 0 && t('analyzing.live.counts', {
+              sprints: t('insight.count.sprint', { count: live.sprints }),
+              tasks: t('insight.count.task', { count: live.tasks }),
+              subtasks: t('insight.count.subtask', { count: live.subtasks }),
+            })}
+          </p>
+        )}
         {pages && <p className="text-sm tabular-nums text-text-subtle">{t('analyzing.pages', { done: pages.done, total: pages.total })}</p>}
       </div>
 

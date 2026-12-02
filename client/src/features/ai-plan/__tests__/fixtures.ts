@@ -58,3 +58,31 @@ export const makeAiPlan = (overrides: Partial<AiPlan> = {}): AiPlan => ({
   plan: makePlan(),
   ...overrides,
 });
+
+export const makeAiTrace = (overrides: Partial<NonNullable<AiPlan['trace']>> = {}): NonNullable<AiPlan['trace']> => ({
+  engine: 'ai',
+  model: 'claude-sonnet-5-5',
+  files: [{ name: 'spec.pdf', kind: 'pdf', chars: 8200, truncated: false, pictures: false }],
+  steps: [
+    { key: 'read', ms: 300, facts: { files: 1, chars: 8200, pictures: 0, truncated: false } },
+    { key: 'route', ms: 5, facts: { engine: 'ai', reason: 'chosen' } },
+    { key: 'analyze', ms: 135_000, facts: { model: 'claude-sonnet-5-5', inputTokens: 1500, outputTokens: 700, streamed: true } },
+    { key: 'finalize', ms: 800, facts: { sprints: 2, tasks: 3, subtasks: 2, criteria: 5, points: 13, renamed: false } },
+  ],
+  approach: ['I read the specification as a shop with two phases.', 'I grouped payments into the second sprint.'],
+  findings: [],
+  ...overrides,
+});
+
+export const makeRulesTrace = (): NonNullable<AiPlan['trace']> => makeAiTrace({
+  engine: 'rules',
+  model: 'rules',
+  steps: [
+    { key: 'read', ms: 100, facts: { files: 1, chars: 500 } },
+    { key: 'route', ms: 1, facts: { engine: 'rules', reason: 'default' } },
+    { key: 'analyze', ms: 40, facts: {} },
+    { key: 'finalize', ms: 20, facts: { sprints: 1, tasks: 4 } },
+  ],
+  approach: ['Requirements were grouped by heading.'],
+  findings: [{ code: 'headings', count: 4 }, { code: 'duplicates_merged', count: 1 }, { code: 'unknown_code', count: 9 }],
+});

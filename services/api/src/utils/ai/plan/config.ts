@@ -15,8 +15,14 @@ export const DEFAULT_RULES_MAX_CHARS = 100_000;
 export const DEFAULT_PLAN_MAX_MB = 4;
 /** Documents one plan may be made from (all of them are read in one request). */
 export const MAX_PLAN_FILES = 10;
-/** Output budget for one plan. qwen-plus accepts up to 8192 in every mode; raise it for models that allow more. */
-export const DEFAULT_PLAN_MAX_OUTPUT_TOKENS = 8192;
+/**
+ * Output budget for one plan, Claude's thinking included. A full plan from a long specification (40+ tasks with
+ * subtasks) is about 20,000 tokens of JSON: a smaller budget cut the answer off, and the shortened retry that
+ * followed took as long again and dropped the subtasks.
+ */
+export const DEFAULT_PLAN_MAX_OUTPUT_TOKENS = 32_000;
+/** Claude model for plans unless the person chose one: Sonnet writes plans as well as Opus, in about half the time. */
+export const DEFAULT_PLAN_MODEL = 'claude-sonnet-5-5';
 /* One generation may take this long before it is given up. The Vercel function limit is 300 s: the run must
  * end (and record its failure) inside it, so the provider gets 270 s and the rest is left for the upload and the save. */
 export const DEFAULT_PLAN_TIMEOUT_SECONDS = 270;

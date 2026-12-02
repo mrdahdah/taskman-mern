@@ -280,6 +280,13 @@ const buildPlanSchema = (lenient: boolean) => {
     items: list(item, PLAN_LIMITS.items, 'items').refine(entries => entries.length > 0, 'the plan needs at least one item'),
     assumptions: strings(PLAN_LIMITS.notes, PLAN_LIMITS.note, lenient),
     risks: strings(PLAN_LIMITS.notes, PLAN_LIMITS.note, lenient),
+    // The model's own summary of how it read the documents: kept for the plan's trace, never part of the plan
+    // (finalizePlan builds a new object without it). Only the model's answer carries it.
+    ...(lenient ? { approach: z.unknown().optional() } : {}),
+  }).transform(({ approach, ...plan }) => {
+    // Present only when the model wrote one, so a plan without it parses exactly as before
+    const lines = approach === undefined ? [] : strings(6, PLAN_LIMITS.note, true).parse(approach);
+    return lines.length > 0 ? { ...plan, approach: lines } : plan;
   });
 };
 
