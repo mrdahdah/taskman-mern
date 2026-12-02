@@ -15,6 +15,7 @@ jest.mock('../api', () => ({
 type Listener = (update: { planId: string; status: string }) => void;
 let onUpdate: Listener = () => undefined;
 jest.mock('../lib/planSocket', () => ({
+  ...jest.requireActual('../lib/planSocket'),
   subscribePlanUpdates: (listener: Listener, onConnection: (connected: boolean) => void) => {
     onUpdate = listener;
     // Connected at once: the hook makes its catch-up read

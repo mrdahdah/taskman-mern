@@ -260,11 +260,11 @@
       "team_other": "{{count}} personnes"
     },
     "model": "Modèle d’IA",
-    "modelHintOpus": "Les meilleurs plans. Plus lent sur les longs documents.",
-    "modelHintSonnet": "Plus rapide et moins cher. Convient à la plupart des documents.",
+    "modelHintOpus": "Peut prendre 3 à 4 minutes sur de longs documents.",
+    "modelHintSonnet": "Environ 1 à 2 minutes pour un long cahier des charges.",
     "models": {
-      "claude-opus-5-5": "Claude Opus 5.5 (le meilleur)",
-      "claude-sonnet-5-5": "Claude Sonnet 5.5 (plus rapide)"
+      "claude-opus-5-5": "Claude Opus 5.5 (le plus minutieux, plus lent)",
+      "claude-sonnet-5-5": "Claude Sonnet 5.5 (recommandé, plus rapide)"
     }
   },
   "notice": {
@@ -298,7 +298,15 @@
     "cancel": "Annuler",
     "cancelling": "Annulation…",
     "titleRules": "Construction de votre projet à partir du document",
-    "documents": "{{count}} documents : {{names}}"
+    "documents": "{{count}} documents : {{names}}",
+    "live": {
+      "reading": "Lecture des documents…",
+      "analyzing": "Analyse des documents…",
+      "writing": "Rédaction du plan…",
+      "checking": "Vérification du plan…",
+      "saving": "Enregistrement du plan…",
+      "counts": "{{sprints}} · {{tasks}} · {{subtasks}} pour l’instant"
+    }
   },
   "errors": {
     "loadFailed": "Nous n’avons pas pu charger le plan. Vérifiez votre connexion et réessayez.",
@@ -410,5 +418,107 @@
     "deleteError": "Impossible de la supprimer. Réessayez.",
     "loadMore": "Afficher plus",
     "loadingMore": "Chargement…"
+  },
+  "insight": {
+    "title": "Comment TaskMan a fait ce plan",
+    "stepsLabel": "Étapes suivies",
+    "engines": {
+      "ai": "IA (Claude)",
+      "rules": "Règles Python, sans IA",
+      "backlog": "Import exact, sans IA"
+    },
+    "noAi": "Sans IA",
+    "steps": {
+      "read": "Lecture des documents",
+      "route": "Choix du moteur",
+      "analyze": "Analyse",
+      "repair": "Correction de la première réponse",
+      "finalize": "Vérification et finalisation"
+    },
+    "routeTitle": "Moteur choisi : {{engine}}",
+    "reasons": {
+      "chosen": "Vous avez choisi ce moteur.",
+      "backlog": "Le document est déjà un backlog : il a été importé tel quel, sans IA.",
+      "default": "L’IA n’est pas disponible ici, le moteur Python a donc été utilisé.",
+      "fallback": "Le document ne ressemblait pas à un backlog terminé, l’IA l’a donc lu."
+    },
+    "analyzeAi": "Analysé par {{model}}",
+    "analyzeRules": "Analysé par des règles, sans IA",
+    "analyzeBacklog": "Lu comme un backlog, sans IA",
+    "tokens": "{{input}} en entrée · {{output}} en sortie (jetons)",
+    "streamed": "Reçu en direct",
+    "repairReasons": {
+      "cut_off": "La première réponse était coupée, elle a donc été complétée.",
+      "shape": "La première réponse ne respectait pas le format du plan, elle a donc été corrigée."
+    },
+    "renamed": "Le nom ou la clé du projet a changé car il était déjà pris.",
+    "shortened": "Raccourci",
+    "pictures": "Lu à partir d’images",
+    "filesTitle": "Documents",
+    "showThinking": "Afficher le raisonnement de Claude",
+    "hideThinking": "Masquer le raisonnement de Claude",
+    "thinkingLabel": "Raisonnement de Claude",
+    "approachTitle": "Ce que TaskMan a compris",
+    "findingsTitle": "Ce qui a été trouvé",
+    "duration": {
+      "lt": "moins de 0,1 s",
+      "s": "{{value}} s",
+      "min": "{{min}} min",
+      "minSec": "{{min}} min {{sec}} s"
+    },
+    "kinds": {
+      "pdf": "PDF",
+      "docx": "Word",
+      "pptx": "PowerPoint",
+      "text": "Texte"
+    },
+    "count": {
+      "file_one": "{{count}} document",
+      "file_other": "{{count}} documents",
+      "sprint_one": "{{count}} sprint",
+      "sprint_other": "{{count}} sprints",
+      "task_one": "{{count}} tâche",
+      "task_other": "{{count}} tâches",
+      "subtask_one": "{{count}} sous-tâche",
+      "subtask_other": "{{count}} sous-tâches",
+      "criterion_one": "{{count}} critère d’acceptation",
+      "criterion_other": "{{count}} critères d’acceptation",
+      "point_one": "{{count}} point d’effort",
+      "point_other": "{{count}} points d’effort",
+      "char_one": "{{count}} caractère",
+      "char_other": "{{count}} caractères",
+      "picturePdf_one": "{{count}} document lu à partir d’images",
+      "picturePdf_other": "{{count}} documents lus à partir d’images"
+    },
+    "findings": {
+      "headings_one": "{{count}} titre dans le document",
+      "headings_other": "{{count}} titres dans le document",
+      "requirements_one": "{{count}} exigence trouvée",
+      "requirements_other": "{{count}} exigences trouvées",
+      "user_stories_one": "{{count}} user story trouvée",
+      "user_stories_other": "{{count}} user stories trouvées",
+      "moscow_one": "{{count}} élément avec une priorité MoSCoW",
+      "moscow_other": "{{count}} éléments avec une priorité MoSCoW",
+      "roadmap_phases_one": "{{count}} phase de feuille de route trouvée",
+      "roadmap_phases_other": "{{count}} phases de feuille de route trouvées",
+      "criteria_lines_one": "{{count}} ligne de critères d’acceptation trouvée",
+      "criteria_lines_other": "{{count}} lignes de critères d’acceptation trouvées",
+      "backlog_sprints_one": "{{count}} sprint lu dans le backlog",
+      "backlog_sprints_other": "{{count}} sprints lus dans le backlog",
+      "backlog_tasks_one": "{{count}} tâche lue dans le backlog",
+      "backlog_tasks_other": "{{count}} tâches lues dans le backlog",
+      "backlog_subtasks_one": "{{count}} sous-tâche lue dans le backlog",
+      "backlog_subtasks_other": "{{count}} sous-tâches lues dans le backlog",
+      "duplicates_merged_one": "{{count}} doublon fusionné",
+      "duplicates_merged_other": "{{count}} doublons fusionnés",
+      "items_capped_one": "{{count}} élément écarté pour garder un plan de taille raisonnable",
+      "items_capped_other": "{{count}} éléments écartés pour garder un plan de taille raisonnable",
+      "sprints_capped_one": "{{count}} sprint écarté pour garder un plan de taille raisonnable",
+      "sprints_capped_other": "{{count}} sprints écartés pour garder un plan de taille raisonnable",
+      "other_documents_in_backlog_one": "{{count}} autre document lu avec le backlog",
+      "other_documents_in_backlog_other": "{{count}} autres documents lus avec le backlog",
+      "pictures_skipped_one": "{{count}} image ignorée (seul le texte est lu)",
+      "pictures_skipped_other": "{{count}} images ignorées (seul le texte est lu)"
+    }
   }
 }

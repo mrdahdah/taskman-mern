@@ -188,7 +188,7 @@ describe('choosing the document', () => {
     const base = { projectName: '', projectKey: '', sprintLengthWeeks: 2, startDate: '', teamSize: '', extraInstructions: '', language: 'en' as const };
     expect(uploadFields({ ...base, engine: 'ai', model: 'claude-sonnet-5-5' })).toContainEqual(['model', 'claude-sonnet-5-5']);
     expect(uploadFields({ ...base, engine: 'rules', model: 'claude-sonnet-5-5' }).some(([name]) => name === 'model')).toBe(false);
-    expect(uploadFields({ ...base, engine: 'ai' }).some(([name]) => name === 'model')).toBe(false);
+    expect(uploadFields({ ...base, engine: 'ai' })).toContainEqual(['model', 'claude-sonnet-5-5']);
   });
 
   it('sends only the options that were filled in', () => {

@@ -7,12 +7,19 @@ export interface PlanEventSource {
   status: string;
   createdBy: unknown;
   progress?: { total: number; done: number } | null;
+  live?: { phase: string; sprints: number; tasks: number; subtasks: number; chars: number; at: Date | string } | null;
 }
 
 export interface PlanUpdatedEvent {
   rooms: string[];
   event: string;
-  payload: { planId: string; status: string; progress?: { total: number; done: number } };
+  payload: {
+    planId: string;
+    status: string;
+    progress?: { total: number; done: number };
+    /** Live counters of a plan being written: the page updates them without asking for the plan again */
+    live?: { phase: string; sprints: number; tasks: number; subtasks: number; chars: number; at: string };
+  };
 }
 
 /**
@@ -26,7 +33,14 @@ export const planUpdatedEvent = (plan: PlanEventSource): PlanUpdatedEvent => {
   return {
     rooms: [rooms.user(plan.createdBy)],
     event: 'plan:updated',
-    payload: { planId: String(plan._id), status: plan.status, ...(progress ? { progress } : {}) },
+    payload: {
+      planId: String(plan._id),
+      status: plan.status,
+      ...(progress ? { progress } : {}),
+      ...(plan.live && plan.status === 'running'
+        ? { live: { phase: plan.live.phase, sprints: plan.live.sprints, tasks: plan.live.tasks, subtasks: plan.live.subtasks, chars: plan.live.chars, at: new Date(plan.live.at).toISOString() } }
+        : {}),
+    },
   };
 };
 

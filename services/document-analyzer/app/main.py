@@ -23,8 +23,10 @@ from .contracts import (
     AnalyzerInfo,
     ExtractRequest,
     PlanContract,
+    PlanTrace,
 )
 from .engine import begin_provider_call_count, provider_call_count
+from .explain import explain
 from .idempotency import ResponseCache
 from .limits import Limiter, with_timeout
 from .rules import extract_documents
@@ -210,9 +212,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         started = time.monotonic()
         documents = [(doc.text, doc.fileName) for doc in payload.all_documents()]
         plan, warnings = extract_documents(documents, payload.options)
+        validated = PlanContract.model_validate(plan)
         return AnalyzeResponse(
             requestId=payload.requestId,
-            plan=PlanContract.model_validate(plan),
+            plan=validated,
+            trace=PlanTrace.model_validate(explain([text for text, _ in documents], validated.model_dump(), warnings)),
             analyzer=AnalyzerInfo(
                 engine="rules",
                 sdkVersion="rules-1",

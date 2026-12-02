@@ -3,7 +3,7 @@ import i18n from '@/i18n';
 import { aiPlanApi } from '../api';
 import { readPlanError } from '../lib/file';
 import { tidyPlan } from '../lib/plan';
-import { subscribePlanUpdates } from '../lib/planSocket';
+import { isLiveTick, mergeLiveTick, subscribePlanUpdates } from '../lib/planSocket';
 import type { AiPlan, CreatedFromPlan, PlanApiError, PlanContent, PlanUploadOptions } from '../types';
 
 export type PlanPhase = 'upload' | 'analyzing' | 'review' | 'creating';
@@ -113,7 +113,18 @@ export const useAiProjectPlan = (
       }
     };
     const subscription = subscribePlanUpdates(
-      update => { if (!cancelled && update.planId === planId) void refresh(); },
+      update => {
+        if (cancelled || update.planId !== planId) return;
+        if (isLiveTick(update)) {
+          // Live counters only: merge them, no request. A tick older than what is shown (rank) is ignored.
+          const seen = latest.current;
+          if (seen && seen.id === planId && STATUS_RANK[update.status] < seen.rank) return;
+          latest.current = { id: planId, rank: STATUS_RANK[update.status] };
+          setPlan(current => (current && current._id === planId ? mergeLiveTick(current, update) : current));
+          return;
+        }
+        void refresh();
+      },
       connected => {
         if (cancelled) return;
         setLive(connected);

@@ -54,7 +54,25 @@ export interface AnalyzePlanResult {
   latencyMs: number;
   /** Codes the engine reported, e.g. `structured-backlog` when the document was imported as written */
   warnings?: string[];
+  /** What the rules engine found (stable codes with counts) and its plain explanations, for the plan's trace */
+  findings?: { code: string; count?: number }[];
+  explain?: string[];
 }
+
+/** The analyzer's optional explanation of a plan: bounded and shape-checked, never trusted beyond that. */
+const readTrace = (trace: { findings?: unknown; explain?: unknown } | undefined): Pick<AnalyzePlanResult, 'findings' | 'explain'> => {
+  const findings = Array.isArray(trace?.findings)
+    ? trace.findings.flatMap((entry: unknown) => {
+      const value = entry as { code?: unknown; count?: unknown } | null;
+      if (typeof value?.code !== 'string' || !/^[a-z_]{2,40}$/.test(value.code)) return [];
+      return [{ code: value.code, ...(typeof value.count === 'number' && Number.isFinite(value.count) ? { count: Math.max(0, Math.round(value.count)) } : {}) }];
+    }).slice(0, 20)
+    : [];
+  const explain = Array.isArray(trace?.explain)
+    ? trace.explain.filter((line: unknown): line is string => typeof line === 'string').map(line => line.replace(/\s+/g, ' ').trim().slice(0, 300)).filter(Boolean).slice(0, 8)
+    : [];
+  return { findings, explain };
+};
 
 /** The analyzer imported the document's own backlog as written (sprints, IDs, subtasks, criteria). */
 export const STRUCTURED_BACKLOG = 'structured-backlog';
@@ -253,7 +271,10 @@ const postToAnalyzer = async (
       throw failure('The document analyzer returned an unreadable answer.', 'ANALYZER_INVALID_OUTPUT');
     }
 
-    const envelope = payload as { contractVersion?: unknown; plan?: unknown; warnings?: unknown; analyzer?: { model?: unknown; latencyMs?: unknown } } | null;
+    const envelope = payload as {
+      contractVersion?: unknown; plan?: unknown; warnings?: unknown; analyzer?: { model?: unknown; latencyMs?: unknown };
+      trace?: { findings?: unknown; explain?: unknown };
+    } | null;
     if (!envelope || envelope.contractVersion !== 1) {
       throw failure('The document analyzer returned an unknown contract version.', 'ANALYZER_INVALID_OUTPUT');
     }
@@ -270,6 +291,7 @@ const postToAnalyzer = async (
       warnings: Array.isArray(envelope.warnings)
         ? envelope.warnings.filter((code): code is string => typeof code === 'string' && /^[a-z0-9-]{1,40}$/.test(code)).slice(0, 20)
         : [],
+      ...readTrace(envelope.trace),
     };
   }
 

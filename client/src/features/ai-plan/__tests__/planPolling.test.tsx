@@ -23,6 +23,7 @@ jest.mock('../api', () => ({
 
 // No live channel, so the hook takes its polling path
 jest.mock('../lib/planSocket', () => ({
+  ...jest.requireActual('../lib/planSocket'),
   subscribePlanUpdates: () => ({ connected: false, unsubscribe: () => undefined }),
 }));
 

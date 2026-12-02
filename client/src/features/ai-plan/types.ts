@@ -148,6 +148,39 @@ export interface AiPlan {
   completedAt: string | null;
   /** Only in the detail response, once the plan is ready. */
   plan?: PlanContent | null;
+  /** Live counters while the engine writes the plan (AI mode streams its answer). Null when not running. */
+  live?: PlanLive | null;
+  /** How the plan was made. Present once the plan is ready (and on failure, as far as it got). */
+  trace?: PlanTrace | null;
+}
+
+export type PlanLivePhase = 'reading' | 'analyzing' | 'writing' | 'checking' | 'saving';
+
+export interface PlanLive {
+  phase: PlanLivePhase;
+  sprints: number;
+  tasks: number;
+  subtasks: number;
+  /** Characters of the answer received so far (AI mode). */
+  chars: number;
+  /** ISO time of the last update. */
+  at: string;
+}
+
+export type PlanTraceStepKey = 'read' | 'route' | 'analyze' | 'repair' | 'finalize';
+
+export interface PlanTrace {
+  engine: 'ai' | 'rules' | 'backlog';
+  /** e.g. 'claude-sonnet-5-5', 'claude-opus-5-5', or 'rules'. */
+  model: string;
+  files: { name: string; kind: 'pdf' | 'docx' | 'pptx' | 'text'; chars: number; truncated: boolean; pictures: boolean }[];
+  steps: { key: PlanTraceStepKey; ms: number; facts: Record<string, string | number | boolean> }[];
+  /** The engine's own understanding, already in the plan's language. Show as-is (dir="auto"). */
+  approach: string[];
+  /** Claude's summarized reasoning (AI engine only, may be empty, up to ~6000 chars of plain text). */
+  thinking?: string;
+  /** Rules engine findings (Python and backlog engines): stable codes with counts. */
+  findings: { code: string; count?: number }[];
 }
 
 /** Today's document-plan allowance of the workspace. */
@@ -158,8 +191,10 @@ export interface PlanUsage {
 
 /** What the person chooses on the upload step. Empty values are left out of the request. */
 /** Claude models a plan may be made with in AI mode. */
-export const PLAN_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'] as const;
+export const PLAN_MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5'] as const;
 export type PlanModel = (typeof PLAN_MODELS)[number];
+/** Sonnet is as good as Opus for plans and much faster, so it is the default. */
+export const DEFAULT_PLAN_MODEL: PlanModel = 'claude-sonnet-5-5';
 
 export interface PlanUploadOptions {
   projectName: string;

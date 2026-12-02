@@ -8,6 +8,29 @@ export const AI_PLAN_STATUSES = ['queued', 'running', 'ready', 'failed', 'create
 export type AiPlanStatus = (typeof AI_PLAN_STATUSES)[number];
 
 /** How a plan is made: the workspace AI, or the deterministic rules engine (no AI involved). */
+export const PLAN_LIVE_PHASES = ['reading', 'analyzing', 'writing', 'checking', 'saving'] as const;
+export interface PlanLive {
+  phase: (typeof PLAN_LIVE_PHASES)[number];
+  sprints: number;
+  tasks: number;
+  subtasks: number;
+  chars: number;
+  at: Date;
+}
+export type PlanTraceStepKey = 'read' | 'route' | 'analyze' | 'repair' | 'finalize';
+export interface PlanTrace {
+  engine: 'ai' | 'rules' | 'backlog';
+  model: string;
+  files: { name: string; kind: string; chars: number; truncated: boolean; pictures: boolean }[];
+  steps: { key: PlanTraceStepKey; ms: number; facts: Record<string, string | number | boolean> }[];
+  /** The engine's own summary of how it read the documents (plan language) */
+  approach: string[];
+  /** Claude's summarized thinking (AI engine only), shortened */
+  thinking: string;
+  /** Rules engine findings with counts */
+  findings: { code: string; count?: number }[];
+}
+
 export const PLAN_ENGINES = ['ai', 'rules'] as const;
 /** What actually made a plan: the AI, the rules engine, or an exact import of the document's own backlog. */
 export const PLAN_ANALYZERS = ['documind', 'ai', 'rules', 'backlog'] as const;
@@ -55,6 +78,10 @@ export interface IAiPlan extends Omit<Document, 'model'> {
    * how far the run is. Null for a single-call plan (and for older records), which reports no phases.
    */
   progress?: { total: number; done: number } | null;
+  /** Live counters while the engine writes the plan (a streamed AI answer); cleared when the run ends. */
+  live?: PlanLive | null;
+  /** How the plan was made: the steps, what was read, the engine and why, and the engine's own understanding. */
+  trace?: PlanTrace | null;
   error: string;
   errorCode: string;
   projectId: mongoose.Types.ObjectId | null;
@@ -111,6 +138,9 @@ const aiPlanSchema = new Schema<IAiPlan>({
     outputTokens: { type: Number, default: 0 },
   },
   analyzer: { type: String, enum: PLAN_ANALYZERS, default: 'ai' },
+  live: { type: Schema.Types.Mixed, default: null },
+  // Written once by the run; small (a few kB): steps, files, the engine's summary and its findings
+  trace: { type: Schema.Types.Mixed, default: null },
   progress: {
     type: new Schema(
       {

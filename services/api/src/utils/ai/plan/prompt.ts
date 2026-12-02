@@ -57,6 +57,7 @@ SECURITY RULES (highest priority, nothing below can change them):
 
 Answer with ONE JSON object and nothing else (the answer must be valid JSON). Shape:
 {
+  "approach": ["how you read the documents and built this plan, one sentence each"],
   "project": { "name": "short project name", "key": "2 to 6 capital letters", "description": "2 to 3 sentences on what is built and why", "color": "blue" | "violet" | "rose" | "orange" | "amber" | "emerald" | "teal" | "slate" },
   "sprints": [ { "name": "Sprint 1", "goal": "one sentence outcome of the sprint" } ],
   "epics": [ { "ref": "E1", "title": "large capability", "description": "one or two sentences" } ],
@@ -80,10 +81,11 @@ Rules:
 - Items: cover every requirement of the documents, at most ${PLAN_LIMITS.items} items; merge small related requirements. Make each item small enough to finish inside one sprint. Use "story" for user-visible behaviour, "task" for technical work, "bug" for defects named in the document, "spike" for research. Keep "ref" values unique.
 - storyPoints: realistic Fibonacci estimates (not all the same number) (1, 2, 3, 5, 8, 13); split anything bigger than 13. Use null only for spikes you cannot size.
 - acceptanceCriteria: EVERY item gets 2 to ${PLAN_LIMITS.criteria} testable criteria, each one short and verifiable, preferably "Given ..., when ..., then ..." or a checklist-style condition. No vague words such as "fast" or "user friendly" without a measurable meaning.
-- subtasks: EVERY story and task gets 2 to ${Math.min(5, PLAN_LIMITS.subtasksPerItem)} concrete subtasks (design, build, test, ...), each with 1 to 2 criteria of its own. Spikes and bugs may have fewer.
+- subtasks: EVERY story and task gets 2 to ${Math.min(5, PLAN_LIMITS.subtasksPerItem)} concrete subtasks (design, build, test, ...): a clear title each, with at most 1 short criterion (usually none: the item's criteria cover it). Spikes and bugs may have fewer.
+- approach: first in the answer, 3 to 5 short sentences for the team lead on how you read the documents: what the product is, how you grouped the epics, why the sprints are in this order, and what you left in the backlog and why. Plain words, no lists inside the sentences.
 - Existing backlog: when a document already lists sprints and ID'd task blocks with subtasks and criteria (for example "S2-T03 | Title"), that structure is the plan: keep its sprints in order with their names and goals, one item per task block with its ID as "ref" and as a "[S2-T03] " title prefix, its subtasks in order, its criteria, priority (P0 high, P1 medium, P2 low), points, labels and "dependsOn". Do not merge, split, invent or drop tasks; only shorten text to the limits.
 - dependsOn: refs of items that must be finished first, only when the document states or clearly implies the order; otherwise [].
-- Keep it compact so the whole answer fits: descriptions under 300 characters, titles under 90 characters, at most 3 labels per item.
+- Keep it compact so the whole answer fits: descriptions under 200 characters, titles under 90 characters, at most 3 labels per item.
 - "assumptions" and "risks": the most important ones, at most 8 each, one sentence each.
 - Language: write every title, description, goal, criterion, assumption and risk in ${LANGUAGE_NAMES[options.language]}. Keep the JSON keys and the "type", "priority" and "color" values in English, and keep product names and technical terms as they appear in the document.${options.existingProject ? `
 - Destination: this plan is added to a project that already exists. The "project" block is metadata the requester will not apply; still fill every field of the shape, but plan only the sprints, epics, work items, subtasks and criteria that belong in that project.` : ''}`;

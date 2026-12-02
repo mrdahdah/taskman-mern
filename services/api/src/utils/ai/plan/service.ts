@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import AiPlan, { MAX_PLAN_PREVIEW, type IAiPlan, type PlanEngine } from '../../../models/aiPlanModel.js';
+import AiPlan, { MAX_PLAN_PREVIEW, type IAiPlan, type PlanEngine, type PlanLive, type PlanTrace } from '../../../models/aiPlanModel.js';
 import Project from '../../../models/projectModel.js';
 import Workspace from '../../../models/workspaceModel.js';
 import { generateJson } from '../provider.js';
@@ -10,7 +10,12 @@ import { PLAN_RUN_LIMIT_MS, readAnalyzerConfig, readPlanConfig } from './config.
 import { extractDocumentPlan, looksLikeBacklog, STRUCTURED_BACKLOG, type AnalyzePlanOptions } from './analyzer.js';
 import { publishPlanUpdated } from './events.js';
 import { buildPlanMessages } from './prompt.js';
-import { finalizePlan, modelPlanSchema, type PlanContent, type PlanLanguage } from './schema.js';
+import { countPlan, finalizePlan, modelPlanSchema, type PlanContent, type PlanLanguage } from './schema.js';
+
+const countsOf = (content: PlanContent): { sprints: number; tasks: number; subtasks: number } => {
+  const counts = countPlan(content);
+  return { sprints: counts.sprints, tasks: counts.items, subtasks: counts.subtasks };
+};
 
 // Queues and runs the generation of a project plan from a document. The document text is only ever held in memory:
 // it is handed to `runPlan` by the request that read it and is gone when the generation ends.
@@ -224,6 +229,10 @@ export interface PreparedFile {
    * the pages, in the same single request. Kept in memory only for the run; never stored.
    */
   pdf?: Buffer;
+  /** For the trace: the file's type, its full text length and whether it was shortened */
+  kind?: string;
+  chars?: number;
+  truncated?: boolean;
 }
 
 export interface PreparedDocument {
@@ -231,13 +240,55 @@ export interface PreparedDocument {
   files: PreparedFile[];
   /** Part of any document was left out because of its size. */
   truncated: boolean;
+  /** Time the upload request spent reading the files (for the trace) */
+  readMs?: number;
 }
 
 interface ProviderPlan {
   content: PlanContent;
   model: string;
   usage: { inputTokens: number; outputTokens: number };
+  /** Claude's summarized thinking and its own summary of how it read the documents */
+  thinking?: string;
+  approach?: string[];
+  repaired?: 'cut_off' | 'shape';
 }
+
+/** Claude's thinking shown to people is a summary; it is kept short so the plan record stays small. */
+const MAX_THINKING_CHARS = 6000;
+/** A live counter update at most this often (each one is a database write and a socket message). */
+const LIVE_EVERY_MS = 3000;
+
+/**
+ * Counts what a partly written JSON plan already holds, so the page can show the plan being written.
+ * Approximate on purpose: the last object may be half written.
+ */
+export const countPartialPlan = (text: string): { sprints: number; tasks: number; subtasks: number } => {
+  const count = (pattern: RegExp): number => (text.match(pattern) ?? []).length;
+  const tasks = count(/"storyPoints"\s*:/g);
+  const epics = count(/"ref"\s*:\s*"E\d/g);
+  const titles = count(/"title"\s*:/g);
+  return { sprints: count(/"goal"\s*:/g), tasks, subtasks: Math.max(0, titles - tasks - epics) };
+};
+
+/** Writes the live counters of a running plan, at most every LIVE_EVERY_MS, in order, never failing the run. */
+const liveReporter = (planId: Id) => {
+  let last = 0;
+  let queue: Promise<void> = Promise.resolve();
+  return (live: Omit<PlanLive, 'at'>, force = false): void => {
+    const now = Date.now();
+    if (!force && now - last < LIVE_EVERY_MS) return;
+    last = now;
+    queue = queue.then(async () => {
+      const saved = await AiPlan.findOneAndUpdate(
+        { _id: planId, status: 'running' },
+        { $set: { live: { ...live, at: new Date(now) } } },
+        { returnDocument: 'after' },
+      );
+      if (saved) await publishPlanUpdated(saved);
+    }).catch(() => undefined);
+  };
+};
 
 /** The Claude account a plan runs on, or the safe refusal to store on the plan. */
 const workspaceProviderFor = (workspace: { _id: unknown; ai?: WorkspaceAiSettings }): WorkspaceAiConfig => {
@@ -253,6 +304,7 @@ const runProviderPlan = async (
   document: PreparedDocument,
   config: ReturnType<typeof readPlanConfig>,
   workspace: { _id: unknown; ai?: WorkspaceAiSettings },
+  report: ReturnType<typeof liveReporter> = () => undefined,
 ): Promise<ProviderPlan> => {
   const resolved = workspaceProviderFor(workspace);
   // The model chosen for this plan when it was queued (Opus or Sonnet); anything else keeps the deployment's model
@@ -279,12 +331,28 @@ const runProviderPlan = async (
     const last = messages[messages.length - 1];
     messages[messages.length - 1] = { ...last, pdfs };
   }
+  let thinkingChars = 0;
   const answer = await generateJson(modelPlanSchema, messages, {
     maxTokens: config.maxOutputTokens,
     timeoutMs: config.timeoutMs,
     config: ai,
+    // A plan is mostly structure: medium effort keeps the answer as good and makes it much faster
+    effort: 'medium',
+    onThinking: snapshot => {
+      thinkingChars = snapshot.length;
+      report({ phase: 'analyzing', sprints: 0, tasks: 0, subtasks: 0, chars: thinkingChars });
+    },
+    onText: snapshot => report({ phase: 'writing', ...countPartialPlan(snapshot), chars: snapshot.length }),
   });
-  return { content: answer.output, model: answer.model, usage: answer.usage };
+  const output = answer.output as PlanContent & { approach?: string[] };
+  return {
+    content: output,
+    model: answer.model,
+    usage: answer.usage,
+    ...(answer.thinking ? { thinking: answer.thinking.slice(0, MAX_THINKING_CHARS) } : {}),
+    approach: output.approach ?? [],
+    ...(answer.repaired ? { repaired: answer.repaired } : {}),
+  };
 };
 
 /** The plan options as the analyzer expects them (its `options` block, not the stored shape). */
@@ -308,6 +376,25 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
   );
   if (!plan) return;
 
+  // What the trace says about the run, filled in as it goes (also saved on failure, as far as it got)
+  const files: PlanTrace['files'] = document.files.map(file => ({
+    name: file.fileName,
+    kind: file.kind ?? (file.pdf ? 'pdf' : 'text'),
+    chars: file.chars ?? file.text.length,
+    truncated: Boolean(file.truncated),
+    pictures: Boolean(file.pdf),
+  }));
+  const steps: PlanTrace['steps'] = [{
+    key: 'read',
+    ms: document.readMs ?? 0,
+    facts: { files: files.length, chars: files.reduce((sum, file) => sum + file.chars, 0), pictures: files.filter(file => file.pictures).length, truncated: document.truncated },
+  }];
+  const trace = (engine: PlanTrace['engine'], model: string, extra: Partial<PlanTrace> = {}): PlanTrace => ({
+    engine, model, files, steps, approach: [], thinking: '', findings: [], ...extra,
+  });
+  const report = liveReporter(plan._id);
+  let engineSoFar: PlanTrace['engine'] = plan.options.engine === 'rules' ? 'rules' : 'ai';
+
   try {
     const rules = plan.options.engine === 'rules';
     // The rules engine never touches the AI configuration
@@ -319,19 +406,42 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
     // analyzer in both modes: asking a model to copy hundreds of tickets is slow, and copying is not planning.
     const analyzer = readAnalyzerConfig();
     const backlog = !rules && analyzer.configured && document.files.some(file => looksLikeBacklog(file.text));
-    let generated: ProviderPlan & { engine: 'ai' | 'rules' | 'backlog' } | null = null;
+    report({ phase: 'analyzing', sprints: 0, tasks: 0, subtasks: 0, chars: 0 }, true);
+    let generated: ProviderPlan & { engine: 'ai' | 'rules' | 'backlog'; findings?: PlanTrace['findings'] } | null = null;
     if (rules || backlog) {
+      const started = Date.now();
       const result = await extractDocumentPlan(
         { documents: document.files.map(({ fileName, mimeType, text }) => ({ fileName, mimeType, text })), options: analyzerOptions(plan) },
         analyzer,
       );
       const imported = (result.warnings ?? []).includes(STRUCTURED_BACKLOG);
       if (rules || imported) {
-        generated = { content: result.plan, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, engine: imported ? 'backlog' : 'rules' };
+        engineSoFar = imported ? 'backlog' : 'rules';
+        steps.push({ key: 'route', ms: 0, facts: { engine: engineSoFar, reason: imported ? 'backlog' : (plan.options.engine === 'rules' ? 'chosen' : 'default') } });
+        steps.push({ key: 'analyze', ms: Date.now() - started, facts: { model: 'rules', streamed: false } });
+        generated = {
+          content: result.plan, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, engine: engineSoFar,
+          findings: result.findings ?? [], approach: result.explain ?? [],
+        };
+      } else {
+        steps.push({ key: 'route', ms: Date.now() - started, facts: { engine: 'ai', reason: 'fallback' } });
       }
+    } else {
+      steps.push({ key: 'route', ms: 0, facts: { engine: 'ai', reason: 'chosen' } });
     }
-    generated ??= { ...(await runProviderPlan(plan, document, readPlanConfig(), workspace)), engine: 'ai' };
+    if (!generated) {
+      const started = Date.now();
+      generated = { ...(await runProviderPlan(plan, document, readPlanConfig(), workspace, report)), engine: 'ai' };
+      steps.push({
+        key: 'analyze',
+        ms: Date.now() - started,
+        facts: { model: generated.model, inputTokens: generated.usage.inputTokens, outputTokens: generated.usage.outputTokens, streamed: true },
+      });
+      if (generated.repaired) steps.push({ key: 'repair', ms: 0, facts: { reason: generated.repaired } });
+    }
+    report({ phase: 'checking', ...countsOf(generated.content), chars: 0 }, true);
 
+    const finalizeStarted = Date.now();
     const { names, keys } = await usedProjectNames(plan.workspace);
     const content = finalizePlan(generated.content, {
       startDate: plan.options.startDate,
@@ -343,19 +453,35 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
       takenNames: names,
       takenKeys: keys,
     });
+    const counts = countPlan(content);
+    steps.push({
+      key: 'finalize',
+      ms: Date.now() - finalizeStarted,
+      facts: {
+        sprints: counts.sprints, tasks: counts.items, subtasks: counts.subtasks, criteria: counts.criteria, points: counts.points,
+        renamed: content.project.name !== generated.content.project.name || content.project.key !== generated.content.project.key,
+      },
+    });
     const saved = await AiPlan.findOneAndUpdate(
       { _id: plan._id, status: 'running' },
       {
         $set: {
           status: 'ready', active: false, plan: content, analyzer: generated.engine, model: generated.model, usage: generated.usage, error: '', errorCode: '', completedAt: new Date(),
+          trace: trace(generated.engine, generated.model, {
+            approach: (generated.approach ?? []).slice(0, 8),
+            thinking: generated.thinking ?? '',
+            findings: generated.findings ?? [],
+          }),
         },
         // The run is over: a stored counter would only make the review screen think it is still working
-        $unset: { progress: 1 },
+        $unset: { progress: 1, live: 1 },
       },
       { returnDocument: 'after' },
     );
     if (saved) await publishPlanUpdated(saved);
   } catch (error) {
+    // Keep what is known about the run, so a failure can be understood too
+    await AiPlan.updateOne({ _id: plan._id }, { $set: { trace: trace(engineSoFar, plan.model) }, $unset: { live: 1 } }).catch(() => undefined);
     const known = error instanceof AiReviewError;
     if (!known) console.error('ai plan error:', (error as Error).message);
     const code = known ? error.code : 'AI_PLAN_FAILED';

@@ -18,7 +18,7 @@ import { defaultOptions } from '../lib/options';
 import { cleanKey } from '../lib/plan';
 import { describeApiError } from '../lib/errors';
 import { optionsSummary } from '../lib/summary';
-import { PLAN_MODELS, type PlanApiError, type PlanEngine, type PlanLanguage, type PlanModel, type PlanUploadOptions } from '../types';
+import { DEFAULT_PLAN_MODEL, PLAN_MODELS, type PlanApiError, type PlanEngine, type PlanLanguage, type PlanModel, type PlanUploadOptions } from '../types';
 import type { PlanRequest } from '../hooks/useAiProjectPlan';
 import { DocumentDropzone } from './DocumentDropzone';
 
@@ -256,11 +256,11 @@ export const UploadStep = ({
                 />
               </Field>
               {!rules && (
-                <Field label={t('upload.model')} htmlFor={`${inputId}-model`} hint={t(options.model === 'claude-sonnet-5-5' ? 'upload.modelHintSonnet' : 'upload.modelHintOpus')}>
+                <Field label={t('upload.model')} htmlFor={`${inputId}-model`} hint={t((options.model ?? DEFAULT_PLAN_MODEL) === 'claude-sonnet-5-5' ? 'upload.modelHintSonnet' : 'upload.modelHintOpus')}>
                   <OptionSelect<PlanModel>
                     id={`${inputId}-model`}
                     aria-label={t('upload.model')}
-                    value={options.model ?? 'claude-opus-5-5'}
+                    value={options.model ?? DEFAULT_PLAN_MODEL}
                     options={PLAN_MODELS.map(value => ({ value, label: t(`upload.models.${value}`) }))}
                     onChange={value => change('model', value)}
                     className="max-md:h-11"
