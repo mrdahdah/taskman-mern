@@ -65,7 +65,8 @@ Answer with ONE JSON object and nothing else (the answer must be valid JSON). Sh
       "type": "story" | "task" | "bug" | "spike", "priority": "low" | "medium" | "high", "storyPoints": 1 | 2 | 3 | 5 | 8 | 13,
       "labels": ["short-label"],
       "acceptanceCriteria": ["Given ..., when ..., then ..."],
-      "subtasks": [ { "title": "concrete step", "acceptanceCriteria": ["checklist style condition"] } ] }
+      "subtasks": [ { "title": "concrete step", "acceptanceCriteria": ["checklist style condition"] } ],
+      "dependsOn": ["ref of an item that must be finished first"] }
   ],
   "assumptions": ["..."],
   "risks": ["..."]
@@ -80,6 +81,8 @@ Rules:
 - storyPoints: realistic Fibonacci estimates (not all the same number) (1, 2, 3, 5, 8, 13); split anything bigger than 13. Use null only for spikes you cannot size.
 - acceptanceCriteria: EVERY item gets 2 to ${PLAN_LIMITS.criteria} testable criteria, each one short and verifiable, preferably "Given ..., when ..., then ..." or a checklist-style condition. No vague words such as "fast" or "user friendly" without a measurable meaning.
 - subtasks: EVERY story and task gets 2 to ${Math.min(5, PLAN_LIMITS.subtasksPerItem)} concrete subtasks (design, build, test, ...), each with 1 to 2 criteria of its own. Spikes and bugs may have fewer.
+- Existing backlog: when a document already lists sprints and ID'd task blocks with subtasks and criteria (for example "S2-T03 | Title"), that structure is the plan: keep its sprints in order with their names and goals, one item per task block with its ID as "ref" and as a "[S2-T03] " title prefix, its subtasks in order, its criteria, priority (P0 high, P1 medium, P2 low), points, labels and "dependsOn". Do not merge, split, invent or drop tasks; only shorten text to the limits.
+- dependsOn: refs of items that must be finished first, only when the document states or clearly implies the order; otherwise [].
 - Keep it compact so the whole answer fits: descriptions under 300 characters, titles under 90 characters, at most 3 labels per item.
 - "assumptions" and "risks": the most important ones, at most 8 each, one sentence each.
 - Language: write every title, description, goal, criterion, assumption and risk in ${LANGUAGE_NAMES[options.language]}. Keep the JSON keys and the "type", "priority" and "color" values in English, and keep product names and technical terms as they appear in the document.${options.existingProject ? `

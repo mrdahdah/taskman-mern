@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { CheckCircle2, FileText, FolderKanban, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconTile, Surface, Tag } from '@/components/ds';
+import { cn } from '@/lib/utils';
 import { formatNumber } from '@/i18n/format';
 import { colorStyleOf } from '@/features/projects/lib/appearance';
 import { cleanKey, isValidKey, PLAN_LIMITS, totals } from '../lib/plan';
@@ -37,7 +39,11 @@ export const PlanHeader = ({ plan, source, sources = [], actions, destination = 
   const { t } = useTranslation('aiPlan');
   const counts = totals(plan);
   const keyInvalid = !isValidKey(plan.project.key);
-  const swatch = colorStyleOf(plan.project.color).swatch;
+  const colorStyle = colorStyleOf(plan.project.color);
+  const swatch = colorStyle.swatch;
+  const colorText = t('header.colorLabel', { color: colorStyle.label });
+  const [expanded, setExpanded] = useState(false);
+  const longDescription = plan.project.description.length > 140 || plan.project.description.includes('\n');
   const sourceLine = sources.length > 1
     ? t('header.fromDocuments', { count: sources.length, names: sources.map(item => item.fileName).join(', ') })
     : t('header.source', { name: source.fileName, size: formatFileSize(source.size) });
@@ -92,7 +98,7 @@ export const PlanHeader = ({ plan, source, sources = [], actions, destination = 
               />
             </h2>
             <Tag tone="success"><CheckCircle2 aria-hidden className="size-3.5" /> {t('header.ready')}</Tag>
-            <span aria-hidden className={`size-3 rounded-full ${swatch}`} />
+            <span role="img" aria-label={colorText} title={colorText} className={`size-3.5 shrink-0 rounded-full ring-2 ring-surface-raised outline outline-1 outline-border-strong ${swatch}`} />
           </div>
           {nameProblem && <p role="alert" className="text-xs font-medium text-danger-fg">{nameProblem}</p>}
           <EditableText
@@ -102,8 +108,18 @@ export const PlanHeader = ({ plan, source, sources = [], actions, destination = 
             maxLength={PLAN_LIMITS.projectDescription}
             placeholder={t('header.noDescription')}
             onSave={description => actions.updateProject({ description })}
-            className="text-sm text-text-body"
+            className={cn('text-sm text-text-body', !expanded && 'line-clamp-2')}
           />
+          {longDescription && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(current => !current)}
+              className="rounded-md text-xs font-medium text-primary outline-none hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {expanded ? t('header.showLess') : t('header.showMore')}
+            </button>
+          )}
         </div>
       </div>
 

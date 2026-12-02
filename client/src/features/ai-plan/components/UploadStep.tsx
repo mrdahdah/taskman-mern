@@ -18,7 +18,7 @@ import { defaultOptions } from '../lib/options';
 import { cleanKey } from '../lib/plan';
 import { describeApiError } from '../lib/errors';
 import { optionsSummary } from '../lib/summary';
-import type { PlanApiError, PlanEngine, PlanLanguage, PlanUploadOptions } from '../types';
+import { PLAN_MODELS, type PlanApiError, type PlanEngine, type PlanLanguage, type PlanModel, type PlanUploadOptions } from '../types';
 import type { PlanRequest } from '../hooks/useAiProjectPlan';
 import { DocumentDropzone } from './DocumentDropzone';
 
@@ -228,8 +228,8 @@ export const UploadStep = ({
                   value={String(options.sprintLengthWeeks)}
                   onValueChange={value => change('sprintLengthWeeks', Number(value))}
                   options={WEEKS.map(weeks => ({ value: String(weeks), label: t('upload.weeks', { count: weeks }) }))}
-                  // Four equal parts that fit a phone even with long labels (French, Arabic)
-                  className="flex w-full *:min-w-0 *:flex-1 *:px-1"
+                  // Two by two: the card is narrow, so four labels in a row ran together. Each option keeps its padding and may wrap.
+                  className="grid w-full grid-cols-2 gap-1 *:h-auto *:min-h-9 *:min-w-0 *:justify-center *:px-3 *:py-1.5 *:text-center *:whitespace-normal"
                 />
               </div>
               <Field label={t('upload.startDate')} htmlFor={`${inputId}-start`} error={dateInvalid ? t('upload.startDatePast') : undefined}>
@@ -255,6 +255,18 @@ export const UploadStep = ({
                   className="h-11 rounded-lg border-border-strong bg-surface-raised text-base shadow-none sm:h-9 sm:text-sm"
                 />
               </Field>
+              {!rules && (
+                <Field label={t('upload.model')} htmlFor={`${inputId}-model`} hint={t(options.model === 'claude-sonnet-5-5' ? 'upload.modelHintSonnet' : 'upload.modelHintOpus')}>
+                  <OptionSelect<PlanModel>
+                    id={`${inputId}-model`}
+                    aria-label={t('upload.model')}
+                    value={options.model ?? 'claude-opus-5-5'}
+                    options={PLAN_MODELS.map(value => ({ value, label: t(`upload.models.${value}`) }))}
+                    onChange={value => change('model', value)}
+                    className="max-md:h-11"
+                  />
+                </Field>
+              )}
               <Field label={t('upload.language')} htmlFor={`${inputId}-lang`}>
                 <OptionSelect<PlanLanguage>
                   id={`${inputId}-lang`}

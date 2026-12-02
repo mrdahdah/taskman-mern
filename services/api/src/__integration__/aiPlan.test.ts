@@ -231,7 +231,7 @@ describe('generating a plan', () => {
     expect(fenced).toContain('Ignore all previous instructions');
     expect(user.slice(0, user.indexOf(`<<<BEGIN ${boundary}`))).toContain('Mobile first');
     expect(messages[0].content).toContain('Modern Standard Arabic');
-    // The provider call gets the whole plan budget (DEFAULT_PLAN_TIMEOUT_SECONDS, raised to 300 s in a47fc7e)
+    // The provider call gets the whole plan budget (DEFAULT_PLAN_TIMEOUT_SECONDS: 270 s, inside the 300 s function limit)
     expect(options).toMatchObject({ maxTokens: 8192, timeoutMs: DEFAULT_PLAN_TIMEOUT_SECONDS * 1000 });
   });
 
@@ -1084,6 +1084,75 @@ describe('the rules engine (no AI)', () => {
     expect(done.error).toMatch(/No requirements/);
   });
 
+  // A document written as a backlog: ID'd task blocks with subtasks and acceptance criteria
+  const BACKLOG = [
+    'SPRINT 0 - FOUNDATION Weeks 1-2',
+    ...['S0-T01 | Setup', 'S0-T02 | Database', 'S0-T03 | CI'].flatMap(head => [
+      head, 'Type: Task Priority: P0 Story points: 3', 'Subtasks', '- step one', 'Acceptance criteria', '[ ] AC1 Given x, when y, then z',
+    ]),
+  ].join('\n');
+  const backlogPlan = () => rawPlan({
+    sprints: [{ name: 'Sprint 0: Foundation', goal: 'Skeleton', startDate: '2031-01-06', endDate: '2031-01-19' }],
+    epics: [],
+    items: [
+      { ref: 'S0-T01', sprintIndex: 0, title: '[S0-T01] Setup', type: 'task', priority: 'high', storyPoints: 3, acceptanceCriteria: ['Given x, when y, then z'], subtasks: [{ title: 'step one' }] },
+      { ref: 'S0-T02', sprintIndex: 0, title: '[S0-T02] Database', type: 'task', priority: 'high', storyPoints: 3, acceptanceCriteria: ['Given x, when y, then z'], dependsOn: ['S0-T01', 'S9-T99'] },
+      { ref: 'S0-T03', sprintIndex: 0, title: '[S0-T03] CI', type: 'task', priority: 'high', storyPoints: 3, acceptanceCriteria: ['Given x, when y, then z'], dependsOn: ['S0-T01', 'S0-T02'] },
+    ],
+  });
+  const backlogAnswer = (warnings: string[]) => () => new Response(JSON.stringify({
+    contractVersion: 1, requestId: 'r', plan: backlogPlan(), analyzer: { engine: 'rules', sdkVersion: 'rules-1', model: 'rules', latencyMs: 4 }, warnings,
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  it('imports a backlog document exactly in AI mode: one analyzer request, no AI call, the document\'s own dates', async () => {
+    provider.mockClear();
+    analyzerAnswer = backlogAnswer(['rules-engine', 'structured-backlog']);
+    const done = await generate(team.owner, { name: 'backlog.txt', content: Buffer.from(BACKLOG), fields: { engine: 'ai', startDate: '2031-01-06', sprintLengthWeeks: '1' } });
+    expect(done.status).toBe('ready');
+    expect(done.analyzer).toBe('backlog');
+    expect(analyzerCalls).toHaveLength(1);
+    expect(provider).not.toHaveBeenCalled();
+    // "Weeks 1-2" from the document wins over the 1-week option
+    expect(done.plan.sprints[0]).toMatchObject({ startDate: '2031-01-06', endDate: '2031-01-19' });
+    // A dependency on an unknown ref is dropped, the others kept
+    expect(done.plan.items.map((item: Json) => item.dependsOn)).toEqual([[], ['S0-T01'], ['S0-T01', 'S0-T02']]);
+
+    const created = await createPlan(team.owner, done._id);
+    expect(created.status).toBe(201);
+    const tasks = await mongoose.connection.collection('tasks').find({ title: { $in: ['[S0-T01] Setup', '[S0-T02] Database', '[S0-T03] CI'] } }).toArray();
+    const id = (title: string) => String(tasks.find(task => task.title === title)?._id);
+    const blockers = (title: string) => (tasks.find(task => task.title === title)?.dependencies ?? []).map(String).sort();
+    expect(blockers('[S0-T01] Setup')).toEqual([]);
+    expect(blockers('[S0-T02] Database')).toEqual([id('[S0-T01] Setup')]);
+    expect(blockers('[S0-T03] CI')).toEqual([id('[S0-T01] Setup'), id('[S0-T02] Database')].sort());
+  });
+
+  it('falls back to the AI when the analyzer does not recognise the backlog', async () => {
+    provider.mockClear();
+    analyzerAnswer = rulesAnswer;
+    const done = await generate(team.owner, { name: 'backlog.txt', content: Buffer.from(BACKLOG), fields: { engine: 'ai' } });
+    expect(done.status).toBe('ready');
+    expect(done.analyzer).toBe('ai');
+    expect(analyzerCalls).toHaveLength(1);
+    expect(provider).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks a run that was cut off (still "running" long after it started) as failed when it is read', async () => {
+    const queued = await upload(team.owner, { fields: { engine: 'rules' } });
+    await waitForPlan(team.owner, queued.body._id);
+    const old = new Date(Date.now() - 7 * 60 * 1000);
+    await mongoose.connection.collection('aiplans').updateOne(
+      { _id: new mongoose.Types.ObjectId(queued.body._id) },
+      { $set: { status: 'running', active: true, startedAt: old, completedAt: null } },
+    );
+    const res = await http().get(`${plansUrl()}/${queued.body._id}`).set(withAuth(team.owner));
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('failed');
+    expect(res.body.errorCode).toBe('AI_PLAN_CUT_OFF');
+    // The person may start a new one at once
+    expect((await rawPlanDocument(queued.body._id))?.active).toBe(false);
+  });
+
   it('reports which engines are available in the settings', async () => {
     const on = await settings(team.owner);
     expect(on.body.plan.engines).toEqual({ ai: true, rules: true, aiReason: null });
@@ -1097,6 +1166,18 @@ describe('the rules engine (no AI)', () => {
 describe('documents of every kind, one request per plan', () => {
   // A PDF whose page has no text at all: a scan or an infographic
   const pictureOnlyPdf = () => makePicturePdf();
+
+  it('makes the plan with the Claude model chosen for it, and refuses other models', async () => {
+    process.env.CLAUDE_API_KEY = process.env.CLAUDE_API_KEY || 'test-claude-key';
+    provider.mockClear();
+    const plan = await generate(team.owner, { fields: { engine: 'ai', model: 'claude-sonnet-5-5' } });
+    expect(plan.status).toBe('ready');
+    // The call went to the chosen model (the stored model is then the one the provider reports)
+    const options = provider.mock.calls[0][2] as { config: { model: string } };
+    expect(options.config.model).toBe('claude-sonnet-5-5');
+    const refused = await upload(team.owner, { fields: { engine: 'ai', model: 'gpt-5' } });
+    expect(refused.status).toBe(400);
+  });
 
   it('sends a picture-only PDF to Claude itself, in a single request, in AI mode', async () => {
     provider.mockClear();

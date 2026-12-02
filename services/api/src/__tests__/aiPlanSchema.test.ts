@@ -261,7 +261,7 @@ describe('dates', () => {
 
 describe('readPlanConfig', () => {
   it('has the documented defaults and clamps bad numbers', () => {
-    expect(readPlanConfig({})).toEqual({ dailyLimit: 20, maxChars: 150_000, rulesMaxChars: 100_000, maxBytes: 4 * 1024 * 1024, maxOutputTokens: 8192, timeoutMs: 300_000 });
+    expect(readPlanConfig({})).toEqual({ dailyLimit: 20, maxChars: 150_000, rulesMaxChars: 100_000, maxBytes: 4 * 1024 * 1024, maxOutputTokens: 8192, timeoutMs: 270_000 });
     expect(readPlanConfig({ AI_PLAN_DAILY_LIMIT: '3', AI_PLAN_MAX_CHARS: '1000', AI_PLAN_MAX_MB: '2', AI_PLAN_TIMEOUT_SECONDS: '9999' }))
       .toMatchObject({ dailyLimit: 3, maxChars: 1000, maxBytes: 2 * 1024 * 1024, timeoutMs: 780_000 });
     expect(readPlanConfig({ AI_PLAN_DAILY_LIMIT: '-1', AI_PLAN_MAX_CHARS: 'x' })).toMatchObject({ dailyLimit: 20, maxChars: 150_000 });

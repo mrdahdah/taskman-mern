@@ -99,16 +99,24 @@ export const draftTasks = (content: PlanContent, context: {
     .map((item, index) => ({ item, index }))
     .sort((a, b) => (a.item.sprintIndex ?? Number.MAX_SAFE_INTEGER) - (b.item.sprintIndex ?? Number.MAX_SAFE_INTEGER) || a.index - b.index);
 
+  // Ids are known before any task is written, so "blocked by" links can point forward as well as back
+  const itemIds = new Map(content.items.map(item => [item.ref, new mongoose.Types.ObjectId()]));
+
   for (const { item } of order) {
     const sprint = item.sprintIndex !== null ? content.sprints[item.sprintIndex] : undefined;
     const sprintId = item.sprintIndex !== null ? context.sprintIds[item.sprintIndex] ?? null : null;
     const epicId = item.epicRef ? epicIds.get(item.epicRef) ?? null : null;
     const startDate = sprint ? dayToDate(sprint.startDate) : undefined;
     const deadline = dayToDate(sprint ? sprint.endDate : planEnd);
-    const id = new mongoose.Types.ObjectId();
+    const id = itemIds.get(item.ref) as Id;
+    const dependencies = (item.dependsOn ?? []).flatMap(ref => {
+      const other = itemIds.get(ref);
+      return other && ref !== item.ref ? [other as Id] : [];
+    });
     drafts.push({
       ...common,
       _id: id,
+      dependencies,
       title: item.title,
       description: item.description,
       type: item.type,

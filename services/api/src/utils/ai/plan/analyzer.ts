@@ -52,7 +52,30 @@ export interface AnalyzePlanResult {
   plan: PlanContent;
   model: string;
   latencyMs: number;
+  /** Codes the engine reported, e.g. `structured-backlog` when the document was imported as written */
+  warnings?: string[];
 }
+
+/** The analyzer imported the document's own backlog as written (sprints, IDs, subtasks, criteria). */
+export const STRUCTURED_BACKLOG = 'structured-backlog';
+
+/**
+ * Cheap check, before choosing an engine, that a text is written as a backlog: several ID'd task blocks
+ * (`S2-T03 | Title`) and subtask or acceptance-criteria lists. The analyzer does the real parsing.
+ */
+const BACKLOG_TASK = /^[A-Z]{1,4}\d{0,3}-T?\d{1,4}\s*(?:[|｜:]|\s[-–—]\s)\s*\S/;
+const BACKLOG_LIST = /^(?:sub[- ]?tasks?|acceptance criteria)\s*:?\s*$/i;
+export const looksLikeBacklog = (text: string): boolean => {
+  let tasks = 0;
+  let lists = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (BACKLOG_TASK.test(line)) tasks += 1;
+    else if (BACKLOG_LIST.test(line)) lists += 1;
+    if (tasks >= 3 && lists >= 3) return true;
+  }
+  return false;
+};
 
 const INFRASTRUCTURE_CODES = new Set(['ANALYZER_UNAVAILABLE', 'ANALYZER_TIMEOUT', 'ANALYZER_RATE_LIMITED']);
 /** True for the failures the configured fallback may cover. */
@@ -230,7 +253,7 @@ const postToAnalyzer = async (
       throw failure('The document analyzer returned an unreadable answer.', 'ANALYZER_INVALID_OUTPUT');
     }
 
-    const envelope = payload as { contractVersion?: unknown; plan?: unknown; analyzer?: { model?: unknown; latencyMs?: unknown } } | null;
+    const envelope = payload as { contractVersion?: unknown; plan?: unknown; warnings?: unknown; analyzer?: { model?: unknown; latencyMs?: unknown } } | null;
     if (!envelope || envelope.contractVersion !== 1) {
       throw failure('The document analyzer returned an unknown contract version.', 'ANALYZER_INVALID_OUTPUT');
     }
@@ -244,6 +267,9 @@ const postToAnalyzer = async (
       plan: parsed.data,
       model: typeof envelope.analyzer?.model === 'string' ? envelope.analyzer.model : '',
       latencyMs: typeof envelope.analyzer?.latencyMs === 'number' ? envelope.analyzer.latencyMs : 0,
+      warnings: Array.isArray(envelope.warnings)
+        ? envelope.warnings.filter((code): code is string => typeof code === 'string' && /^[a-z0-9-]{1,40}$/.test(code)).slice(0, 20)
+        : [],
     };
   }
 

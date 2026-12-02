@@ -95,7 +95,7 @@ class TestRepair:
         assert result["items"][0] == {
             "ref": "T1", "sprintIndex": None, "epicRef": None, "title": "Only a title", "description": "",
             "type": "task", "priority": "medium", "storyPoints": None, "labels": [],
-            "acceptanceCriteria": [], "subtasks": [],
+            "acceptanceCriteria": [], "subtasks": [], "dependsOn": [],
         }
         assert (result["sprints"], result["epics"], result["assumptions"], result["risks"]) == ([], [], [], [])
 

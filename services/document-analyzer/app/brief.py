@@ -51,7 +51,8 @@ _SHAPE = """{
     "title": string, "description": string, "type": "story|task|bug|spike",
     "priority": "low|medium|high", "storyPoints": 1|2|3|5|8|13 or null,
     "labels": [string], "acceptanceCriteria": [string],
-    "subtasks": [{ "title": string, "acceptanceCriteria": [string] }]
+    "subtasks": [{ "title": string, "acceptanceCriteria": [string] }],
+    "dependsOn": [item ref]
   }],
   "assumptions": [string],
   "risks": [string]

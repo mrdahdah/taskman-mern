@@ -29,6 +29,9 @@ interface TaskTimeSectionProps {
   /** Can change the task's fields (the estimate). */
   canEditEstimate: boolean;
   onEstimateChange?: (minutes: number | null) => Promise<unknown> | void;
+  /** Title and key ("WEB-12") of the task: lets the timer start show at once without asking the server again. */
+  taskTitle?: string;
+  taskKey?: string;
 }
 
 interface EstimateFieldProps {
@@ -133,7 +136,7 @@ const EntryRow = ({
 
 /** Time section of the task dialog: estimate, logged vs estimate, timer, manual logging and the entries. */
 const TaskTimeSection = ({
-  workspaceSlug, taskId, estimateMinutes, currentUserId, canWrite, canEditEstimate, onEstimateChange,
+  workspaceSlug, taskId, estimateMinutes, currentUserId, canWrite, canEditEstimate, onEstimateChange, taskTitle, taskKey,
 }: TaskTimeSectionProps) => {
   const { t } = useTranslation('tasks');
   const permissions = useContext(PermissionContext);
@@ -155,7 +158,7 @@ const TaskTimeSection = ({
         await stopTimer(workspaceSlug, taskId);
         toast.success(t('time.timerStopped'));
       } else {
-        await startTimer(workspaceSlug, taskId);
+        await startTimer(workspaceSlug, taskId, taskTitle === undefined ? undefined : { _id: taskId, title: taskTitle, key: taskKey ?? '' });
         toast.success(timer ? t('time.timerMoved', { from: timer.task.key || timer.task.title }) : t('time.timerStarted'));
       }
     } catch (err) {

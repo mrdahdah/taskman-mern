@@ -77,7 +77,8 @@
                 "acceptanceCriteria": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 300 } }
               }
             }
-          }
+          },
+          "dependsOn": { "type": "array", "maxItems": 20, "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,24}$" } }
         }
       }
     },

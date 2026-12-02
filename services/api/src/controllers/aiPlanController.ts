@@ -11,7 +11,7 @@ import { createFromPlan as writePlan } from '../utils/ai/plan/create.js';
 import { isDateKey, nextMonday } from '../utils/ai/plan/dates.js';
 import { DOCUMENT_MIME, DocumentError, extractDocument, pdfHasPictures, type ExtractedDocument } from '../utils/ai/plan/extract.js';
 import {
-  assertCanQueuePlan, countPlansUsedToday, createQueuedPlan, createReusedPlan, defaultPlanEngine, findReusablePlan, isWorkspaceAiUsable, runPlan,
+  assertCanQueuePlan, countPlansUsedToday, createQueuedPlan, createReusedPlan, defaultPlanEngine, expireCutOffPlans, findReusablePlan, isWorkspaceAiUsable, runPlan,
   type PlanOptionsInput, type QueuePlanInput,
 } from '../utils/ai/plan/service.js';
 import { contentHashOf, planCacheKey } from '../utils/ai/plan/planCache.js';
@@ -20,6 +20,7 @@ import { findTargetProject, resolveTargetProject, type PlanTarget } from '../uti
 import { shortenShared } from '../utils/ai/plan/text.js';
 import { consumeUpload, removeUpload, uploadDir } from '../utils/ai/plan/upload.js';
 import { AiQueueError, runInBackground } from '../utils/ai/reviewService.js';
+import { CLAUDE_MODELS } from '../utils/ai/workspaceConfig.js';
 
 type Id = mongoose.Types.ObjectId;
 
@@ -154,6 +155,7 @@ export const validateUploadPlan = [
   // "true" analyzes the document again even when an identical earlier analysis exists
   // Absent = AI when the workspace can run it, otherwise the rules engine (no AI involved)
   body('engine').optional({ values: 'falsy' }).isIn(PLAN_ENGINES).withMessage('engine must be ai or rules'),
+  body('model').optional({ values: 'falsy' }).isIn(CLAUDE_MODELS).withMessage('model must be claude-opus-5-5 or claude-sonnet-5-5'),
   body('reanalyze').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('reanalyze must be true or false'),
 ];
 
@@ -245,7 +247,9 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
       targetProjectId: targetProject ? new mongoose.Types.ObjectId(targetProject._id) : null,
     };
 
-    const model = ai ? ai.model : 'rules';
+    // AI mode may pick Opus (best plans) or Sonnet (faster, cheaper) per plan; otherwise the deployment's model
+    const chosen = field('model');
+    const model = ai ? ((CLAUDE_MODELS as readonly string[]).includes(chosen) ? chosen : ai.model) : 'rules';
     const contentHash = combinedHash(read.map(item => item.hash));
     const queueInput: QueuePlanInput = {
       workspaceId,
@@ -308,6 +312,7 @@ export const listPlans = async (req: Request, res: Response): Promise<void> => {
     const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, HISTORY_MAX_PAGE) : HISTORY_PAGE;
     // The cursor is the id of the last plan of the previous page (ids grow with time, so this is newest-first paging)
     const before = typeof req.query.before === 'string' && mongoose.isValidObjectId(req.query.before) ? new mongoose.Types.ObjectId(req.query.before) : null;
+    await expireCutOffPlans({ workspace: workspaceOf(req)._id, createdBy: userIdOf(req) });
     const plans = await AiPlan.find({
       workspace: workspaceOf(req)._id, createdBy: userIdOf(req), deletedAt: null, ...(before ? { _id: { $lt: before } } : {}),
     })
@@ -328,7 +333,10 @@ export const listPlans = async (req: Request, res: Response): Promise<void> => {
 // @route GET /api/workspaces/:slug/ai/plans/:id (projects:read; the owner, or settings:manage) -> status and plan, for polling
 export const getPlan = async (req: Request, res: Response): Promise<void> => {
   try {
-    const plan = await findPlan(req, { ownOnly: false });
+    let plan = await findPlan(req, { ownOnly: false });
+    if (plan && (plan.status === 'queued' || plan.status === 'running') && await expireCutOffPlans({ workspace: plan.workspace, _id: plan._id })) {
+      plan = await findPlan(req, { ownOnly: false });
+    }
     if (!plan) {
       res.status(404).json({ message: 'Plan not found' });
       return;

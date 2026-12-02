@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { ChevronDown, ListChecks, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { canAddSubtask, PLAN_LIMITS } from '../lib/plan';
 import type { PlanContent, PlanItem } from '../types';
@@ -41,13 +41,17 @@ export const SubtaskEditor = ({ item, plan, actions }: SubtaskEditorProps) => {
           const expanded = open.has(index);
           return (
             <li key={index} className="rounded-lg border border-border-subtle bg-surface-sunken p-2">
-              <div className="flex items-center gap-1.5">
-                <Input
+              <div className="flex items-start gap-1.5">
+                {/* One logical line that wraps and grows: ids like "[S0-T01.1] Initialise…" are never cut off */}
+                <Textarea
+                  rows={1}
                   value={subtask.title}
                   maxLength={PLAN_LIMITS.title}
                   aria-label={t('subtasks.rowLabel', { number: index + 1, task: item.title })}
-                  onChange={event => actions.updateSubtask(item.ref, index, { title: event.target.value })}
-                  className="h-10 min-w-0 flex-1 rounded-lg border-border-strong bg-surface-raised text-base shadow-none md:h-9 md:text-sm"
+                  dir="auto"
+                  onChange={event => actions.updateSubtask(item.ref, index, { title: event.target.value.replace(/\r?\n/g, ' ') })}
+                  onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+                  className="min-h-10 min-w-0 flex-1 resize-none rounded-lg border-border-strong bg-surface-raised py-2 text-base leading-snug break-words shadow-none md:min-h-9 md:text-sm"
                 />
                 <button
                   type="button"

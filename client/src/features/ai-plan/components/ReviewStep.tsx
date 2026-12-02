@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateTimeIn, formatNumber } from '@/i18n/format';
 import type { Project } from '@/features/projects';
-import { countCriteria, countSubtasks, planProblems, type PlanProblem } from '../lib/plan';
+import { countCriteria, countSubtasks, countTasks, planProblems, type PlanProblem } from '../lib/plan';
 import { targetLabel } from '../lib/destination';
 import { describeApiError } from '../lib/errors';
 import type { AiPlan, PlanApiError, PlanContent, PlanItem } from '../types';
@@ -61,8 +61,10 @@ export const ReviewStep = ({
   const problems = useMemo(() => planProblems(draft, { existingProject: existing }), [draft, existing]);
   const subtasks = countSubtasks(draft);
   const criteria = countCriteria(draft);
-  const taskCount = draft.epics.length + draft.items.length;
-  const itemCount = draft.items.length + subtasks;
+  // Tasks are the plan's top-level items; subtasks are counted apart (never summed into the task count)
+  const taskCount = countTasks(draft);
+  const taskText = t('review.taskCount', { count: taskCount });
+  const subtaskText = t('review.subtaskCount', { count: subtasks });
 
   const remove = (item: PlanItem) => {
     const before = draft;
@@ -112,11 +114,14 @@ export const ReviewStep = ({
         className="h-11 gap-2 rounded-lg bg-primary text-white shadow-sm hover:bg-primary-hover sm:h-9"
       >
         <Rocket aria-hidden className="size-4" />
-        {creating
-          ? t('review.creating')
-          : existing
-            ? t('review.add', { count: itemCount, target: targetName })
-            : t('review.create', { count: itemCount })}
+        {creating ? t('review.creating') : (
+          // One text run: the button's flex gap would otherwise space out the comma
+          <span>
+            {existing ? t('review.add', { target: targetName }) : t('review.create')}
+            {' · '}{taskText}
+            {subtasks > 0 && <span className="max-sm:sr-only">, {subtaskText}</span>}
+          </span>
+        )}
       </Button>
     </div>
   );
@@ -159,7 +164,9 @@ export const ReviewStep = ({
       />
 
       <p className="px-1 text-xs text-text-subtle">
-        {plan.analyzer === 'rules'
+        {plan.analyzer === 'backlog'
+          ? t('review.engine.backlog')
+          : plan.analyzer === 'rules'
           ? t('review.engine.rules')
           : t(plan.analyzer === 'documind' ? 'review.engine.documind' : 'review.engine.ai', { model: plan.model })}
         {/* Plans made before the switch to one Claude request (DocuMind) report no token usage */}
@@ -235,13 +242,13 @@ export const ReviewStep = ({
           ? t('review.confirmRegenerateBody')
           : confirm === 'add'
             ? `${t('review.confirmAddBody', { target: targetName })} ${t('review.confirmAddCounts', {
-              sprints: draft.sprints.length, tasks: taskCount, subtasks, criteria,
+              sprints: draft.sprints.length, tasks: taskText, subtasks: subtaskText, criteria,
             })}`
             : t('review.confirmDiscardBody')}
         confirmLabel={confirm === 'regenerate'
           ? t('review.regenerate')
           : confirm === 'add'
-            ? t('review.confirmAddAction', { count: itemCount })
+            ? t('review.confirmAddAction')
             : t('review.discard')}
         onConfirm={() => {
           const action = confirm;

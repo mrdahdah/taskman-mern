@@ -8,9 +8,9 @@
     "noAccessBody": "Créer un projet et ses tâches demande l’autorisation de modifier les projets et les tâches. Adressez-vous à un propriétaire ou à un administrateur de cet espace de travail.",
     "loading": "Chargement de votre plan",
     "created": "Projet « {{name}} » créé",
-    "createdBody": "{{tasks}} tâches réparties en {{sprints}} sprints sont prêtes.",
+    "createdBody": "{{tasks}} tâches et {{subtasks}} sous-tâches réparties en {{sprints}} sprints sont prêtes.",
     "added": "Plan ajouté à « {{name}} »",
-    "addedBody": "{{tasks}} tâches réparties en {{sprints}} sprints ont été ajoutées. Le travail existant du projet n’a pas été modifié.",
+    "addedBody": "{{tasks}} tâches et {{subtasks}} sous-tâches réparties en {{sprints}} sprints ont été ajoutées. Le travail existant du projet n’a pas été modifié.",
     "projectTitle": "Ajouter un plan à {{name}}",
     "projectDescription": "Importez un document d’exigences et obtenez des sprints, tâches, sous-tâches et critères d’acceptation pour ce projet, rédigés par l’IA ou par des règles (sans IA). Vous relisez et modifiez le plan avant que quoi que ce soit ne soit ajouté.",
     "backToProject": "Retour au projet",
@@ -122,6 +122,9 @@
     "label": "Projet généré",
     "nameLabel": "nom du projet",
     "ready": "Prêt",
+    "colorLabel": "Couleur du projet : {{color}}",
+    "showMore": "Voir plus",
+    "showLess": "Voir moins",
     "addingTo": "Ajout à un projet existant",
     "existingHint": "Les sprints, tâches, sous-tâches et critères du plan sont ajoutés. Le nom, les réglages et le travail existant du projet ne sont pas modifiés.",
     "unknownTarget": "Projet indisponible",
@@ -154,7 +157,8 @@
     "engine": {
       "documind": "Généré avec DocuMind · {{model}}",
       "ai": "Généré par Claude · {{model}}",
-      "rules": "Produit par les règles Python, sans IA · vérifiez les estimations"
+      "rules": "Produit par les règles Python, sans IA · vérifiez les estimations",
+      "backlog": "Importé tel quel depuis le backlog du document : ses sprints, identifiants de tâches, sous-tâches et critères, sans IA"
     },
     "reusedTitle": "Analyse précédente réutilisée",
     "reusedBody": "Ce document a déjà été analysé avec les mêmes options le {{date}} : ce plan a été réutilisé sans frais. Choisissez Régénérer pour l’analyser à nouveau.",
@@ -165,14 +169,12 @@
     "destinationExisting": "Projet existant",
     "destinationNewHint": "Un nouveau projet est créé avec uniquement ce plan.",
     "destinationExistingHint": "Le plan est ajouté à ce projet sans modifier ses réglages ni son travail existant.",
-    "add_one": "Ajouter {{count}} élément à {{target}}",
-    "add_other": "Ajouter {{count}} éléments à {{target}}",
+    "add": "Ajouter à {{target}}",
     "addFailedTitle": "Le plan n’a pas été ajouté",
     "confirmAddTitle": "Ajouter ce plan à « {{target}} » ?",
     "confirmAddBody": "Cela ajoute des sprints, des tâches, des sous-tâches et des critères d’acceptation à « {{target}} ». Les réglages et le travail existant du projet ne sont pas modifiés.",
-    "confirmAddCounts": "{{sprints}} sprints · {{tasks}} tâches · {{subtasks}} sous-tâches · {{criteria}} critères",
-    "confirmAddAction_one": "Ajouter {{count}} élément",
-    "confirmAddAction_other": "Ajouter {{count}} éléments",
+    "confirmAddCounts": "{{sprints}} sprints · {{tasks}} · {{subtasks}} · {{criteria}} critères",
+    "confirmAddAction": "Ajouter le plan",
     "nameTakenTitle": "Un projet porte déjà ce nom",
     "keyTakenTitle": "Cette clé de projet est déjà utilisée",
     "useName": "Utiliser « {{value}} »",
@@ -193,8 +195,11 @@
     "regenerate": "Régénérer",
     "regenerateUnavailable": "Le document n’est plus dans cet onglet. Abandonnez le plan et importez-le à nouveau.",
     "creating": "Création du projet…",
-    "create_one": "Créer le projet ({{count}} tâche)",
-    "create_other": "Créer le projet ({{count}} tâches)",
+    "create": "Créer le projet",
+    "taskCount_one": "{{count}} tâche",
+    "taskCount_other": "{{count}} tâches",
+    "subtaskCount_one": "{{count}} sous-tâche",
+    "subtaskCount_other": "{{count}} sous-tâches",
     "tabsLabel": "Parties du plan",
     "tabs": {
       "sprints": "Sprints",
@@ -253,6 +258,13 @@
       "starts": "début {{date}}",
       "team_one": "{{count}} personne",
       "team_other": "{{count}} personnes"
+    },
+    "model": "Modèle d’IA",
+    "modelHintOpus": "Les meilleurs plans. Plus lent sur les longs documents.",
+    "modelHintSonnet": "Plus rapide et moins cher. Convient à la plupart des documents.",
+    "models": {
+      "claude-opus-5-5": "Claude Opus 5.5 (le meilleur)",
+      "claude-sonnet-5-5": "Claude Sonnet 5.5 (plus rapide)"
     }
   },
   "notice": {
@@ -365,7 +377,8 @@
     "offAskAdmin": "L’IA est désactivée pour cet espace de travail (demandez à un administrateur).",
     "turnOn": "Activer",
     "notConfigured": "L’IA n’est pas configurée sur ce serveur.",
-    "usage": "{{used}} sur {{limit}} aujourd’hui"
+    "usage": "{{used}} sur {{limit}} aujourd’hui",
+    "backlog": "Importé"
   },
   "privacy": {
     "title": "Ce qui arrive à vos documents",

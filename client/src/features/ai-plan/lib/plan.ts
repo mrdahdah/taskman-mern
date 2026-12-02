@@ -70,11 +70,35 @@ export const totals = (plan: PlanContent): PlanCounts => ({
 /** Items that have no acceptance criteria (the plan is meant to give every item some). */
 export const itemsWithoutCriteria = (plan: PlanContent): number => plan.items.filter(item => item.acceptanceCriteria.length === 0).length;
 
-/** First and last week (1-based) of the `index`-th sprint, for the "Weeks 3–4" label. */
+/** First and last week (1-based) of the `index`-th sprint, for the "Weeks 3–4" label (index-based fallback). */
 export const weekRange = (index: number, sprintLengthWeeks: number): { from: number; to: number } => ({
   from: index * sprintLengthWeeks + 1,
   to: (index + 1) * sprintLengthWeeks,
 });
+
+const WEEK_DAYS = 7;
+const dayNumber = (key: string): number => {
+  const [year, month, day] = key.slice(0, 10).split('-').map(Number);
+  return Math.round(Date.UTC(year, month - 1, day) / 86_400_000);
+};
+
+/**
+ * First and last week (1-based) of a sprint counted from the first sprint's start, read from the sprint's own dates
+ * ("Weeks 1–2", "Week 3"). Falls back to the index-based range when a date is missing or unreadable.
+ */
+export const sprintWeekRange = (plan: PlanContent, index: number, sprintLengthWeeks: number): { from: number; to: number } => {
+  const sprint = plan.sprints[index];
+  const first = plan.sprints[0];
+  const dates = [first?.startDate, sprint?.startDate, sprint?.endDate];
+  if (!sprint || dates.some(value => !value || Number.isNaN(dayNumber(value)))) return weekRange(index, sprintLengthWeeks);
+  const origin = dayNumber(first.startDate);
+  const from = Math.floor((dayNumber(sprint.startDate) - origin) / WEEK_DAYS) + 1;
+  const to = Math.max(from, Math.ceil((dayNumber(sprint.endDate) - origin + 1) / WEEK_DAYS));
+  return { from, to };
+};
+
+/** Tasks are the plan's top-level items; subtasks are counted apart (see `totals`). */
+export const countTasks = (plan: PlanContent): number => plan.items.length;
 
 const refs = (plan: PlanContent): Set<string> => new Set([...plan.items.map(item => item.ref), ...plan.epics.map(epic => epic.ref)]);
 

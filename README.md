@@ -227,6 +227,21 @@ subtasks, sprints) before anything is created. The upload screen has a toggle be
   sprints are filled up to the team's capacity. Up to `AI_PLAN_RULES_MAX_CHARS` (100,000). Picture-only PDFs are
   refused with a message pointing to AI mode. It is the default when AI is not available.
 
+**A document that already is a backlog is imported exactly, in both modes.** When a document lists sprints and
+ID'd task blocks with subtasks and acceptance criteria (for example `S2-T03 | Title`, `Priority: P0`, `Story points: 5`,
+`Depends on: S1-T02`, a `Subtasks` list and a `[ ] AC1 Given ... when ... then ...` checklist), the analyzer imports it
+as written (`services/document-analyzer/app/backlog.py`): one sprint per sprint section with its name, goal and own
+week range (`Weeks 3-4` sets the dates, whatever the sprint length option), one task per block with its ID as the title
+prefix, its subtasks in order, its criteria, P0/P1/P2 as high/medium/low, points, labels, and `Depends on` as
+"blocked by" links between the created tasks. Running page headers, wrapped lines and wrapped headings are joined
+back. In AI mode such a document is not sent to Claude (copying hundreds of tickets is slow and is not planning);
+the review says "Imported exactly from the document's own backlog". Other documents uploaded with it go to the
+product backlog. Task counts never include subtasks: the review and the toast say "48 tasks, 188 subtasks".
+
+`CLAUDE_MODEL` chooses the Claude model (`claude-opus-5-5`, the default, or `claude-sonnet-5-5`). A plan's provider call
+is given 270 s (`AI_PLAN_TIMEOUT_SECONDS`) so it ends inside the 300 s function limit; a run still "running" six minutes
+after it started was cut off by the platform and is marked failed the next time it is read.
+
 Text extraction stays in Node (`services/api/src/utils/ai/plan/extract.ts`): file type by content, page limits, PDF
 lines rebuilt in reading order (right-to-left included), PowerPoint slides in presentation order with titles as
 headings, bullets as list items and speaker notes.

@@ -248,11 +248,20 @@ class PlanItem(LenientModel):
     labels: list[str] = Field(default_factory=list, max_length=5)
     acceptanceCriteria: list[str] = Field(default_factory=list, max_length=6)
     subtasks: list[PlanSubtask] = Field(default_factory=list, max_length=8)
+    # Refs of the items that must be finished first ("blocked by"); unknown refs are dropped by the plan
+    dependsOn: list[str] = Field(default_factory=list, max_length=20)
 
     @field_validator("ref")
     @classmethod
     def known_ref(cls, value: str) -> str:
         return value if _REF.match(value) else ""
+
+    @field_validator("dependsOn", mode="before")
+    @classmethod
+    def bound_depends(cls, values: object) -> object:
+        if not isinstance(values, list):
+            return []
+        return [v for v in values if isinstance(v, str) and _REF.match(v)][:20]
 
     @field_validator("epicRef")
     @classmethod
@@ -337,6 +346,11 @@ class PlanContract(LenientModel):
                 item.epicRef = None
             if item.sprintIndex is not None and not 0 <= item.sprintIndex < len(self.sprints):
                 item.sprintIndex = None
+
+        # A dependency points at another item of this plan, never at itself
+        refs = {item.ref for item in self.items}
+        for item in self.items:
+            item.dependsOn = list(dict.fromkeys(d for d in item.dependsOn if d in refs and d != item.ref))
 
         # The plan as a whole is limited, not just each item
         left = PLAN_LIMITS.subtasks_total

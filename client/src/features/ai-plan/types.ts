@@ -37,6 +37,8 @@ export interface PlanItem {
   labels: string[];
   acceptanceCriteria: string[];
   subtasks: PlanSubtask[];
+  /** Refs of the items that must be finished first ("blocked by" links once created) */
+  dependsOn?: string[];
 }
 
 export interface PlanEpic {
@@ -124,7 +126,8 @@ export interface AiPlan {
   model: string;
   usage: { inputTokens: number; outputTokens: number };
   /** Which engine produced the plan. */
-  analyzer?: 'documind' | 'ai' | 'rules';
+  /** `backlog`: the document already was a backlog and was imported as written (no AI, in either mode) */
+  analyzer?: 'documind' | 'ai' | 'rules' | 'backlog';
   /**
    * Page-by-page progress while a long document is generated (how many chunks are done of how many).
    * Absent for a single-call plan and older records, which report no phases.
@@ -154,6 +157,10 @@ export interface PlanUsage {
 }
 
 /** What the person chooses on the upload step. Empty values are left out of the request. */
+/** Claude models a plan may be made with in AI mode. */
+export const PLAN_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'] as const;
+export type PlanModel = (typeof PLAN_MODELS)[number];
+
 export interface PlanUploadOptions {
   projectName: string;
   projectKey: string;
@@ -164,6 +171,8 @@ export interface PlanUploadOptions {
   language: PlanLanguage;
   /** Absent = the server default (AI when the workspace can run it, otherwise rules). */
   engine?: PlanEngine;
+  /** Claude model for AI mode; absent = the deployment's default (Opus 5.5). */
+  model?: PlanModel;
   /** Where the plan goes: a new project, or a project that already exists. Absent means a new project. */
   destination?: PlanDestination;
   /** The chosen existing project; null for a new project. */

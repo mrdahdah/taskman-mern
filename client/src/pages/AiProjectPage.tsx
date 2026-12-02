@@ -109,8 +109,8 @@ const AiProjectPage = () => {
     toast.success({
       title: added ? t('page.added', { name: created.project.name }) : t('page.created', { name: created.project.name }),
       description: added
-        ? t('page.addedBody', { tasks: created.counts.tasks, sprints: created.counts.sprints })
-        : t('page.createdBody', { tasks: created.counts.tasks, sprints: created.counts.sprints }),
+        ? t('page.addedBody', { tasks: created.counts.items, subtasks: created.counts.subtasks, sprints: created.counts.sprints })
+        : t('page.createdBody', { tasks: created.counts.items, subtasks: created.counts.subtasks, sprints: created.counts.sprints }),
     });
     keepPlanInAddress(null);
     openProject(created.project._id);

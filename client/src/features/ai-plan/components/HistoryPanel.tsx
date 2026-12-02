@@ -80,7 +80,7 @@ export const HistoryPanel = ({ slug, targetProjectId = null, onOpen, regenerateI
         {rows.map(plan => {
           const sources = sourcesOf(plan);
           const counts = plan.counts;
-          const engine = plan.options.engine === 'rules' ? 'rules' : 'ai';
+          const engine = plan.analyzer === 'backlog' ? 'backlog' : plan.options.engine === 'rules' ? 'rules' : 'ai';
           const name = sourceNames(sources, t);
           return (
             <li key={plan._id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
@@ -88,7 +88,7 @@ export const HistoryPanel = ({ slug, targetProjectId = null, onOpen, regenerateI
               <span className="min-w-0 flex-1 basis-40">
                 <span className="block truncate text-sm font-medium text-text-strong" dir="auto">{name}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-subtle">
-                  <Tag tone="neutral" size="sm">{t(engine === 'rules' ? 'engine.rules' : 'engine.ai')}</Tag>
+                  <Tag tone="neutral" size="sm">{t(`engine.${engine}`)}</Tag>
                   <Tag tone={STATUS_TONE[plan.status]} size="sm">{t(`history.status.${plan.status}`)}</Tag>
                   {counts && plan.status !== 'failed' && (
                     <span className="tabular-nums">
