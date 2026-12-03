@@ -39,8 +39,20 @@ const app: Application = express();
 // Readiness (database, system roles) lives in ready.ts so the socket function can wait for it alone
 export { ensureReady };
 
-app.use((_req, _res, next) => {
-  ensureReady().then(() => next(), next);
+// Server-Timing: how long the server itself spent on each request ("ready" = waiting for the database on a
+// cold instance, "app" = everything), visible in the browser's network panel next to the network time
+app.use((req, res, next) => {
+  const started = performance.now();
+  let readyMs = 0;
+  const writeHead = res.writeHead.bind(res) as (...args: unknown[]) => Response;
+  res.writeHead = ((...args: unknown[]) => {
+    if (!res.headersSent) res.setHeader('Server-Timing', `ready;dur=${readyMs.toFixed(1)}, app;dur=${(performance.now() - started).toFixed(1)}`);
+    return writeHead(...args);
+  }) as typeof res.writeHead;
+  ensureReady().then(() => {
+    readyMs = performance.now() - started;
+    next();
+  }, next);
 });
 
 // Behind a reverse proxy (Render, Railway, Nginx) so rate limiting sees real client IPs

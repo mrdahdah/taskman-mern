@@ -19,9 +19,15 @@ export const ensureReady = (): Promise<void> => {
   // ready: start over instead of reporting ready forever while every query buffers and times out.
   if (ready && mongoose.connection.readyState === mongoose.ConnectionStates.disconnected) ready = null;
   ready ??= (async () => {
+    // Time from the start of this process to its first request: runtime boot plus loading the code
+    const booted = Math.round(process.uptime() * 1000);
+    const started = Date.now();
     await connectDB();
+    const connected = Date.now();
     await seedSystemRoles();
     await repairMemberRoles();
+    // One line per new instance, so cold starts can be measured in the platform's logs
+    console.log(`cold start: process ${booted} ms before the first request, MongoDB connect ${connected - started} ms, roles check ${Date.now() - connected} ms`);
   })().catch(error => {
     ready = null; // allow a retry on the next request
     throw error;

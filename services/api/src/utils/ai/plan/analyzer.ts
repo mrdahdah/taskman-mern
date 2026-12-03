@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Agent } from 'undici';
+import type { Agent } from 'undici';
 import { AiReviewError } from '../types.js';
 import type { AnalyzerConfig } from './config.js';
 import { modelPlanSchema, type PlanContent, type PlanLanguage } from './schema.js';
@@ -15,12 +15,16 @@ import { modelPlanSchema, type PlanContent, type PlanLanguage } from './schema.j
  * behind in a process that never talks to the service.
  */
 let sharedDispatcher: Agent | null = null;
-const analyzerDispatcher = (): Agent => {
-  sharedDispatcher ??= new Agent({
-    headersTimeout: 660_000,
-    bodyTimeout: 660_000,
-    connectTimeout: 10_000,
-  });
+const analyzerDispatcher = async (): Promise<Agent> => {
+  // undici is loaded with the first analyzer call, not when the API starts
+  if (!sharedDispatcher) {
+    const { Agent: UndiciAgent } = await import('undici');
+    sharedDispatcher = new UndiciAgent({
+      headersTimeout: 660_000,
+      bodyTimeout: 660_000,
+      connectTimeout: 10_000,
+    });
+  }
   return sharedDispatcher;
 };
 
@@ -227,7 +231,7 @@ const postToAnalyzer = async (
         body,
         signal: AbortSignal.timeout(config.timeoutMs),
         // Wait for the service's whole budget instead of undici's 300 s default.
-        dispatcher: analyzerDispatcher(),
+        dispatcher: await analyzerDispatcher(),
       } as RequestInit & { dispatcher: unknown });
     } catch (error) {
       if (isAbort(error)) {

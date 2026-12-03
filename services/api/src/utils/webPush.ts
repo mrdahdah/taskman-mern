@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import webpush from 'web-push';
 import PushSubscription from '../models/pushSubscriptionModel.js';
 
 // Web Push (VAPID). Disabled, without any error, until VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and
@@ -61,6 +60,8 @@ export const sendPushToUser = async (userId: string, payload: PushPayload): Prom
     const subscriptions = await PushSubscription.find({ user: userId });
     if (subscriptions.length === 0) return;
 
+    // Loaded with the first push, not when the API starts
+    const { default: webpush } = await import('web-push');
     const body = JSON.stringify(payload);
     const gone: string[] = [];
     const delivered: string[] = [];

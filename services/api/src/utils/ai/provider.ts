@@ -1,4 +1,3 @@
-import OpenAI from 'openai';
 import type { z } from 'zod';
 import { createAnthropicChatClient } from './anthropicClient.js';
 import { createPinnedFetch } from './pinnedFetch.js';
@@ -85,6 +84,8 @@ export const createClient = async (config: WorkspaceAiConfig): Promise<ChatClien
   if (config.protocol === 'anthropic') {
     return createAnthropicChatClient({ apiKey: config.apiKey, baseURL: config.baseURL, fetch: pinnedFetch, timeoutMs: REQUEST_TIMEOUT_MS });
   }
+  // Loaded here, not when the API starts (see anthropicClient.ts)
+  const { default: OpenAI } = await import('openai');
   return new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
