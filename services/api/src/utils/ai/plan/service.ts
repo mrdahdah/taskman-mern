@@ -7,7 +7,7 @@ import { AiQueueError, STALE_AFTER_MS, startOfUtcDay } from '../reviewService.js
 import { AiReviewError } from '../types.js';
 import { CLAUDE_MODELS, resolveWorkspaceAiConfig, type WorkspaceAiConfig, type WorkspaceAiSettings } from '../workspaceConfig.js';
 import { PLAN_RUN_LIMIT_MS, readAnalyzerConfig, readPlanConfig } from './config.js';
-import { extractDocumentPlan, looksLikeBacklog, STRUCTURED_BACKLOG, type AnalyzePlanOptions } from './analyzer.js';
+import { extractDocumentPlan, looksLikeBacklog, looksLikeMeetingNotes, MEETING_NOTES, STRUCTURED_BACKLOG, type AnalyzePlanOptions } from './analyzer.js';
 import { publishPlanUpdated } from './events.js';
 import { buildPlanMessages } from './prompt.js';
 import { countPlan, finalizePlan, modelPlanSchema, type PlanContent, type PlanLanguage } from './schema.js';
@@ -404,20 +404,24 @@ export const runPlan = async (planId: Id | string, document: PreparedDocument): 
     // One request either way: the provider (AI), or the analyzer's rules engine (Python, no AI, no fallback).
     // A document that already is a backlog (sprints, ID'd tasks, subtasks, criteria) is imported as written by the
     // analyzer in both modes: asking a model to copy hundreds of tickets is slow, and copying is not planning.
+    // Meeting notes are the same: their action items, one task each with its owner, are the whole of the work.
+    // Only when every document is one of these; a specification uploaded with them still needs the AI.
     const analyzer = readAnalyzerConfig();
-    const backlog = !rules && analyzer.configured && document.files.some(file => looksLikeBacklog(file.text));
+    const exactOnly = !rules && analyzer.configured && document.files.length > 0
+      && document.files.every(file => !file.pdf && (looksLikeBacklog(file.text) || looksLikeMeetingNotes(file.text)));
     report({ phase: 'analyzing', sprints: 0, tasks: 0, subtasks: 0, chars: 0 }, true);
-    let generated: ProviderPlan & { engine: 'ai' | 'rules' | 'backlog'; findings?: PlanTrace['findings'] } | null = null;
-    if (rules || backlog) {
+    let generated: ProviderPlan & { engine: PlanTrace['engine']; findings?: PlanTrace['findings'] } | null = null;
+    if (rules || exactOnly) {
       const started = Date.now();
       const result = await extractDocumentPlan(
         { documents: document.files.map(({ fileName, mimeType, text }) => ({ fileName, mimeType, text })), options: analyzerOptions(plan) },
         analyzer,
       );
-      const imported = (result.warnings ?? []).includes(STRUCTURED_BACKLOG);
-      if (rules || imported) {
-        engineSoFar = imported ? 'backlog' : 'rules';
-        steps.push({ key: 'route', ms: 0, facts: { engine: engineSoFar, reason: imported ? 'backlog' : (plan.options.engine === 'rules' ? 'chosen' : 'default') } });
+      const codes = result.warnings ?? [];
+      const exact: PlanTrace['engine'] | null = codes.includes(STRUCTURED_BACKLOG) ? 'backlog' : codes.includes(MEETING_NOTES) ? 'meeting' : null;
+      if (rules || exact) {
+        engineSoFar = exact ?? 'rules';
+        steps.push({ key: 'route', ms: 0, facts: { engine: engineSoFar, reason: exact ?? (plan.options.engine === 'rules' ? 'chosen' : 'default') } });
         steps.push({ key: 'analyze', ms: Date.now() - started, facts: { model: 'rules', streamed: false } });
         generated = {
           content: result.plan, model: 'rules', usage: { inputTokens: 0, outputTokens: 0 }, engine: engineSoFar,

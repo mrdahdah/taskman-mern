@@ -158,7 +158,8 @@
       "documind": "Généré avec DocuMind · {{model}}",
       "ai": "Généré par Claude · {{model}}",
       "rules": "Produit par les règles Python, sans IA · vérifiez les estimations",
-      "backlog": "Importé tel quel depuis le backlog du document : ses sprints, identifiants de tâches, sous-tâches et critères, sans IA"
+      "backlog": "Importé tel quel depuis le backlog du document : ses sprints, identifiants de tâches, sous-tâches et critères, sans IA",
+      "meeting": "Tiré des actions de la réunion : une tâche par action, avec son responsable en étiquette, sans IA"
     },
     "reusedTitle": "Analyse précédente réutilisée",
     "reusedBody": "Ce document a déjà été analysé avec les mêmes options le {{date}} : ce plan a été réutilisé sans frais. Choisissez Régénérer pour l’analyser à nouveau.",
@@ -386,7 +387,8 @@
     "turnOn": "Activer",
     "notConfigured": "L’IA n’est pas configurée sur ce serveur.",
     "usage": "{{used}} sur {{limit}} aujourd’hui",
-    "backlog": "Importé"
+    "backlog": "Importé",
+    "meeting": "Actions"
   },
   "privacy": {
     "title": "Ce qui arrive à vos documents",
@@ -425,7 +427,8 @@
     "engines": {
       "ai": "IA (Claude)",
       "rules": "Règles Python, sans IA",
-      "backlog": "Import exact, sans IA"
+      "backlog": "Import exact, sans IA",
+      "meeting": "Actions de réunion, sans IA"
     },
     "noAi": "Sans IA",
     "steps": {
@@ -440,7 +443,8 @@
       "chosen": "Vous avez choisi ce moteur.",
       "backlog": "Le document est déjà un backlog : il a été importé tel quel, sans IA.",
       "default": "L’IA n’est pas disponible ici, le moteur Python a donc été utilisé.",
-      "fallback": "Le document ne ressemblait pas à un backlog terminé, l’IA l’a donc lu."
+      "fallback": "Le document ne ressemblait pas à un backlog terminé, l’IA l’a donc lu.",
+      "meeting": "Le document est un compte rendu de réunion : chaque action est devenue une tâche avec son responsable. Sans IA."
     },
     "analyzeAi": "Analysé par {{model}}",
     "analyzeRules": "Analysé par des règles, sans IA",
@@ -529,6 +533,7 @@
       "transcript_skipped_other": "Les transcriptions mot à mot ont été mises de côté : une conversation n’est pas du travail",
       "roadmap_build_items_one": "{{count}} tâche ajoutée depuis ce que la feuille de route prévoit de construire",
       "roadmap_build_items_other": "{{count}} tâches ajoutées depuis ce que la feuille de route prévoit de construire"
-    }
+    },
+    "analyzeMeeting": "Lu comme un compte rendu de réunion, sans IA"
   }
 }

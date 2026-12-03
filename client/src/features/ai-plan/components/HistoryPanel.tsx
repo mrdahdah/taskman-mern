@@ -80,7 +80,7 @@ export const HistoryPanel = ({ slug, targetProjectId = null, onOpen, regenerateI
         {rows.map(plan => {
           const sources = sourcesOf(plan);
           const counts = plan.counts;
-          const engine = plan.analyzer === 'backlog' ? 'backlog' : plan.options.engine === 'rules' ? 'rules' : 'ai';
+          const engine = plan.analyzer === 'backlog' || plan.analyzer === 'meeting' ? plan.analyzer : plan.options.engine === 'rules' ? 'rules' : 'ai';
           const name = sourceNames(sources, t);
           return (
             <li key={plan._id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">

@@ -127,7 +127,7 @@ export interface AiPlan {
   usage: { inputTokens: number; outputTokens: number };
   /** Which engine produced the plan. */
   /** `backlog`: the document already was a backlog and was imported as written (no AI, in either mode) */
-  analyzer?: 'documind' | 'ai' | 'rules' | 'backlog';
+  analyzer?: 'documind' | 'ai' | 'rules' | 'backlog' | 'meeting';
   /**
    * Page-by-page progress while a long document is generated (how many chunks are done of how many).
    * Absent for a single-call plan and older records, which report no phases.
@@ -170,7 +170,7 @@ export interface PlanLive {
 export type PlanTraceStepKey = 'read' | 'route' | 'analyze' | 'repair' | 'finalize';
 
 export interface PlanTrace {
-  engine: 'ai' | 'rules' | 'backlog';
+  engine: 'ai' | 'rules' | 'backlog' | 'meeting';
   /** e.g. 'claude-sonnet-5-5', 'claude-opus-5-5', or 'rules'. */
   model: string;
   files: { name: string; kind: 'pdf' | 'docx' | 'pptx' | 'text'; chars: number; truncated: boolean; pictures: boolean }[];
