@@ -1134,6 +1134,21 @@ describe('the rules engine (no AI)', () => {
     expect(blockers('[S0-T03] CI')).toEqual([id('[S0-T01] Setup'), id('[S0-T02] Database')].sort());
   });
 
+  it('reads meeting notes exactly in AI mode: one analyzer request, no AI call', async () => {
+    provider.mockClear();
+    const notes = ['Overview', 'We met.', '', 'Action items', '', 'Ana Lopez:', 'Fix the card payment timeout', 'Write the release notes'].join('\n');
+    analyzerAnswer = () => new Response(JSON.stringify({
+      contractVersion: 1, requestId: 'r', plan: rawPlan(), analyzer: { engine: 'rules', sdkVersion: 'rules-1', model: 'rules', latencyMs: 4 },
+      warnings: ['rules-engine', 'meeting-notes'], trace: { findings: [{ code: 'action_items', count: 2 }], explain: [] },
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    const done = await generate(team.owner, { name: 'notes.txt', content: Buffer.from(notes), fields: { engine: 'ai' } });
+    expect(done.status).toBe('ready');
+    expect(done.analyzer).toBe('meeting');
+    expect(provider).not.toHaveBeenCalled();
+    expect(done.trace.steps[1].facts).toEqual({ engine: 'meeting', reason: 'meeting' });
+    expect(done.trace.findings).toEqual([{ code: 'action_items', count: 2 }]);
+  });
+
   it('falls back to the AI when the analyzer does not recognise the backlog', async () => {
     provider.mockClear();
     analyzerAnswer = rulesAnswer;

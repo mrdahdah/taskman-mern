@@ -76,6 +76,17 @@ const readTrace = (trace: { findings?: unknown; explain?: unknown } | undefined)
 
 /** The analyzer imported the document's own backlog as written (sprints, IDs, subtasks, criteria). */
 export const STRUCTURED_BACKLOG = 'structured-backlog';
+/** The analyzer read meeting notes: one task per action item, with its owner. */
+export const MEETING_NOTES = 'meeting-notes';
+
+const MEETING_ACTIONS = /^(?:action items?|next steps|to-?dos?|follow[- ]ups?)\s*:?\s*$/i;
+const MEETING_OWNER = /^[^\n:.!?]{2,60}:\s*$/;
+/** Meeting notes: an "Action items" heading followed by at least one owner line ("Ghayth Khezami:"). */
+export const looksLikeMeetingNotes = (text: string): boolean => {
+  const lines = text.split('\n').map(line => line.trim());
+  const start = lines.findIndex(line => MEETING_ACTIONS.test(line));
+  return start >= 0 && lines.slice(start + 1, start + 80).some(line => MEETING_OWNER.test(line));
+};
 
 /**
  * Cheap check, before choosing an engine, that a text is written as a backlog: several ID'd task blocks

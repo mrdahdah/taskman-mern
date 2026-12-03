@@ -165,8 +165,8 @@ export const ReviewStep = ({
       />
 
       <p className="px-1 text-xs text-text-subtle">
-        {plan.analyzer === 'backlog'
-          ? t('review.engine.backlog')
+        {plan.analyzer === 'backlog' || plan.analyzer === 'meeting'
+          ? t(`review.engine.${plan.analyzer}`)
           : plan.analyzer === 'rules'
           ? t('review.engine.rules')
           : t(plan.analyzer === 'documind' ? 'review.engine.documind' : 'review.engine.ai', { model: plan.model })}

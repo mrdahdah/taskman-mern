@@ -33,7 +33,7 @@ const describeStep = (step: Step, trace: PlanTrace, t: Translate): { title: stri
     case 'route': {
       const engine = String(facts.engine ?? trace.engine);
       const reason = String(facts.reason ?? '');
-      if (['chosen', 'backlog', 'default', 'fallback'].includes(reason)) details.push(t(`insight.reasons.${reason}`));
+      if (['chosen', 'backlog', 'meeting', 'default', 'fallback'].includes(reason)) details.push(t(`insight.reasons.${reason}`));
       return { title: t('insight.routeTitle', { engine: t(`insight.engines.${engine}`, { defaultValue: engine }) }), details, warn: false };
     }
     case 'analyze': {
@@ -45,7 +45,7 @@ const describeStep = (step: Step, trace: PlanTrace, t: Translate): { title: stri
       }
       const title = trace.engine === 'ai'
         ? t('insight.analyzeAi', { model: String(facts.model ?? trace.model) })
-        : t(trace.engine === 'backlog' ? 'insight.analyzeBacklog' : 'insight.analyzeRules');
+        : t(trace.engine === 'backlog' ? 'insight.analyzeBacklog' : trace.engine === 'meeting' ? 'insight.analyzeMeeting' : 'insight.analyzeRules');
       return { title, details, warn: false };
     }
     case 'repair': {

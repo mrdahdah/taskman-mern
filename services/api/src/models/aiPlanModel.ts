@@ -19,7 +19,7 @@ export interface PlanLive {
 }
 export type PlanTraceStepKey = 'read' | 'route' | 'analyze' | 'repair' | 'finalize';
 export interface PlanTrace {
-  engine: 'ai' | 'rules' | 'backlog';
+  engine: 'ai' | 'rules' | 'backlog' | 'meeting';
   model: string;
   files: { name: string; kind: string; chars: number; truncated: boolean; pictures: boolean }[];
   steps: { key: PlanTraceStepKey; ms: number; facts: Record<string, string | number | boolean> }[];
@@ -33,7 +33,7 @@ export interface PlanTrace {
 
 export const PLAN_ENGINES = ['ai', 'rules'] as const;
 /** What actually made a plan: the AI, the rules engine, or an exact import of the document's own backlog. */
-export const PLAN_ANALYZERS = ['documind', 'ai', 'rules', 'backlog'] as const;
+export const PLAN_ANALYZERS = ['documind', 'ai', 'rules', 'backlog', 'meeting'] as const;
 export type PlanEngine = (typeof PLAN_ENGINES)[number];
 
 export const MAX_PLAN_PREVIEW = 2000;

@@ -1,4 +1,4 @@
-import { looksLikeBacklog } from '../utils/ai/plan/analyzer.js';
+import { looksLikeBacklog, looksLikeMeetingNotes } from '../utils/ai/plan/analyzer.js';
 import { finalizePlan, type PlanContent } from '../utils/ai/plan/schema.js';
 import { claudeModelOf } from '../utils/ai/workspaceConfig.js';
 
@@ -13,6 +13,17 @@ describe('looksLikeBacklog', () => {
     expect(looksLikeBacklog(block('S0-T01').join('\n'))).toBe(false);
     expect(looksLikeBacklog('ISO-9001: quality\nRFC-2616: HTTP\nUS-12: login\nThe system shall log in.')).toBe(false);
     expect(looksLikeBacklog('The system shall let teachers upload a PDF.\nSubtasks\nAcceptance criteria')).toBe(false);
+  });
+});
+
+describe('looksLikeMeetingNotes', () => {
+  it('recognises an action items section with owners', () => {
+    expect(looksLikeMeetingNotes(['Overview', 'We met.', '', 'Action items', '', 'Ana Lopez:', 'Fix the timeout'].join('\n'))).toBe(true);
+  });
+
+  it('needs the heading and an owner line', () => {
+    expect(looksLikeMeetingNotes(['Action items', 'Fix the timeout', 'Ship it'].join('\n'))).toBe(false);
+    expect(looksLikeMeetingNotes(['Ana Lopez:', 'Fix the timeout'].join('\n'))).toBe(false);
   });
 });
 
