@@ -15,6 +15,7 @@ import PageVersion from '../models/pageVersionModel.js';
 import CustomField from '../models/customFieldModel.js';
 import { dedupeIds, nonMemberIds } from '../utils/projectMembers.js';
 import { diffFields, recordActivity } from '../utils/activity.js';
+import { checkSprintOrder, sprintMoves, type SprintOrderError } from '../utils/sprintOrder.js';
 import { TaskRuleError, handleError, hasValidationErrors, workspaceOf } from './taskController.js';
 
 const MEMBER_FIELDS = '_id name email';
@@ -466,5 +467,62 @@ export const deleteSprint = async (req: Request, res: Response): Promise<void> =
     res.status(200).json({ message: 'Sprint deleted', id: String(sprint._id) });
   } catch (error) {
     respondError(res, error, 'deleteSprint');
+  }
+};
+
+const SPRINT_ORDER_MESSAGES: Record<SprintOrderError, string> = {
+  NOT_A_LIST: 'Send the planned sprints as a list of ids',
+  DUPLICATE: 'A sprint appears twice in the new order',
+  UNKNOWN_SPRINT: 'Only the planned sprints of this project can be reordered',
+  MISSING_SPRINT: 'The new order must list every planned sprint of the project',
+};
+
+/**
+ * @desc    Reorder the planned sprints of a project. Sprints are listed by date, so they swap date slots: the first
+ *          sprint of the new order takes the dates of the first planned sprint, and so on. Active and completed
+ *          sprints keep their place. "Sprint N" names follow their new position.
+ * @route   POST /api/workspaces/:slug/projects/:id/sprints/reorder   body: { order: string[] }
+ */
+export const reorderSprints = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const project = await findProject(req);
+    if (!project) return notFound(res, 'Project');
+
+    const planned = await Sprint.find({ project: project._id, workspace: project.workspace, status: 'planned' })
+      .sort({ startDate: 1, _id: 1 }).select('name startDate endDate').lean();
+    const slots = planned.map(sprint => ({ id: String(sprint._id), name: sprint.name, startDate: sprint.startDate, endDate: sprint.endDate }));
+    const problem = checkSprintOrder(slots, req.body?.order);
+    if (problem) {
+      res.status(400).json({ message: SPRINT_ORDER_MESSAGES[problem], code: 'SPRINT_ORDER_INVALID', reason: problem });
+      return;
+    }
+
+    const moves = sprintMoves(slots, req.body.order as string[]);
+    if (moves.length > 0) {
+      await Sprint.bulkWrite(moves.map(move => ({
+        updateOne: {
+          filter: { _id: move.id, project: project._id, workspace: project.workspace, status: 'planned' },
+          update: { $set: { name: move.name, startDate: move.startDate, endDate: move.endDate } },
+        },
+      })));
+      const before = new Map(slots.map(slot => [slot.id, slot]));
+      await Promise.all(moves.map(move => {
+        const previous = before.get(move.id)!;
+        return recordActivity(req, {
+          action: 'sprint.updated', summary: move.name, project: project._id as mongoose.Types.ObjectId,
+          sprint: new mongoose.Types.ObjectId(move.id),
+          changes: diffFields(
+            { name: previous.name, startDate: previous.startDate, endDate: previous.endDate },
+            { name: move.name, startDate: move.startDate, endDate: move.endDate },
+            ['name', 'startDate', 'endDate'],
+          ),
+        });
+      }));
+    }
+
+    const sprints = await Sprint.find({ project: project._id, workspace: project.workspace }).sort({ startDate: 1 }).select('-__v').lean();
+    res.status(200).json({ sprints, moved: moves.length });
+  } catch (error) {
+    respondError(res, error, 'reorderSprints');
   }
 };

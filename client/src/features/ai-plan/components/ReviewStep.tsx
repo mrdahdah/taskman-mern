@@ -10,15 +10,16 @@ import type { Project } from '@/features/projects';
 import { countCriteria, countSubtasks, countTasks, planProblems, type PlanProblem } from '../lib/plan';
 import { targetLabel } from '../lib/destination';
 import { describeApiError } from '../lib/errors';
-import type { AiPlan, PlanApiError, PlanContent, PlanItem } from '../types';
+import type { AiPlan, PlanApiError, PlanContent, PlanEpic, PlanItem } from '../types';
 import type { PlanActions } from './actions';
+import { FeaturesPanel } from './FeaturesPanel';
 import { CriteriaPanel, SubtasksPanel, TasksPanel } from './ListPanels';
 import { NotesPanel } from './NotesPanel';
 import { PlanHeader } from './PlanHeader';
 import { PlanInsight } from './PlanInsight';
 import { SprintsPanel } from './SprintsPanel';
 
-type TabValue = 'sprints' | 'tasks' | 'subtasks' | 'criteria';
+type TabValue = 'sprints' | 'features' | 'tasks' | 'subtasks' | 'criteria';
 
 interface ReviewStepProps {
   plan: AiPlan;
@@ -72,6 +73,16 @@ export const ReviewStep = ({
     actions.removeItem(item.ref);
     toast({
       title: t('review.removed', { title: item.title }),
+      duration: 6000,
+      action: { label: t('review.undo'), onClick: () => actions.replace(before) },
+    });
+  };
+
+  const removeFeature = (epic: PlanEpic) => {
+    const before = draft;
+    actions.removeEpic(epic.ref);
+    toast({
+      title: t('review.removed', { title: epic.title }),
       duration: 6000,
       action: { label: t('review.undo'), onClick: () => actions.replace(before) },
     });
@@ -219,12 +230,14 @@ export const ReviewStep = ({
         <div className="-mx-1 overflow-x-auto px-1">
           <TabsList aria-label={t('review.tabsLabel')} className="w-max group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-9">
             <TabsTrigger value="sprints" className="px-3">{t('review.tabs.sprints')} <span className="tabular-nums text-text-body">{draft.sprints.length}</span></TabsTrigger>
+            <TabsTrigger value="features" className="px-3">{t('review.tabs.features')} <span className="tabular-nums text-text-body">{draft.epics.length}</span></TabsTrigger>
             <TabsTrigger value="tasks" className="px-3">{t('review.tabs.tasks')} <span className="tabular-nums text-text-body">{draft.items.length}</span></TabsTrigger>
             <TabsTrigger value="subtasks" className="px-3">{t('review.tabs.subtasks')} <span className="tabular-nums text-text-body">{subtasks}</span></TabsTrigger>
             <TabsTrigger value="criteria" className="px-3">{t('review.tabs.criteria')} <span className="tabular-nums text-text-body">{criteria}</span></TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="sprints"><SprintsPanel plan={draft} weeks={plan.options.sprintLengthWeeks} actions={actions} onRemove={remove} /></TabsContent>
+        <TabsContent value="features"><FeaturesPanel plan={draft} actions={actions} onRemove={removeFeature} /></TabsContent>
         <TabsContent value="tasks"><TasksPanel plan={draft} actions={actions} onRemove={remove} /></TabsContent>
         <TabsContent value="subtasks"><SubtasksPanel plan={draft} actions={actions} /></TabsContent>
         <TabsContent value="criteria"><CriteriaPanel plan={draft} actions={actions} /></TabsContent>

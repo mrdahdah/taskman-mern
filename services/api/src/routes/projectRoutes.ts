@@ -5,6 +5,7 @@ import {
   createSprint,
   deleteProject,
   deleteSprint,
+  reorderSprints,
   listProjects,
   startSprint,
   updateProject,
@@ -30,6 +31,7 @@ router.patch('/:id', requirePermission('projects:write'), validateUpdateProject,
 router.delete('/:id', requirePermission('projects:delete'), deleteProject);
 
 router.post('/:id/sprints', requirePermission('projects:write'), validateCreateSprint, createSprint);
+router.post('/:id/sprints/reorder', requirePermission('projects:write'), reorderSprints);
 router.patch('/:id/sprints/:sprintId', requirePermission('projects:write'), validateUpdateSprint, updateSprint);
 router.post('/:id/sprints/:sprintId/start', requirePermission('projects:write'), startSprint);
 router.post('/:id/sprints/:sprintId/complete', requirePermission('projects:write'), validateCompleteSprint, completeSprint);

@@ -111,6 +111,24 @@
     "empty": "No tasks here. Add one, or move a task into this sprint.",
     "itemsLabel": "Tasks of {{name}}"
   },
+  "move": {
+    "up": "Move up: {{name}}",
+    "down": "Move down: {{name}}"
+  },
+  "features": {
+    "emptyTitle": "No features",
+    "emptyBody": "Features group related tasks. Add one to organise the plan.",
+    "listLabel": "Features",
+    "titleLabel": "title of {{title}}",
+    "descriptionLabel": "description of {{title}}",
+    "noDescription": "No description",
+    "items_one": "{{count}} task",
+    "items_other": "{{count}} tasks",
+    "remove": "Delete feature {{title}}",
+    "newTitle": "New feature",
+    "add": "Add a feature",
+    "full": "Feature limit reached"
+  },
   "tasks": {
     "emptyTitle": "No tasks left",
     "emptyBody": "The plan needs at least one task. Add one, or regenerate the plan.",
@@ -204,6 +222,7 @@
     "tabsLabel": "Parts of the plan",
     "tabs": {
       "sprints": "Sprints",
+      "features": "Features",
       "tasks": "Tasks",
       "subtasks": "Subtasks",
       "criteria": "Acceptance criteria"

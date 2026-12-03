@@ -159,6 +159,17 @@ export const useProjects = (workspaceSlug: string | undefined) => {
     return result;
   }, [run, slug, setProjects]);
 
+  const reorderSprints = useCallback(async (projectId: string, order: string[]) => {
+    const result = await run(
+      () => projectsApi.reorderSprints(slug, projectId, order),
+      i18n.t('projects:errors.reorderSprints'),
+    );
+    setProjects(current => current.map(project => (project._id !== projectId
+      ? project
+      : { ...project, sprints: [...result.sprints].sort((a, b) => a.startDate.localeCompare(b.startDate)) })));
+    return result;
+  }, [run, slug, setProjects]);
+
   const deleteSprint = useCallback(async (projectId: string, sprintId: string) => {
     await run(() => projectsApi.removeSprint(slug, projectId, sprintId), i18n.t('projects:errors.deleteSprint'));
     setProjects(current => current.map(project => (project._id !== projectId
@@ -169,6 +180,6 @@ export const useProjects = (workspaceSlug: string | undefined) => {
   return {
     projects, loading, error, clearError: () => setError(''), reload,
     createProject, updateProject, deleteProject,
-    createSprint, updateSprint, startSprint, completeSprint, deleteSprint,
+    createSprint, updateSprint, startSprint, completeSprint, deleteSprint, reorderSprints,
   };
 };

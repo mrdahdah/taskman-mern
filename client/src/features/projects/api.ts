@@ -44,6 +44,10 @@ export const projectsApi = {
     const { data } = await api.post(`${sprintUrl(slug, projectId, sprintId)}/complete`, { moveOpenTo });
     return data;
   },
+  reorderSprints: async (slug: string, projectId: string, order: string[]): Promise<{ sprints: Sprint[]; moved: number }> => {
+    const { data } = await api.post(`${projectUrl(slug, projectId)}/sprints/reorder`, { order });
+    return data;
+  },
   removeSprint: async (slug: string, projectId: string, sprintId: string): Promise<void> => {
     await api.delete(sprintUrl(slug, projectId, sprintId));
   },

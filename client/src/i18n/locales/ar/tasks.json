@@ -408,6 +408,8 @@
     "branches": "الفروع"
   },
   "subtaskList": {
+    "moveUp": "نقل المهمة الفرعية \"{{title}}\" للأعلى",
+    "moveDown": "نقل المهمة الفرعية \"{{title}}\" للأسفل",
     "progressDone": "اكتمل {{done}}/{{total}}",
     "storyPoints_one": " · {{done}}/{{count}} نقطة جهد",
     "storyPoints_other": " · {{done}}/{{count}} نقطة جهد",

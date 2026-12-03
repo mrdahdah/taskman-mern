@@ -363,6 +363,7 @@ const TaskDetailDialog = ({
               onToggle={actions.updateTask ? ((subtask, completed) => { void actions.updateTask?.(subtask._id, { status: completed ? 'completed' : 'pending' }); }) : undefined}
               onOpen={actions.openTask}
               onDelete={onDelete}
+              onReorder={actions.updateTask ? ((subtask, position) => { void actions.updateTask?.(subtask._id, { position }); }) : undefined}
             />
           )}
 
