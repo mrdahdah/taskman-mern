@@ -68,6 +68,26 @@ describe('socket warm-up', () => {
     });
   });
 
+  it('refuses the handshake while the database is down and accepts the next one (serverless)', async () => {
+    let attempts = 0;
+    const ready = async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('Could not connect to any servers in your MongoDB Atlas cluster');
+    };
+    const server = http.createServer();
+    createChatServer(server, { ready, sweepIntervalMs: 60_000, warmUp: false });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+    expect(await dial(url, user.token)).toMatch(/^refused/);
+    expect(await dial(url, user.token)).toBe('ready');
+
+    await new Promise<void>(resolve => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    });
+  });
+
   it('connects at load by default (long-running server)', async () => {
     let attempts = 0;
     const server = http.createServer();
