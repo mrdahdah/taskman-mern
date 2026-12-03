@@ -10,6 +10,9 @@ jest.mock('../config/db.js', () => ({ __esModule: true, default: jest.fn().mockR
 jest.mock('../utils/seedRoles.js', () => ({
   seedSystemRoles: jest.fn().mockResolvedValue(undefined),
   repairMemberRoles: jest.fn().mockResolvedValue(undefined),
+  checkRolesInBackground: jest.fn().mockResolvedValue(undefined),
+  rolesChecked: jest.fn().mockResolvedValue(undefined),
+  findSystemRole: jest.fn().mockResolvedValue(null),
 }));
 
 import app from '../app.js';

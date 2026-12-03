@@ -16,6 +16,7 @@ import { auditLookup, recordActivity } from '../utils/activity.js';
 import { requireUserId } from '../utils/controllerHelpers.js';
 import { deleteFiles } from '../utils/gridfs.js';
 import { OWNER_ROLE_NAME } from '../utils/roleAccess.js';
+import { findSystemRole } from '../utils/seedRoles.js';
 import { findMember, isWorkspaceOwner } from '../utils/workspaceHelpers.js';
 
 const userName = async (id: mongoose.Types.ObjectId | string): Promise<string> => {
@@ -53,7 +54,7 @@ export const transferOwnership = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    const ownerRole = await Role.findOne({ name: OWNER_ROLE_NAME, isSystem: true });
+    const ownerRole = await findSystemRole(OWNER_ROLE_NAME);
     if (!ownerRole) {
       res.status(500).json({ message: 'Owner role is missing' });
       return;

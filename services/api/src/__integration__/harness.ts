@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app, { ensureReady } from '../app.js';
+import { rolesChecked } from '../ready.js';
 import type { CapturedEmail } from './setupEnv.js';
 
 export const PASSWORD = 'Sup3r-secret-pw';
@@ -12,6 +13,7 @@ export const http = () => request(app);
 /** Connects the app to the throwaway database (seeds the system roles). */
 export const startApp = async (): Promise<void> => {
   await ensureReady();
+  await rolesChecked(); // tests read the system roles directly
 };
 
 /** Drops the per-file database and closes the connection. */

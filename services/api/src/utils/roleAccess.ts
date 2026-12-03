@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Role, { IRole } from '../models/roleModel.js';
 import { SYSTEM_ROLES } from '../config/permissions.js';
+import { findSystemRole } from './seedRoles.js';
 
 // Authorization rules shared by every place that assigns or changes roles
 // (joining, invitations, member management).
@@ -35,7 +36,7 @@ export const findAssignableRole = async (
 
 /** The default role for people joining with an invite code. */
 export const findDefaultRole = (): Promise<IRole | null> =>
-  Role.findOne({ name: DEFAULT_ROLE_NAME, isSystem: true });
+  findSystemRole(DEFAULT_ROLE_NAME);
 
 /**
  * Whether an actor may hand out `target` (or act on someone who holds it):
