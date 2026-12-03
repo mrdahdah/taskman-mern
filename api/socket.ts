@@ -16,6 +16,8 @@ const server = http.createServer((_req, res) => {
   res.end(JSON.stringify({ message: 'Use a WebSocket connection' }));
 });
 
-createChatServer(server, { ready: ensureReady });
+// No warm-up at load: Vercel loads this module before the first request and freezes the instance until it
+// comes, so the database is connected by the first socket instead (see ChatServerOptions.warmUp).
+createChatServer(server, { ready: ensureReady, warmUp: false });
 
 export default server;

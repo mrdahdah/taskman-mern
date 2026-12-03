@@ -41,6 +41,13 @@ export interface ChatServerOptions {
   ready?: () => Promise<void>;
   /** Heartbeat and membership re-check interval. */
   sweepIntervalMs?: number;
+  /**
+   * Connects to the database as soon as the server is created (default) instead of on the first socket.
+   * Right for a long-running process; turn it off on serverless platforms, where the module is loaded ahead of
+   * the first request and the instance is then frozen: a connection started before the freeze can time out
+   * across it ("Could not connect to any servers") and its timing counts the frozen seconds.
+   */
+  warmUp?: boolean;
 }
 
 interface SocketData {
@@ -111,8 +118,10 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
     await options.ready?.();
     await ensureAdapter();
   };
-  // Warm up at start; a failure here is retried by the first socket
-  ensureDatabase().catch(error => console.error('realtime backplane error:', (error as Error).message));
+  // Warm up at start (long-running processes only); a failure here is retried by the first socket
+  if (options.warmUp ?? true) {
+    ensureDatabase().catch(error => console.error('realtime backplane error:', (error as Error).message));
+  }
 
   // ---------------------------------------------------------------
   // Authentication (same checks as the protect middleware)

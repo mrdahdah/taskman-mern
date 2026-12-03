@@ -46,3 +46,34 @@ describe('socket readiness', () => {
     });
   });
 });
+
+describe('socket warm-up', () => {
+  it('connects to the database on the first socket, not at load, when warm-up is off (serverless)', async () => {
+    let attempts = 0;
+    const ready = async () => {
+      attempts += 1;
+    };
+    const server = http.createServer();
+    createChatServer(server, { ready, sweepIntervalMs: 60_000, warmUp: false });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    expect(attempts).toBe(0);
+
+    expect(await dial(url, user.token)).toBe('ready');
+    expect(attempts).toBeGreaterThanOrEqual(1);
+
+    await new Promise<void>(resolve => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    });
+  });
+
+  it('connects at load by default (long-running server)', async () => {
+    let attempts = 0;
+    const server = http.createServer();
+    createChatServer(server, { ready: async () => { attempts += 1; }, sweepIntervalMs: 60_000 });
+    await new Promise(resolve => setImmediate(resolve));
+    expect(attempts).toBe(1);
+    server.close();
+  });
+});
