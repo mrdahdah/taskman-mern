@@ -91,7 +91,7 @@ def test_action_items_become_one_task_each_with_their_owner() -> None:
     assert plan["project"]["name"] == "Shop Weekly"
     assert plan["project"]["description"].startswith("The team reviewed the checkout")
     assert [s["name"] for s in plan["sprints"]] == ["Sprint 1: Action items"]
-    assert (plan["sprints"][0]["startDate"], plan["sprints"][0]["endDate"]) == ("2027-01-04", "2027-01-17")
+    assert (plan["sprints"][0]["startDate"], plan["sprints"][0]["endDate"]) == ("2027-01-04", "2027-01-15")
     # Topics are context, not work
     assert plan["assumptions"] == [
         "Checkout review: Ana showed the new checkout. Card payments sometimes time out.",

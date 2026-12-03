@@ -18,6 +18,7 @@ from pathlib import PurePath
 
 from .backlog import STRUCTURED_BACKLOG, backlog_plan, parse_backlog
 from .contracts import AnalyzerError, ProjectColor
+from .dates import sprint_end
 from .meeting import meeting_plan, parse_meeting
 from .plan_limits import PLAN_LIMITS
 from .roadmap import FOUNDATION, ROADMAP_TITLE, Phase, assign_phases, merge_trailing, parse_phases, stems
@@ -1966,7 +1967,7 @@ def _sprint_dates(start: str, index: int, weeks: int) -> tuple[str, str]:
         begin = date.fromisoformat(start) + timedelta(weeks=weeks * index)
     except ValueError:
         return "", ""
-    return begin.isoformat(), (begin + timedelta(days=weeks * 7 - 1)).isoformat()
+    return begin.isoformat(), sprint_end(begin, weeks).isoformat()
 
 
 _HEADER_WORDS = {"phase", "build", "done", "when", "milestone", "goal", "outcome", "deliverable", "name", "and"}

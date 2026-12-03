@@ -259,7 +259,7 @@ class TestSprints:
         sprint = plan["sprints"][0]
         assert sprint["name"] == "Sprint 1"
         assert sprint["goal"] == "Deliver Accounts, Payments"
-        assert (sprint["startDate"], sprint["endDate"]) == ("2026-11-02", "2026-11-15")
+        assert (sprint["startDate"], sprint["endDate"]) == ("2026-11-02", "2026-11-13")
 
 
 class TestLanguages:
