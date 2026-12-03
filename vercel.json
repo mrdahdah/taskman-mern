@@ -3,6 +3,7 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter client build",
   "outputDirectory": "client/dist",
+  "regions": ["cdg1"],
   "functions": {
     "api/index.ts": { "maxDuration": 300 },
     "api/socket.ts": { "maxDuration": 300 }
