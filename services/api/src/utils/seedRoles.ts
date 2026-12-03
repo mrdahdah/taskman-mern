@@ -6,8 +6,23 @@ import { SYSTEM_ROLES } from '../config/permissions.js';
 // ================================================================
 // Seed system roles (idempotent)
 // ================================================================
+const samePermissions = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+
 export const seedSystemRoles = async (): Promise<Record<string, string>> => {
   const roleMap: Record<string, string> = {};
+
+  // Every cold start of a serverless instance runs this: one read when the roles are already right (the usual case)
+  // instead of five sequential writes before the first request can be answered
+  const existing = await Role.find({ isSystem: true, workspaceId: null }).select('name description permissions').lean();
+  const upToDate = SYSTEM_ROLES.every(def => {
+    const found = existing.find(role => role.name === def.name);
+    return found && found.description === def.description && samePermissions(found.permissions as string[], def.permissions);
+  });
+  if (upToDate) {
+    for (const role of existing) roleMap[role.name] = String(role._id);
+    return roleMap;
+  }
 
   for (const def of SYSTEM_ROLES) {
     const role = await Role.findOneAndUpdate(
@@ -33,6 +48,9 @@ export const seedSystemRoles = async (): Promise<Record<string, string>> => {
 // Called on every server boot. Idempotent.
 // ================================================================
 export const repairMemberRoles = async (): Promise<void> => {
+  // Usually nothing to repair: find that out with one query before loading any role
+  if (!(await Workspace.exists({ members: { $elemMatch: { roleId: null } } }))) return;
+
   const ownerRole = await Role.findOne({ name: 'Product Owner', isSystem: true });
   const viewerRole = await Role.findOne({ name: 'Viewer', isSystem: true });
 
