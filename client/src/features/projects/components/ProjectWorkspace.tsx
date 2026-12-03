@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
 import {
-  ConfirmTaskDelete, DELETE_UNDO_MS, OptionSelect, TaskDetailDialog, TaskFormDialog, addDays, dateKeyOf, epicsOf, getApiErrorMessage, scopeHref, toDateKey,
+  ConfirmTaskDelete, DELETE_UNDO_MS, OptionSelect, TaskDetailDialog, TaskFormDialog, addDays, dateKeyOf, epicsOf, getApiErrorMessage, moveByPosition, scopeHref, sortByPosition, toDateKey,
   useTasks, useWorkspaceMembers,
   type Task, type TaskDetailActions, type TaskInput,
 } from '@/features/tasks';
@@ -18,6 +18,7 @@ import { ReleasesTab, useReleases } from '@/features/releases';
 import ProjectWikiTab from '@/features/wiki/components/ProjectWikiTab';
 import type { MoveOpenTo, Project, Sprint } from '../types';
 import { groupProjectTasks, projectTasks } from '../lib/grouping';
+import { movePlannedSprint } from '../lib/sprintOrder';
 import { workProgress } from '../lib/sprintStats';
 import { averageVelocity } from '../lib/velocity';
 import CompleteSprintDialog from './CompleteSprintDialog';
@@ -31,6 +32,8 @@ export interface SprintActions {
   start: (sprintId: string) => Promise<unknown>;
   complete: (sprintId: string, moveOpenTo: MoveOpenTo) => Promise<{ movedTasks: number }>;
   remove: (sprintId: string) => Promise<void>;
+  /** Saves the new order of ALL planned sprints (ids); the sprints swap date slots. */
+  reorder?: (order: string[]) => Promise<unknown>;
 }
 
 interface ProjectWorkspaceProps {
@@ -96,7 +99,7 @@ const ProjectWorkspace = ({
   const own = useMemo(() => projectTasks(tasks, project), [tasks, project]);
   const groups = useMemo(() => groupProjectTasks(own, project.sprints), [own, project.sprints]);
   const progress = useMemo(() => workProgress(own), [own]);
-  const epics = useMemo(() => epicsOf(own), [own]);
+  const epics = useMemo(() => sortByPosition(epicsOf(own)), [own]);
   const velocity = useMemo(() => averageVelocity(project.sprints), [project.sprints]);
   const { releases } = useReleases(workspaceSlug);
   const releaseCount = releases.filter(item => item.project === project._id && item.status !== 'archived').length;
@@ -233,6 +236,25 @@ const ProjectWorkspace = ({
     }
   };
 
+  const reorderSprint = async (sprint: Sprint, direction: -1 | 1) => {
+    const order = movePlannedSprint(project.sprints, sprint._id, direction);
+    if (!order || !sprintActions.reorder) return;
+    try {
+      await sprintActions.reorder(order);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('workspace.sprintReorderError'));
+    }
+  };
+
+  /** Moves an epic one slot: one position update between its new neighbours. */
+  const reorderEpic = async (epic: Task, direction: -1 | 1) => {
+    if (!canWriteTasks) return;
+    const position = moveByPosition(epics, epics.findIndex(item => item._id === epic._id), direction);
+    if (position === null) return;
+    const saved = await updateTask(epic._id, { position });
+    if (!saved) toast.error(t('workspace.reorderError', { title: epic.title }));
+  };
+
   const confirmDeleteSprint = async () => {
     if (!deletingSprint) return;
     setDeleteBusy(true);
@@ -267,6 +289,9 @@ const ProjectWorkspace = ({
       onComplete={setCompleting}
       onEdit={onEditSprint}
       onDelete={setDeletingSprint}
+      onMove={sprintActions.reorder ? reorderSprint : undefined}
+      canMoveUp={movePlannedSprint(project.sprints, sprint._id, -1) !== null}
+      canMoveDown={movePlannedSprint(project.sprints, sprint._id, 1) !== null}
       onOpenTask={task => setDetailId(task._id)}
       onToggleSubtask={toggleSubtask}
       onQuickAdd={title => addStory(title, { sprint: sprint._id, deadline: dateKeyOf(sprint.endDate) })}
@@ -458,6 +483,7 @@ const ProjectWorkspace = ({
               onAddSubtask={addSubtaskTo}
               onLinkTasks={linkToEpic}
               onRemoveFromEpic={task => { void changeEpic(task, null, t('workspace.removedFromEpic')); }}
+              onMoveEpic={reorderEpic}
               onMoveToEpic={(task, epicId) => {
                 void changeEpic(task, epicId, t('workspace.movedTo', { name: epics.find(epic => epic._id === epicId)?.title ?? t('workspace.theEpic') }));
               }}

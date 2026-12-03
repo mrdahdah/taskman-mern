@@ -111,6 +111,24 @@
     "empty": "Aucune tâche ici. Ajoutez-en une ou déplacez une tâche dans ce sprint.",
     "itemsLabel": "Tâches de {{name}}"
   },
+  "move": {
+    "up": "Monter : {{name}}",
+    "down": "Descendre : {{name}}"
+  },
+  "features": {
+    "emptyTitle": "Aucune fonctionnalité",
+    "emptyBody": "Les fonctionnalités regroupent des tâches liées. Ajoutez-en une pour organiser le plan.",
+    "listLabel": "Fonctionnalités",
+    "titleLabel": "titre de {{title}}",
+    "descriptionLabel": "description de {{title}}",
+    "noDescription": "Aucune description",
+    "items_one": "{{count}} tâche",
+    "items_other": "{{count}} tâches",
+    "remove": "Supprimer la fonctionnalité {{title}}",
+    "newTitle": "Nouvelle fonctionnalité",
+    "add": "Ajouter une fonctionnalité",
+    "full": "Limite de fonctionnalités atteinte"
+  },
   "tasks": {
     "emptyTitle": "Plus aucune tâche",
     "emptyBody": "Le plan a besoin d’au moins une tâche. Ajoutez-en une ou régénérez le plan.",
@@ -204,6 +222,7 @@
     "tabsLabel": "Parties du plan",
     "tabs": {
       "sprints": "Sprints",
+      "features": "Fonctionnalités",
       "tasks": "Tâches",
       "subtasks": "Sous-tâches",
       "criteria": "Critères d’acceptation"

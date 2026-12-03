@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { ListChecks, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowUp, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ProgressBar, SectionHeader, toast } from '@/components/ds';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '../api';
+import { moveByPosition, sortByPosition } from '../lib/reorder';
+import { moveKey, refocusMove } from '@/lib/moveFocus';
 import { countSubtasks, sumSubtaskPoints } from '../lib/subtasks';
 import type { Task } from '../types';
 import { StatusDot, SubtaskProgress } from './TaskBadges';
@@ -23,13 +25,16 @@ export interface SubtaskListProps {
   onToggle?: (task: Task, completed: boolean) => void;
   onOpen?: (task: Task) => void;
   onDelete?: (task: Task) => void;
+  /** Saves a subtask's new `position` after Move up / Move down; the buttons show for writers only with it. */
+  onReorder?: (task: Task, position: number) => void;
 }
 
 /** Checklist of a task's subtasks with a progress count and an inline "add subtask" input. */
-const SubtaskList = ({ subtasks, canWrite, canDelete, onAdd, onToggle, onOpen, onDelete }: SubtaskListProps) => {
+const SubtaskList = ({ subtasks, canWrite, canDelete, onAdd, onToggle, onOpen, onDelete, onReorder }: SubtaskListProps) => {
   const { t } = useTranslation('tasks');
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
+  const ordered = useMemo(() => sortByPosition(subtasks), [subtasks]);
   const { done, total } = countSubtasks(subtasks);
   const points = sumSubtaskPoints(subtasks);
   const trimmed = title.trim();
@@ -75,7 +80,7 @@ const SubtaskList = ({ subtasks, canWrite, canDelete, onAdd, onToggle, onOpen, o
         <p className="text-sm text-slate-500">{t('subtaskList.none')}</p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-          {subtasks.map(subtask => {
+          {ordered.map((subtask, index) => {
             const completed = subtask.status === 'completed';
             return (
               <li key={subtask._id} className="flex min-h-11 items-center gap-3 px-3 py-1.5">
@@ -103,6 +108,30 @@ const SubtaskList = ({ subtasks, canWrite, canDelete, onAdd, onToggle, onOpen, o
                   <span className="hidden sm:inline">{t(`status.${subtask.status}`)}</span>
                   <span className="sr-only sm:hidden">{t(`status.${subtask.status}`)}</span>
                 </span>
+                {canWrite && onReorder && (
+                  <span className="inline-flex shrink-0 items-center">
+                    {([-1, 1] as const).map(direction => (
+                      <Button
+                        key={direction}
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={moveByPosition(ordered, index, direction) === null}
+                        data-move-key={moveKey(`subtask-${subtask._id}`, direction)}
+                        aria-label={t(direction === -1 ? 'subtaskList.moveUp' : 'subtaskList.moveDown', { title: subtask.title })}
+                        onClick={() => {
+                          const position = moveByPosition(ordered, index, direction);
+                          if (position === null) return;
+                          onReorder(subtask, position);
+                          refocusMove(`subtask-${subtask._id}`, direction);
+                        }}
+                        className="size-10 shrink-0 text-slate-500 hover:bg-slate-100 sm:size-8"
+                      >
+                        {direction === -1 ? <ArrowUp /> : <ArrowDown />}
+                      </Button>
+                    ))}
+                  </span>
+                )}
                 {canDelete && onDelete && (
                   <Button
                     type="button"

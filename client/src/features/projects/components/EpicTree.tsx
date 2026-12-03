@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Circle, CircleCheck, ExternalLink, Link2, ListChecks, MoreHorizontal, Plus, Unlink } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, Circle, CircleCheck, ExternalLink, Link2, ListChecks, MoreHorizontal, Plus, Unlink } from 'lucide-react';
 import { Spinner } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { moveKey, refocusMove } from '@/lib/moveFocus';
 import {
   AssigneeStack, StatusBadge, TaskKey, describeEpicProgress, epicProgress, itemsOfEpic,
   type Task,
@@ -28,6 +29,8 @@ export interface EpicTreeProps {
   onAddSubtask?: (item: Task, title: string) => Promise<unknown>;
   onLinkExisting?: (epic: Task) => void;
   onRemoveFromEpic?: (item: Task) => void;
+  /** Moves an epic one slot up (-1) or down (1); epics must already be in display order. */
+  onMoveEpic?: (epic: Task, direction: -1 | 1) => void;
 }
 
 const byPosition = (a: Task, b: Task) => a.position - b.position;
@@ -146,7 +149,7 @@ const ITEM_CLASS = 'min-h-10 text-slate-700 md:min-h-0';
 
 /** Epic -> item -> subtask hierarchy as nested lists with disclosure buttons; every row opens its details. */
 const EpicTree = ({
-  epics, tasks, canWrite, expanded, onToggle, onOpen, onToggleDone, onAddToEpic, onAddSubtask, onLinkExisting, onRemoveFromEpic,
+  epics, tasks, canWrite, expanded, onToggle, onOpen, onToggleDone, onAddToEpic, onAddSubtask, onLinkExisting, onRemoveFromEpic, onMoveEpic,
 }: EpicTreeProps) => {
   const { t } = useTranslation('projects');
   const subtasksOf = (id: string) => tasks.filter(task => task.parent === id).sort(byPosition);
@@ -266,7 +269,7 @@ const EpicTree = ({
 
   return (
     <ul aria-label={t('tree.epics')}>
-      {epics.map(epic => {
+      {epics.map((epic, epicIndex) => {
         const progress = epicProgress(epic, tasks);
         const summary = describeEpicProgress(progress);
         const complete = progress.items > 0 && progress.percent === 100;
@@ -293,6 +296,30 @@ const EpicTree = ({
                   </button>
                 </div>
                 <StatusBadge status={epic.status} className="mt-2 shrink-0 px-2 py-0.5 md:mt-0.5" />
+                {canWrite && onMoveEpic && (
+                  <div className={cn(raisedClass, 'flex shrink-0 items-center')}>
+                    <Button
+                      type="button" variant="ghost" size="icon-sm"
+                      disabled={epicIndex === 0}
+                      onClick={() => { onMoveEpic(epic, -1); refocusMove(`epic-${epic._id}`, -1); }}
+                      data-move-key={moveKey(`epic-${epic._id}`, -1)}
+                      aria-label={t('tree.moveEpicUp', { title: epic.title })}
+                      className="size-11 text-slate-500 hover:bg-slate-200 md:size-8"
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      type="button" variant="ghost" size="icon-sm"
+                      disabled={epicIndex === epics.length - 1}
+                      onClick={() => { onMoveEpic(epic, 1); refocusMove(`epic-${epic._id}`, 1); }}
+                      data-move-key={moveKey(`epic-${epic._id}`, 1)}
+                      aria-label={t('tree.moveEpicDown', { title: epic.title })}
+                      className="size-11 text-slate-500 hover:bg-slate-200 md:size-8"
+                    >
+                      <ArrowDown />
+                    </Button>
+                  </div>
+                )}
               </div>
               <div className="mt-2 flex items-center gap-3 ps-9 sm:ps-12">
                 <div

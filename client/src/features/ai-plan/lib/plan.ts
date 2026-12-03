@@ -1,10 +1,12 @@
-import type { PlanContent, PlanCounts, PlanItem, PlanItemType, PlanPriority, PlanProject, PlanSource, PlanSourceInfo, PlanSprint, PlanSubtask } from '../types';
+import type { PlanContent, PlanCounts, PlanEpic, PlanItem, PlanItemType, PlanPriority, PlanProject, PlanSource, PlanSourceInfo, PlanSprint, PlanSubtask } from '../types';
 
 // Pure helpers to read and edit a generated plan. Every edit returns a new plan (nothing is mutated), so the screen
 // can keep the previous one for "Undo". The limits mirror the server (utils/ai/plan/schema.ts), which checks them again.
 
 export const PLAN_LIMITS = {
   items: 120,
+  epics: 12,
+  epicDescription: 500,
   subtasksPerItem: 8,
   subtasksTotal: 300,
   criteria: 6,
@@ -172,6 +174,83 @@ export const updateSubtask = (plan: PlanContent, ref: string, index: number, pat
 
 export const removeSubtask = (plan: PlanContent, ref: string, index: number): PlanContent =>
   mapSubtasks(plan, ref, subtasks => subtasks.filter((_, position) => position !== index));
+
+// ----------------------------------------------------------------
+// Ordering: array order is the order the tasks are created in
+// ----------------------------------------------------------------
+const swapAt = <T,>(list: T[], from: number, to: number): T[] => {
+  const next = list.slice();
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+};
+
+const SPRINT_NUMBER = /^(sprint\s+)\d+(?=$|\W)/i;
+const renumber = (name: string, position: number): string => name.replace(SPRINT_NUMBER, `$1${position + 1}`);
+
+/**
+ * Swaps a sprint with its neighbour. Dates stay with the position (slot k keeps the k-th window), the name and goal
+ * travel, items follow their sprint, and "Sprint 2 - X" style names take their new number.
+ */
+export const moveSprint = (plan: PlanContent, index: number, direction: -1 | 1): PlanContent => {
+  const other = index + direction;
+  if (index < 0 || index >= plan.sprints.length || other < 0 || other >= plan.sprints.length) return plan;
+  const sprints = plan.sprints.map((sprint, position) => {
+    if (position !== index && position !== other) return sprint;
+    const source = plan.sprints[position === index ? other : index];
+    return { ...sprint, name: renumber(source.name, position), goal: source.goal };
+  });
+  const items = plan.items.map(item => {
+    if (item.sprintIndex === index) return { ...item, sprintIndex: other };
+    if (item.sprintIndex === other) return { ...item, sprintIndex: index };
+    return item;
+  });
+  return { ...plan, sprints, items };
+};
+
+/** Swaps an item with the previous/next item of the same sprint (or of the backlog). */
+export const moveItemWithin = (plan: PlanContent, ref: string, direction: -1 | 1): PlanContent => {
+  const from = plan.items.findIndex(item => item.ref === ref);
+  if (from < 0) return plan;
+  const sprintIndex = plan.items[from].sprintIndex;
+  let to = from + direction;
+  while (to >= 0 && to < plan.items.length && plan.items[to].sprintIndex !== sprintIndex) to += direction;
+  if (to < 0 || to >= plan.items.length) return plan;
+  return { ...plan, items: swapAt(plan.items, from, to) };
+};
+
+export const moveSubtask = (plan: PlanContent, ref: string, index: number, direction: -1 | 1): PlanContent =>
+  mapSubtasks(plan, ref, subtasks => {
+    const to = index + direction;
+    return index < 0 || index >= subtasks.length || to < 0 || to >= subtasks.length ? subtasks : swapAt(subtasks, index, to);
+  });
+
+export const updateEpic = (plan: PlanContent, ref: string, patch: Partial<Pick<PlanEpic, 'title' | 'description'>>): PlanContent => ({
+  ...plan,
+  epics: plan.epics.map(epic => (epic.ref === ref ? { ...epic, ...patch } : epic)),
+});
+
+export const moveEpic = (plan: PlanContent, ref: string, direction: -1 | 1): PlanContent => {
+  const from = plan.epics.findIndex(epic => epic.ref === ref);
+  const to = from + direction;
+  return from < 0 || to < 0 || to >= plan.epics.length ? plan : { ...plan, epics: swapAt(plan.epics, from, to) };
+};
+
+/** Removes a feature; its items stay, without a feature. */
+export const removeEpic = (plan: PlanContent, ref: string): PlanContent => ({
+  ...plan,
+  epics: plan.epics.filter(epic => epic.ref !== ref),
+  items: plan.items.map(item => (item.epicRef === ref ? { ...item, epicRef: null } : item)),
+});
+
+export const canAddEpic = (plan: PlanContent): boolean => plan.epics.length < PLAN_LIMITS.epics;
+
+export const addEpic = (plan: PlanContent, title: string): PlanContent => {
+  if (!canAddEpic(plan)) return plan;
+  const used = refs(plan);
+  let n = plan.epics.length + 1;
+  while (used.has(`E${n}`)) n += 1;
+  return { ...plan, epics: [...plan.epics, { ref: `E${n}`, title: title.trim().slice(0, PLAN_LIMITS.title), description: '' }] };
+};
 
 /** A list with the entry at `index` replaced (or removed with `null`), kept inside the criteria limit. */
 export const editList = (list: string[], index: number, value: string | null): string[] => {

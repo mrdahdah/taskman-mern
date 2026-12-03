@@ -19,6 +19,7 @@
     "projectPlain": "Project"
   },
   "errors": {
+    "reorderSprints": "Could not reorder the sprints",
     "noWorkspace": "No workspace selected",
     "load": "Could not load projects",
     "create": "Could not create the project",
@@ -43,6 +44,8 @@
     "toggleSubtasksHide_other": "Hide {{count}} subtasks of {{title}}"
   },
   "tree": {
+    "moveEpicUp": "Move epic {{title}} up",
+    "moveEpicDown": "Move epic {{title}} down",
     "expand": "Expand {{label}}",
     "collapse": "Collapse {{label}}",
     "subtasksLabel": "subtasks of {{title}}",
@@ -291,6 +294,8 @@
     "tasks": "tasks"
   },
   "sprint": {
+    "moveUpAria": "Move {{name}} earlier",
+    "moveDownAria": "Move {{name}} later",
     "name": "Sprint {{n}}",
     "progressPoints": "{{done}} of {{total}} points",
     "progressTasks_one": "{{done}} of {{count}} task",
@@ -571,6 +576,8 @@
     "discardConfirm": "Discard changes"
   },
   "workspace": {
+    "sprintReorderError": "Could not reorder the sprints.",
+    "reorderError": "Could not move \"{{title}}\".",
     "storyAdded": "Story added",
     "storyError": "Could not add the story.",
     "epicAdded": "Epic added",

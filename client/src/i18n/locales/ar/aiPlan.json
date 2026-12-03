@@ -135,6 +135,28 @@
     "empty": "لا مهام هنا. أضف مهمة أو انقل مهمة إلى هذا السبرينت.",
     "itemsLabel": "مهام {{name}}"
   },
+  "move": {
+    "up": "نقل لأعلى: {{name}}",
+    "down": "نقل لأسفل: {{name}}"
+  },
+  "features": {
+    "emptyTitle": "لا توجد ميزات",
+    "emptyBody": "تجمع الميزات المهام المترابطة. أضف ميزة لتنظيم الخطة.",
+    "listLabel": "الميزات",
+    "titleLabel": "عنوان {{title}}",
+    "descriptionLabel": "وصف {{title}}",
+    "noDescription": "لا يوجد وصف",
+    "items_zero": "لا مهام",
+    "items_one": "مهمة واحدة",
+    "items_two": "مهمتان",
+    "items_few": "{{count}} مهام",
+    "items_many": "{{count}} مهمة",
+    "items_other": "{{count}} مهمة",
+    "remove": "حذف الميزة {{title}}",
+    "newTitle": "ميزة جديدة",
+    "add": "إضافة ميزة",
+    "full": "تم بلوغ حد الميزات"
+  },
   "tasks": {
     "emptyTitle": "لم تبقَ مهام",
     "emptyBody": "تحتاج الخطة إلى مهمة واحدة على الأقل. أضف مهمة أو أعد إنشاء الخطة.",
@@ -240,6 +262,7 @@
     "tabsLabel": "أجزاء الخطة",
     "tabs": {
       "sprints": "السبرينتات",
+      "features": "الميزات",
       "tasks": "المهام",
       "subtasks": "المهام الفرعية",
       "criteria": "معايير القبول"

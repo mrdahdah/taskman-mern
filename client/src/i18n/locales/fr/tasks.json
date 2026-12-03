@@ -381,6 +381,8 @@
     "branches": "Branches"
   },
   "subtaskList": {
+    "moveUp": "Monter la sous-tâche « {{title}} »",
+    "moveDown": "Descendre la sous-tâche « {{title}} »",
     "progressDone": "{{done}}/{{total}} terminées",
     "storyPoints_one": " · {{done}}/{{count}} point d’effort",
     "storyPoints_other": " · {{done}}/{{count}} points d’effort",

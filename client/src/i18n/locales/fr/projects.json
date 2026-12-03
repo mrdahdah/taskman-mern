@@ -19,6 +19,7 @@
     "projectPlain": "Projet"
   },
   "errors": {
+    "reorderSprints": "Impossible de réordonner les sprints",
     "noWorkspace": "Aucun espace de travail sélectionné",
     "load": "Impossible de charger les projets",
     "create": "Impossible de créer le projet",
@@ -45,6 +46,8 @@
     "toggleSubtasksHide_many": "Masquer {{count}} sous-tâches de {{title}}"
   },
   "tree": {
+    "moveEpicUp": "Monter l'épopée {{title}}",
+    "moveEpicDown": "Descendre l'épopée {{title}}",
     "expand": "Développer {{label}}",
     "collapse": "Réduire {{label}}",
     "subtasksLabel": "sous-tâches de {{title}}",
@@ -301,6 +304,8 @@
     "tasks": "tâches"
   },
   "sprint": {
+    "moveUpAria": "Avancer {{name}}",
+    "moveDownAria": "Reculer {{name}}",
     "name": "Sprint {{n}}",
     "progressPoints": "{{done}} sur {{total}} points",
     "progressTasks_one": "{{done}} sur {{count}} tâche",
@@ -588,6 +593,8 @@
     "discardConfirm": "Abandonner les modifications"
   },
   "workspace": {
+    "sprintReorderError": "Impossible de réordonner les sprints.",
+    "reorderError": "Impossible de déplacer « {{title}} ».",
     "storyAdded": "Récit ajouté",
     "storyError": "Impossible d’ajouter le récit.",
     "epicAdded": "Épique ajoutée",

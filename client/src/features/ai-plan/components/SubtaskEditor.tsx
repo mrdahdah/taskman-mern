@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { canAddSubtask, PLAN_LIMITS } from '../lib/plan';
 import type { PlanContent, PlanItem } from '../types';
 import type { PlanActions } from './actions';
+import { MoveButtons } from './MoveButtons';
 import { StringListEditor } from './StringListEditor';
 
 interface SubtaskEditorProps {
@@ -65,6 +66,15 @@ export const SubtaskEditor = ({ item, plan, actions }: SubtaskEditorProps) => {
                   <span className="tabular-nums">{subtask.acceptanceCriteria.length}</span>
                   <ChevronDown aria-hidden className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} />
                 </button>
+                <MoveButtons
+                  name={t('subtasks.rowLabel', { number: index + 1, task: item.title })}
+                  moveId={`plan-subtask-${item.ref}-${index}`}
+                  movedId={direction => `plan-subtask-${item.ref}-${index + direction}`}
+                  isFirst={index === 0}
+                  isLast={index === item.subtasks.length - 1}
+                  onMove={direction => actions.moveSubtask(item.ref, index, direction)}
+                  className="flex shrink-0 items-center"
+                />
                 <Button
                   type="button"
                   variant="ghost"

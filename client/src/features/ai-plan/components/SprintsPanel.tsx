@@ -10,6 +10,7 @@ import type { PlanContent, PlanItem } from '../types';
 import type { PlanActions } from './actions';
 import { EditableText } from './EditableText';
 import { ItemCard } from './ItemCard';
+import { MoveButtons } from './MoveButtons';
 
 const SHORT_DATE: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
 
@@ -89,6 +90,16 @@ const SprintSection = ({ group, plan, weeks, actions, onRemove }: SprintSectionP
               <p className="text-sm text-text-body">{t('sprint.backlogHint')}</p>
             )}
           </div>
+          {sprintIndex !== null && (
+            <MoveButtons
+              name={name}
+              moveId={`plan-sprint-${sprintIndex}`}
+              movedId={direction => `plan-sprint-${sprintIndex + direction}`}
+              isFirst={sprintIndex === 0}
+              isLast={sprintIndex === plan.sprints.length - 1}
+              onMove={direction => actions.moveSprint(sprintIndex, direction)}
+            />
+          )}
         </div>
       </div>
 

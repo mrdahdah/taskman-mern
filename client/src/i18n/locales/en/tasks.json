@@ -372,6 +372,8 @@
     "branches": "Branches"
   },
   "subtaskList": {
+    "moveUp": "Move subtask \"{{title}}\" up",
+    "moveDown": "Move subtask \"{{title}}\" down",
     "progressDone": "{{done}}/{{total}} done",
     "storyPoints_one": " · {{done}}/{{count}} story point",
     "storyPoints_other": " · {{done}}/{{count}} story points",

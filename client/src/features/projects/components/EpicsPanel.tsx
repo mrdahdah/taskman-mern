@@ -11,7 +11,7 @@ import LinkTaskDialog from './LinkTaskDialog';
 import QuickAdd from './QuickAdd';
 
 interface EpicsPanelProps {
-  /** Epics of the project, in the order to show. */
+  /** Epics of the project, sorted by position (the order to show). */
   epics: Task[];
   /** Tasks of the project (the epics' items and their subtasks are found among them). */
   tasks: Task[];
@@ -32,6 +32,8 @@ interface EpicsPanelProps {
   onLinkTasks?: (epic: Task, taskIds: string[]) => Promise<unknown>;
   onRemoveFromEpic?: (item: Task) => void;
   onMoveToEpic?: (task: Task, epicId: string) => void;
+  /** Moves an epic one slot up (-1) or down (1) in the list. */
+  onMoveEpic?: (epic: Task, direction: -1 | 1) => void;
 }
 
 const STORAGE_PREFIX = 'taskman.epics.expanded.';
@@ -54,7 +56,7 @@ const noop = () => undefined;
 /** Epics of a project as an expandable hierarchy (epic -> item -> subtask) that can be organised in place. */
 const EpicsPanel = ({
   epics, tasks, canWrite, onOpen, onAdd, storageKey, onToggleDone = noop,
-  onAddToEpic, onAddSubtask, onLinkTasks, onRemoveFromEpic, onMoveToEpic,
+  onAddToEpic, onAddSubtask, onLinkTasks, onRemoveFromEpic, onMoveToEpic, onMoveEpic,
 }: EpicsPanelProps) => {
   const { t } = useTranslation('projects');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => readExpanded(storageKey));
@@ -138,6 +140,7 @@ const EpicsPanel = ({
             onAddSubtask={onAddSubtask}
             onLinkExisting={onLinkTasks ? setLinking : undefined}
             onRemoveFromEpic={onRemoveFromEpic}
+            onMoveEpic={onMoveEpic}
           />
 
           {unassigned.length > 0 && (

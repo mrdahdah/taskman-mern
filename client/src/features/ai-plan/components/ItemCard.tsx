@@ -11,6 +11,7 @@ import { PLAN_LIMITS } from '../lib/plan';
 import type { PlanContent, PlanItem, PlanItemType } from '../types';
 import type { PlanActions } from './actions';
 import { EditableText } from './EditableText';
+import { MoveButtons } from './MoveButtons';
 import { StringListEditor } from './StringListEditor';
 import { SubtaskEditor } from './SubtaskEditor';
 
@@ -40,6 +41,8 @@ export const ItemCard = ({ item, plan, actions, onRemove, showSprint = false }: 
   );
   const epic = item.epicRef ? plan.epics.find(entry => entry.ref === item.epicRef) : undefined;
   const sprintValue = item.sprintIndex === null ? BACKLOG : String(item.sprintIndex);
+  const siblings = plan.items.filter(entry => entry.sprintIndex === item.sprintIndex);
+  const position = siblings.findIndex(entry => entry.ref === item.ref);
   const noCriteria = item.acceptanceCriteria.length === 0;
 
   return (
@@ -99,6 +102,14 @@ export const ItemCard = ({ item, plan, actions, onRemove, showSprint = false }: 
           </div>
         </div>
         <div className="flex shrink-0 items-center">
+          <MoveButtons
+            name={item.title}
+            moveId={`plan-item-${item.ref}`}
+            isFirst={position <= 0}
+            isLast={position === siblings.length - 1}
+            onMove={direction => actions.moveItemWithin(item.ref, direction)}
+            className="flex items-center"
+          />
           <Button
             type="button"
             variant="ghost"

@@ -19,6 +19,7 @@
     "projectPlain": "المشروع"
   },
   "errors": {
+    "reorderSprints": "تعذّرت إعادة ترتيب السبرنتات",
     "noWorkspace": "لم يتم اختيار مساحة عمل",
     "load": "تعذّر تحميل المشاريع",
     "create": "تعذّر إنشاء المشروع",
@@ -51,6 +52,8 @@
     "toggleSubtasksHide_few": "إخفاء {{count}} مهام فرعية لـ {{title}}"
   },
   "tree": {
+    "moveEpicUp": "نقل الملحمة {{title}} للأعلى",
+    "moveEpicDown": "نقل الملحمة {{title}} للأسفل",
     "expand": "توسيع {{label}}",
     "collapse": "طي {{label}}",
     "subtasksLabel": "المهام الفرعية لـ {{title}}",
@@ -331,6 +334,8 @@
     "tasks": "مهام"
   },
   "sprint": {
+    "moveUpAria": "تقديم {{name}}",
+    "moveDownAria": "تأخير {{name}}",
     "name": "سبرينت {{n}}",
     "progressPoints": "{{done}} من {{total}} نقطة",
     "progressTasks_one": "{{done}} من مهمة واحدة",
@@ -639,6 +644,8 @@
     "discardConfirm": "تجاهل التغييرات"
   },
   "workspace": {
+    "sprintReorderError": "تعذّرت إعادة ترتيب السبرنتات.",
+    "reorderError": "تعذّر نقل \"{{title}}\".",
     "storyAdded": "تمت إضافة القصة",
     "storyError": "تعذّرت إضافة القصة.",
     "epicAdded": "تمت إضافة الملحمة",

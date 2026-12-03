@@ -9,6 +9,7 @@ export * from './lib/grouping';
 export * from './lib/icons';
 export * from './lib/limits';
 export * from './lib/projectKey';
+export * from './lib/sprintOrder';
 export * from './lib/sprintStats';
 export * from './lib/summary';
 export * from './lib/velocity';

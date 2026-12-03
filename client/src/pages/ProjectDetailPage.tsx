@@ -23,7 +23,7 @@ const ProjectDetailPage = () => {
   const canWrite = can('projects:write');
 
   const {
-    projects, loading, error, clearError, updateProject, createSprint, updateSprint, startSprint, completeSprint, deleteSprint,
+    projects, loading, error, clearError, updateProject, createSprint, updateSprint, startSprint, completeSprint, deleteSprint, reorderSprints,
   } = useProjects(workspaceSlug);
   const directory = useProjectDirectory();
   const project = projects.find(item => item._id === projectId);
@@ -38,7 +38,8 @@ const ProjectDetailPage = () => {
     start: (sprintId: string) => startSprint(projectId ?? '', sprintId),
     complete: (sprintId: string, moveOpenTo: string) => completeSprint(projectId ?? '', sprintId, moveOpenTo),
     remove: (sprintId: string) => deleteSprint(projectId ?? '', sprintId),
-  }), [projectId, startSprint, completeSprint, deleteSprint]);
+    reorder: (order: string[]) => reorderSprints(projectId ?? '', order),
+  }), [projectId, startSprint, completeSprint, deleteSprint, reorderSprints]);
 
   const style = colorStyleOf(project?.color);
   // The project's board: its running sprint when there is one, else all of its work

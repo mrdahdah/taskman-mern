@@ -1,8 +1,9 @@
 import { useId, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, ChevronDown, FileBarChart, LayoutGrid, ListTodo, Pencil, Play, Flag, Trash2 } from 'lucide-react';
+import { CalendarDays, ArrowDown, ArrowUp, ChevronDown, FileBarChart, LayoutGrid, ListTodo, Pencil, Play, Flag, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { moveKey, refocusMove } from '@/lib/moveFocus';
 import { EmptyState, ProgressBar, Surface, Tag } from '@/components/ds';
 import { Button } from '@/components/ui/button';
 import { dateKeyOf, formatDate, scopeHref, type Task } from '@/features/tasks';
@@ -35,6 +36,10 @@ interface SprintCardProps {
   onComplete: (sprint: Sprint) => void;
   onEdit: (sprint: Sprint) => void;
   onDelete: (sprint: Sprint) => void;
+  /** Moves a planned sprint one slot earlier (-1) or later (1); the buttons show only with it. */
+  onMove?: (sprint: Sprint, direction: -1 | 1) => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
   onOpenTask: (task: Task) => void;
   onToggleSubtask: (subtask: Task, done: boolean) => void;
   onQuickAdd: (title: string) => Promise<unknown>;
@@ -58,7 +63,8 @@ const iconButton = 'size-11 text-slate-600 hover:bg-slate-100 md:size-8';
 /** One sprint: dates, goal, progress, actions and (when expanded) its tasks. The active sprint also shows a burndown. */
 const SprintCard = ({
   sprint, projectName, tasks, subtasks, expanded, onToggle, canManage, canWriteTasks, blockedByActive, starting = false,
-  onStart, onComplete, onEdit, onDelete, onOpenTask, onToggleSubtask, onQuickAdd,
+  onStart, onComplete, onEdit, onDelete, onMove, canMoveUp = false, canMoveDown = false,
+  onOpenTask, onToggleSubtask, onQuickAdd,
 }: SprintCardProps) => {
   const { t } = useTranslation('projects');
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
@@ -147,6 +153,16 @@ const SprintCard = ({
                 >
                   <Play className="size-4" aria-hidden /> {starting ? t('sprint.starting') : t('sprint.start')}
                 </Button>
+              )}
+              {sprint.status === 'planned' && onMove && (
+                <>
+                  <Button variant="ghost" size="icon-sm" onClick={() => { onMove(sprint, -1); refocusMove(`sprint-${sprint._id}`, -1); }} data-move-key={moveKey(`sprint-${sprint._id}`, -1)} disabled={!canMoveUp} aria-label={t('sprint.moveUpAria', { name: sprint.name })} className={iconButton}>
+                    <ArrowUp />
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" onClick={() => { onMove(sprint, 1); refocusMove(`sprint-${sprint._id}`, 1); }} data-move-key={moveKey(`sprint-${sprint._id}`, 1)} disabled={!canMoveDown} aria-label={t('sprint.moveDownAria', { name: sprint.name })} className={iconButton}>
+                    <ArrowDown />
+                  </Button>
+                </>
               )}
               <Button variant="ghost" size="icon-sm" onClick={() => onEdit(sprint)} aria-label={t('sprint.editAria', { name: sprint.name })} className={iconButton}>
                 <Pencil />

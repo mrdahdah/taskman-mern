@@ -1,6 +1,7 @@
-import type { PlanContent, PlanItem, PlanProject, PlanSprint, PlanSubtask } from '../types';
+import type { PlanContent, PlanEpic, PlanItem, PlanProject, PlanSprint, PlanSubtask } from '../types';
 import {
-  addItem, addSubtask, moveItem, removeItem, removeSubtask, updateItem, updateProject, updateSprint, updateSubtask,
+  addEpic, addItem, addSubtask, moveEpic, moveItem, moveItemWithin, moveSprint, moveSubtask, removeEpic, updateEpic,
+  removeItem, removeSubtask, updateItem, updateProject, updateSprint, updateSubtask,
 } from '../lib/plan';
 
 /** Everything a person can change in the generated plan; each call edits the draft held by `useAiProjectPlan`. */
@@ -14,6 +15,13 @@ export interface PlanActions {
   addSubtask: (ref: string, title: string) => void;
   updateSubtask: (ref: string, index: number, patch: Partial<PlanSubtask>) => void;
   removeSubtask: (ref: string, index: number) => void;
+  moveSprint: (index: number, direction: -1 | 1) => void;
+  moveItemWithin: (ref: string, direction: -1 | 1) => void;
+  moveSubtask: (ref: string, index: number, direction: -1 | 1) => void;
+  updateEpic: (ref: string, patch: Partial<Pick<PlanEpic, 'title' | 'description'>>) => void;
+  moveEpic: (ref: string, direction: -1 | 1) => void;
+  removeEpic: (ref: string) => void;
+  addEpic: (title: string) => void;
   /** Puts back a whole earlier plan (Undo). */
   replace: (plan: PlanContent) => void;
 }
@@ -29,5 +37,12 @@ export const planActions = (edit: (change: (plan: PlanContent) => PlanContent) =
   addSubtask: (ref, title) => edit(plan => addSubtask(plan, ref, title)),
   updateSubtask: (ref, index, patch) => edit(plan => updateSubtask(plan, ref, index, patch)),
   removeSubtask: (ref, index) => edit(plan => removeSubtask(plan, ref, index)),
+  moveSprint: (index, direction) => edit(plan => moveSprint(plan, index, direction)),
+  moveItemWithin: (ref, direction) => edit(plan => moveItemWithin(plan, ref, direction)),
+  moveSubtask: (ref, index, direction) => edit(plan => moveSubtask(plan, ref, index, direction)),
+  updateEpic: (ref, patch) => edit(plan => updateEpic(plan, ref, patch)),
+  moveEpic: (ref, direction) => edit(plan => moveEpic(plan, ref, direction)),
+  removeEpic: ref => edit(plan => removeEpic(plan, ref)),
+  addEpic: title => edit(plan => addEpic(plan, title)),
   replace: plan => edit(() => plan),
 });
