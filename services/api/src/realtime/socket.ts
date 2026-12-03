@@ -94,6 +94,19 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
     serveClient: false,
     maxHttpBufferSize: MAX_PAYLOAD_BYTES,
     connectTimeout: 10_000,
+    // The database is connected while the handshake request is still open, before the upgrade. On Vercel, work
+    // started after the upgrade (in the Socket.IO middleware) only progressed when another request reached the
+    // instance: a socket's first database connection was measured at 7 to 28 s for a 0.2 s connect. A failed
+    // connection refuses the handshake; the client retries and the next attempt connects again.
+    allowRequest: (_req, callback) => {
+      ensureDatabase().then(
+        () => callback(null, true),
+        error => {
+          console.error('realtime backplane error:', (error as Error).message);
+          callback('database unavailable', false);
+        },
+      );
+    },
     cors: { origin: origins },
   });
   setLocalServer(io);
