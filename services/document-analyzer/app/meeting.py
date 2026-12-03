@@ -117,13 +117,15 @@ def _label(owner: str) -> str:
 
 def meeting_plan(meeting: Meeting, options: object, sprint_name: str) -> dict:
     """A ``PlanContract`` shaped dict: one task per action item, in one sprint of next steps."""
-    from datetime import date, timedelta
+    from datetime import date
+
+    from .dates import sprint_end
 
     weeks = int(getattr(options, "sprintLengthWeeks", 2) or 2)
     start = getattr(options, "startDate", "") or ""
     try:
         begin = date.fromisoformat(start)
-        dates = (begin.isoformat(), (begin + timedelta(days=weeks * 7 - 1)).isoformat())
+        dates = (begin.isoformat(), sprint_end(begin, weeks).isoformat())
     except ValueError:
         dates = ("", "")
 

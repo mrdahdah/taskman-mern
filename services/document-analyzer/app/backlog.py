@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from .dates import sprint_end
 from .plan_limits import PLAN_LIMITS as _SHARED
 
 
@@ -455,9 +456,9 @@ def _sprint_dates(start: str, sprint: _Sprint, index: int, weeks: int) -> tuple[
     if sprint.weeks:
         first, last = sprint.weeks
         begin = begin_day + timedelta(weeks=first - 1)
-        return begin.isoformat(), (begin_day + timedelta(days=last * 7 - 1)).isoformat()
+        return begin.isoformat(), sprint_end(begin, last - first + 1).isoformat()
     begin = begin_day + timedelta(weeks=weeks * index)
-    return begin.isoformat(), (begin + timedelta(days=weeks * 7 - 1)).isoformat()
+    return begin.isoformat(), sprint_end(begin, weeks).isoformat()
 
 
 def is_backlog(text: str) -> bool:

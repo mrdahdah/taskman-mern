@@ -132,8 +132,8 @@ def test_sprints_keep_their_name_goal_and_weeks(imported: tuple[dict, list[str]]
     ]
     assert sprints[0]["goal"] == "A running skeleton with CI, a database and a deploy pipeline."
     # "Weeks 1-2" and "Weeks 3-4" win over the 1-week option
-    assert (sprints[0]["startDate"], sprints[0]["endDate"]) == ("2027-01-04", "2027-01-17")
-    assert (sprints[1]["startDate"], sprints[1]["endDate"]) == ("2027-01-18", "2027-01-31")
+    assert (sprints[0]["startDate"], sprints[0]["endDate"]) == ("2027-01-04", "2027-01-15")
+    assert (sprints[1]["startDate"], sprints[1]["endDate"]) == ("2027-01-18", "2027-01-29")
 
 
 def test_tickets_keep_their_ids_fields_and_wrapped_text(imported: tuple[dict, list[str]]) -> None:
