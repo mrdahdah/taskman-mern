@@ -29,9 +29,17 @@ export interface PlanCacheInput {
 }
 
 /** Key of a reusable plan; the destination project is deliberately left out (it does not shape the plan). */
+/**
+ * Version of what makes a plan: the prompt, the output budget, the rules engine and the backlog import. Raise it
+ * whenever one of them changes, so a plan made by an older engine is never handed back as a reused analysis (the
+ * same document would otherwise keep returning the old, poorer plan).
+ */
+export const PLAN_ENGINE_VERSION = 'plan-engine-2026-12-03';
+
 export const planCacheKey = (input: PlanCacheInput): string =>
   sha256(JSON.stringify([
     'plan-cache-v1',
+    PLAN_ENGINE_VERSION,
     input.contentHash,
     input.options.projectName.trim(),
     input.options.projectKey.trim().toUpperCase(),
