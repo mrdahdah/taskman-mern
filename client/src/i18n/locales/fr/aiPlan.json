@@ -518,7 +518,17 @@
       "other_documents_in_backlog_one": "{{count}} autre document lu avec le backlog",
       "other_documents_in_backlog_other": "{{count}} autres documents lus avec le backlog",
       "pictures_skipped_one": "{{count}} image ignorée (seul le texte est lu)",
-      "pictures_skipped_other": "{{count}} images ignorées (seul le texte est lu)"
+      "pictures_skipped_other": "{{count}} images ignorées (seul le texte est lu)",
+      "action_items_one": "{{count}} action de la réunion, une tâche chacune",
+      "action_items_other": "{{count}} actions de la réunion, une tâche chacune",
+      "action_owners_one": "{{count}} personne avec des actions (une étiquette sur ses tâches)",
+      "action_owners_other": "{{count}} personnes avec des actions (une étiquette sur leurs tâches)",
+      "topics_kept_one": "{{count}} sujet discuté gardé en note, pas en tâche",
+      "topics_kept_other": "{{count}} sujets discutés gardés en notes, pas en tâches",
+      "transcript_skipped_one": "La transcription mot à mot a été mise de côté : une conversation n’est pas du travail",
+      "transcript_skipped_other": "Les transcriptions mot à mot ont été mises de côté : une conversation n’est pas du travail",
+      "roadmap_build_items_one": "{{count}} tâche ajoutée depuis ce que la feuille de route prévoit de construire",
+      "roadmap_build_items_other": "{{count}} tâches ajoutées depuis ce que la feuille de route prévoit de construire"
     }
   }
 }

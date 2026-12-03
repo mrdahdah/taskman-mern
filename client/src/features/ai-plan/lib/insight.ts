@@ -7,6 +7,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 export const FINDING_CODES = [
   'headings', 'requirements', 'user_stories', 'moscow', 'roadmap_phases', 'criteria_lines', 'backlog_sprints', 'backlog_tasks',
   'backlog_subtasks', 'duplicates_merged', 'items_capped', 'sprints_capped', 'other_documents_in_backlog', 'pictures_skipped',
+  'action_items', 'action_owners', 'topics_kept', 'transcript_skipped', 'roadmap_build_items',
 ] as const;
 
 /** "under 0.1 s", "0.8 s", "42 s", "2 min", "2 min 15 s". */

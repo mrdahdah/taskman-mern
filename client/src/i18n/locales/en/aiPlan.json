@@ -518,7 +518,17 @@
       "other_documents_in_backlog_one": "{{count}} other document read alongside the backlog",
       "other_documents_in_backlog_other": "{{count}} other documents read alongside the backlog",
       "pictures_skipped_one": "{{count}} picture skipped (only text is read)",
-      "pictures_skipped_other": "{{count}} pictures skipped (only text is read)"
+      "pictures_skipped_other": "{{count}} pictures skipped (only text is read)",
+      "action_items_one": "{{count}} action item from the meeting, one task each",
+      "action_items_other": "{{count}} action items from the meeting, one task each",
+      "action_owners_one": "{{count}} person with action items (a label on their tasks)",
+      "action_owners_other": "{{count}} people with action items (a label on their tasks)",
+      "topics_kept_one": "{{count}} discussed topic kept as a note, not as a task",
+      "topics_kept_other": "{{count}} discussed topics kept as notes, not as tasks",
+      "transcript_skipped_one": "The word-for-word transcript was set aside: conversation is not work",
+      "transcript_skipped_other": "The word-for-word transcripts were set aside: conversation is not work",
+      "roadmap_build_items_one": "{{count}} task added from what the roadmap lists to build",
+      "roadmap_build_items_other": "{{count}} tasks added from what the roadmap lists to build"
     }
   }
 }
