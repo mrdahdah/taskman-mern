@@ -172,6 +172,8 @@ export const createReusedPlan = (input: QueuePlanInput & { from: IAiPlan }): Pro
     model: input.from.model,
     usage: { inputTokens: 0, outputTokens: 0 },
     analyzer: input.from.analyzer ?? 'ai',
+    // How the copied plan was made: the explanation travels with the plan (the page also says it was reused)
+    trace: input.from.trace ?? null,
     progress: null,
     cacheKey: input.cacheKey ?? '',
     reusedFrom: input.from._id,

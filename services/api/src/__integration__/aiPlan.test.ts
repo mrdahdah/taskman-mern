@@ -945,6 +945,9 @@ Reuse marker ${Date.now()}`;
     expect(again.body._id).not.toBe(first._id);
     expect(again.body.reused).toEqual({ from: first._id, analyzedAt: expect.any(String) });
     expect(again.body.plan).toEqual(first.plan);
+    // How the plan was made travels with the copy
+    expect(first.trace?.steps?.length).toBeGreaterThan(0);
+    expect(again.body.trace).toEqual(first.trace);
     expect(again.body.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
     expect(again.body.source.fileName).toBe('renamed-copy.txt');
     expect(provider.mock.calls.length).toBe(calls);
