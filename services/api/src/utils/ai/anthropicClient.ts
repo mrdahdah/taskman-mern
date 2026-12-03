@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatMessage } from './prompt.js';
 import { AiReviewError } from './types.js';
 
@@ -79,16 +79,26 @@ export interface ClaudeMessagesApi {
 }
 
 export const createAnthropicChatClient = (input: { apiKey: string; baseURL: string; fetch?: typeof fetch; timeoutMs: number; sdk?: ClaudeMessagesApi }) => {
-  const sdk: ClaudeMessagesApi = input.sdk ?? new Anthropic({
-    apiKey: input.apiKey,
-    baseURL: input.baseURL,
-    timeout: input.timeoutMs,
-    // provider.ts owns retries (only 429 and 5xx, within the function's time budget)
-    maxRetries: 0,
-    ...(input.fetch ? { fetch: input.fetch } : {}),
-  });
+  // The SDK is loaded on the first call, not when the API starts: it is one of the heaviest modules, and a cold
+  // instance answering "list my projects" should not pay for it
+  let loaded: ClaudeMessagesApi | undefined = input.sdk;
+  const sdkOf = async (): Promise<ClaudeMessagesApi> => {
+    if (!loaded) {
+      const { default: AnthropicSdk } = await import('@anthropic-ai/sdk');
+      loaded = new AnthropicSdk({
+        apiKey: input.apiKey,
+        baseURL: input.baseURL,
+        timeout: input.timeoutMs,
+        // provider.ts owns retries (only 429 and 5xx, within the function's time budget)
+        maxRetries: 0,
+        ...(input.fetch ? { fetch: input.fetch } : {}),
+      });
+    }
+    return loaded;
+  };
 
   const create = async (params: ClaudeChatParams, options: { timeout: number; maxRetries: number }): Promise<ClaudeChatResult> => {
+    const sdk = await sdkOf();
     const { system, turns } = toClaudeMessages(params.messages);
     const body: Anthropic.Beta.MessageCreateParamsNonStreaming = {
       model: params.model,

@@ -1,5 +1,4 @@
 import 'dotenv/config';   // ← self-loads .env the moment this module is imported
-import nodemailer from 'nodemailer';
 
 interface SendEmailOptions {
   to: string;
@@ -48,7 +47,8 @@ const sendWithResend = async ({ to, subject, text, html }: SendEmailOptions) => 
 };
 
 const sendWithSmtp = async ({ to, subject, text, html }: SendEmailOptions) => {
-  // Create transporter lazily so env vars are always fresh
+  // Create transporter lazily so env vars are always fresh (and load nodemailer only when SMTP is used)
+  const { default: nodemailer } = await import('nodemailer');
   const transporter = nodemailer.createTransport({
     host: process.env.EMAIL_HOST,
     port: Number(process.env.EMAIL_PORT) || 587,

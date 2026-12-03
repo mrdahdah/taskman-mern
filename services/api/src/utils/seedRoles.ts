@@ -117,3 +117,33 @@ export const repairMemberRoles = async (): Promise<void> => {
     console.log(`🔧 Repaired member roles in ${repaired} workspace(s)`);
   }
 };
+// ================================================================
+// Background roles check
+// A cold instance answers its first request without waiting for the roles check (it almost never has anything to
+// do). The few places that need a system role find it through findSystemRole, which waits for a check in flight
+// only when the role is missing: a brand-new database, before the first check has created the roles.
+// ================================================================
+let roleCheck: Promise<void> | null = null;
+
+/** Starts the roles check once per process (again after a failure) and returns it. */
+export const checkRolesInBackground = (onDone?: () => void): Promise<void> => {
+  roleCheck ??= (async () => {
+    await seedSystemRoles();
+    await repairMemberRoles();
+  })().then(
+    () => onDone?.(),
+    error => {
+      roleCheck = null; // the next cold path tries again
+      console.error('roles check failed:', (error as Error).message);
+    },
+  );
+  return roleCheck;
+};
+
+/** The roles check of this process, finished (resolves at once when none was started). */
+export const rolesChecked = (): Promise<void> => roleCheck ?? Promise.resolve();
+
+/** A system role by name; waits for the roles check when the role does not exist yet. */
+export const findSystemRole = async (name: string) =>
+  (await Role.findOne({ name, isSystem: true })) ??
+  (await rolesChecked().then(() => Role.findOne({ name, isSystem: true })));

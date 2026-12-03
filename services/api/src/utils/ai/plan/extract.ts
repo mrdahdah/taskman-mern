@@ -1,4 +1,7 @@
-import JSZip from 'jszip';
+import type JSZip from 'jszip';
+
+/** JSZip is loaded with the first Word or PowerPoint upload, not when the API starts. */
+const loadZip = async (buffer: Buffer): Promise<JSZip> => (await import('jszip')).default.loadAsync(buffer);
 import { pageText, type PdfTextItem } from './pdfText.js';
 import { normalizeText } from './text.js';
 import { readZipText } from '../../safeText.js';
@@ -133,7 +136,7 @@ export const wordXmlToText = (xml: string): string => {
 const readDocx = async (buffer: Buffer): Promise<string> => {
   let zip: JSZip;
   try {
-    zip = await JSZip.loadAsync(buffer); // NOSONAR: entry count, declared sizes and readZipText's hard inflate cap bound the expansion
+    zip = await loadZip(buffer); // NOSONAR: entry count, declared sizes and readZipText's hard inflate cap bound the expansion
   } catch {
     throw new DocumentError(422, 'UNREADABLE', 'This DOCX file is damaged and could not be read.');
   }
@@ -264,7 +267,7 @@ const slidePaths = (presentationXml: string, relations: Map<string, string>): st
 const readPptx = async (buffer: Buffer): Promise<string> => {
   let zip: JSZip;
   try {
-    zip = await JSZip.loadAsync(buffer); // NOSONAR: entry count, declared sizes and readZipText's hard inflate cap bound the expansion
+    zip = await loadZip(buffer); // NOSONAR: entry count, declared sizes and readZipText's hard inflate cap bound the expansion
   } catch {
     throw new DocumentError(422, 'UNREADABLE', 'This PowerPoint file is damaged and could not be read.');
   }

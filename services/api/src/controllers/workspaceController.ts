@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { body, validationResult } from 'express-validator';
 import { findDefaultRole, roleRank } from '../utils/roleAccess.js';
+import { findSystemRole } from '../utils/seedRoles.js';
 import { recordActivity } from '../utils/activity.js';
 import Workspace, { IWorkspace } from '../models/workspaceModel.js';
 import User from '../models/userModel.js';
@@ -58,7 +59,7 @@ export const createWorkspace = async (req: Request, res: Response): Promise<void
     }
 
     // Find the Product Owner role for the creator
-    const ownerRole = await Role.findOne({ name: 'Product Owner', isSystem: true });
+    const ownerRole = await findSystemRole('Product Owner');
     if (!ownerRole) {
       res.status(500).json({ message: 'System roles not seeded. Restart the server.' });
       return;

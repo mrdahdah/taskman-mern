@@ -13,6 +13,7 @@ import { verifyEmailTemplate, resetPasswordTemplate } from '../utils/emailTempla
 import { deriveActions } from '../config/permissions.js';
 import { createSecureToken, getBearerToken, hashToken } from '../utils/tokens.js';
 import { getConfig } from '../config/env.js';
+import { findSystemRole } from '../utils/seedRoles.js';
 import { createChallenge } from '../utils/twoFactor.js';
 import type { IUser } from '../models/userModel.js';
 
@@ -370,7 +371,7 @@ export const getCurrentUser = async (req: Request, res: Response): Promise<void>
       const isOwner = workspace.owner.toString() === userId.toString();
       const defaultRoleName = isOwner ? 'Product Owner' : 'Viewer';
 
-      const defaultRole = await Role.findOne({ name: defaultRoleName, isSystem: true });
+      const defaultRole = await findSystemRole(defaultRoleName);
       if (!defaultRole) {
         res.status(500).json({ message: 'System roles not seeded. Restart the server.' });
         return;
@@ -539,7 +540,7 @@ export const saveOnboarding = async (req: Request, res: Response): Promise<void>
     }
 
     // Look up the Product Owner system role
-    const ownerRole = await Role.findOne({ name: 'Product Owner', isSystem: true });
+    const ownerRole = await findSystemRole('Product Owner');
     if (!ownerRole) {
       res.status(500).json({ message: 'Product Owner role not found. Server not seeded.' });
       return;
