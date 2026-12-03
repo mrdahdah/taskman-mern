@@ -18,8 +18,9 @@ from pathlib import PurePath
 
 from .backlog import STRUCTURED_BACKLOG, backlog_plan, parse_backlog
 from .contracts import AnalyzerError, ProjectColor
+from .meeting import meeting_plan, parse_meeting
 from .plan_limits import PLAN_LIMITS
-from .roadmap import FOUNDATION, ROADMAP_TITLE, Phase, assign_phases, merge_trailing, parse_phases
+from .roadmap import FOUNDATION, ROADMAP_TITLE, Phase, assign_phases, merge_trailing, parse_phases, stems
 
 RULES_NO_REQUIREMENTS = "RULES_NO_REQUIREMENTS"
 NO_REQUIREMENTS_MESSAGE = (
@@ -2188,10 +2189,20 @@ def extract_documents(documents: list[tuple[str, str]], options: object) -> tupl
     language = str(getattr(getattr(options, "language", "en"), "value", getattr(options, "language", "en")))
     templates = TEMPLATES.get(language, TEMPLATES["en"])
     # A document that already is a backlog (sprints, ID'd tasks, subtasks, criteria) is imported as written
+    # A meeting record keeps its summary, action items and topics; the word-for-word transcript after them is
+    # conversation, not requirements ("Uh, yes, for the-" is no epic)
+    stripped = [strip_transcript(text) for text, _ in documents]
+    if any(cut for _, cut in stripped):
+        documents = [(text, name) for (text, _), (_, name) in zip(stripped, documents, strict=True)]
+    transcript_note = ["transcript-skipped"] if any(cut for _, cut in stripped) else []
     backlogs = [parse_backlog(text) for text, _ in documents]
     if any(backlogs):
         return _import_backlogs(documents, backlogs, options, templates)
-    warnings = ["rules-engine"]
+    # Meeting notes: their action items are the work (the topics are context)
+    meetings = [parse_meeting(text) for text, _ in documents]
+    if any(meetings):
+        return _with_meetings(documents, meetings, options, templates, transcript_note)
+    warnings = ["rules-engine", *transcript_note]
     docs = [_analyze_doc(text, name, templates, n) for n, (text, name) in enumerate(documents)]
     if not any(doc.items for doc in docs):
         raise AnalyzerError(422, RULES_NO_REQUIREMENTS, NO_REQUIREMENTS_MESSAGE)
@@ -2263,6 +2274,18 @@ def extract_documents(documents: list[tuple[str, str]], options: object) -> tupl
         if len(phases) > PLAN_LIMITS.sprints:
             warnings.append("sprints-merged")
         phases = assign_phases(items, merge_trailing(phases, PLAN_LIMITS.sprints))
+        # What a phase lists in its "Build" column is work too, even when the document describes it nowhere
+        # else (a roadmap's "Better Auth, Prisma schema, Next.js shell" is the whole of its first sprint)
+        added = _roadmap_items(phases, items, templates)
+        if added:
+            room = max(0, PLAN_LIMITS.items - len(items))
+            added = added[:room]
+            for number, item in enumerate(added, start=len(items) + 1):
+                item["ref"] = f"T{number}"
+            # First in their sprint: they are what the phase was planned around
+            items = added + items
+            if added:
+                warnings.extend(["roadmap-build-items", f"roadmap-build-items-{len(added)}"])
         for index, phase in enumerate(phases):
             begin, end = _sprint_dates(start, index, weeks)
             sprints.append(
@@ -2323,6 +2346,106 @@ def extract_documents(documents: list[tuple[str, str]], options: object) -> tupl
         "risks": risks,
     }
     return plan, warnings
+
+
+MEETING_NOTES = "meeting-notes"
+
+
+def _with_meetings(
+    documents: list[tuple[str, str]], meetings: list, options: object, templates: dict, notes: list[str]
+) -> tuple[dict, list[str]]:
+    """Meeting notes alone: one task per action item. With other documents: those are planned as usual and the
+    action items join the product backlog, each labelled with its owner."""
+    warnings = ["rules-engine", MEETING_NOTES, *notes]
+    found = [m for m in meetings if m]
+    merged = found[0]
+    for other in found[1:]:
+        merged.actions.extend(other.actions)
+        merged.topics.extend(other.topics)
+    meeting = meeting_plan(merged, options, templates["sprint_named"])
+    others = [doc for doc, m in zip(documents, meetings, strict=True) if not m]
+    if not others:
+        meeting["project"]["key"] = meeting["project"]["key"] or _project_key(meeting["project"]["name"])
+        meeting["project"]["color"] = _project_color(meeting["project"]["name"])
+        return meeting, warnings
+    try:
+        plan, extra = extract_documents(others, options)
+    except AnalyzerError:
+        meeting["project"]["key"] = meeting["project"]["key"] or _project_key(meeting["project"]["name"])
+        meeting["project"]["color"] = _project_color(meeting["project"]["name"])
+        return meeting, warnings
+    for item in meeting["items"]:
+        item["sprintIndex"] = None
+    plan["items"] = (plan["items"] + meeting["items"])[: PLAN_LIMITS.items]
+    plan["assumptions"] = (plan["assumptions"] + meeting["assumptions"])[: PLAN_LIMITS.notes]
+    warnings.extend(code for code in extra if code not in warnings)
+    return plan, warnings
+
+
+# "Ghayth Khezami  0:07", "Kenule Nwinee, Partage d’écran  2:49": a speaker and a time, alone on a line
+_SPEAKER_TURN = re.compile(r"^\S[^\n]{0,60}?\s+\d{1,2}:\d{2}(?::\d{2})?\s*$")
+_TRANSCRIPT_HEADER = re.compile(r"^(?:host|date|length|duration|participants?|attendees?)\s*:", re.IGNORECASE)
+MIN_SPEAKER_TURNS = 12
+
+
+def strip_transcript(text: str) -> tuple[str, bool]:
+    """The text without a word-for-word meeting transcript (a run of "Speaker  0:05" turns), and whether one was cut.
+
+    Meeting notes put their summary, action items and topics first; the transcript that follows is the
+    conversation itself. Only a real transcript (many speaker turns) is cut, from the line where it starts,
+    together with its title / host / date / length header.
+    """
+    lines = text.split("\n")
+    turns = [n for n, line in enumerate(lines) if _SPEAKER_TURN.match(line.strip())]
+    if len(turns) < MIN_SPEAKER_TURNS:
+        return text, False
+    start = turns[0]
+    # Walk back over the transcript's own header ("Educator Helper MiniGames / Host: ... / Length: ...")
+    while start > 0 and (not lines[start - 1].strip() or _TRANSCRIPT_HEADER.match(lines[start - 1].strip())):
+        start -= 1
+    if start > 0 and _TRANSCRIPT_HEADER.match(lines[start].strip()):
+        start -= 1  # the transcript's own title, just above "Host:"
+    kept = "\n".join(lines[:start]).rstrip()
+    # A document that is only a transcript keeps it: there is nothing else to plan from
+    return (kept, True) if len(kept) >= 200 else (text, False)
+
+
+def _roadmap_items(phases: list[Phase], items: list[dict], templates: dict[str, str]) -> list[dict]:
+    """Tasks for what each roadmap phase lists in its "Build" column and no task covers yet.
+
+    "Better Auth, Prisma schema, lesson list, Next.js shell" names four pieces of work: each becomes a task
+    in that phase's sprint, unless a task title already names it (most of its significant words appear in it).
+    """
+    # Judged on titles: a description that mentions "auth" in passing is not the task that builds it
+    covered = [stems(item["title"]) for item in items]
+    added: list[dict] = []
+    for index, phase in enumerate(phases):
+        for raw in re.split(r"\s*[,;]\s*|\s+\+\s+", phase.build or ""):
+            part = raw.strip(" .:-–")
+            words = stems(part)
+            if len(part) < 3 or not words:
+                continue
+            if any(len(words & seen) / len(words) >= 0.6 for seen in covered):
+                continue
+            covered.append(words)
+            title = _truncate(templates["task_build"].format(title=part[:1].upper() + part[1:]), PLAN_TITLE_MAX)
+            criteria = [_truncate(phase.done, 300)] if phase.done else [_truncate(f"{phase.name}: {part}", 300)]
+            added.append(
+                {
+                    "title": title,
+                    "description": _truncate(f"{phase.name}: {phase.build}", 300),
+                    "type": "task",
+                    "priority": "high",
+                    "storyPoints": 3,
+                    "labels": [],
+                    "acceptanceCriteria": criteria,
+                    "subtasks": _subtasks(title, part, "task", [], templates, component=True),
+                    "sprintIndex": index,
+                    "epicRef": None,
+                    "_order": (-1, index, len(added)),
+                }
+            )
+    return added
 
 
 def _import_backlogs(

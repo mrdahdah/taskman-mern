@@ -208,7 +208,24 @@ class TestTypes:
 
 class TestMergedStatements:
     def test_the_fixture_plan_is_a_plausible_size(self, plan: dict) -> None:
-        assert 35 <= len(plan["items"]) <= 60
+        # 52 tasks from the text, plus 15 the roadmap lists in its "Build" column (Better Auth, Prisma schema...)
+        assert 35 <= len(plan["items"]) <= 75
+
+    def test_every_roadmap_build_item_is_a_task_in_its_phase(self, plan: dict) -> None:
+        sprint_of = {item["title"]: item["sprintIndex"] for item in plan["items"]}
+        expected = {
+            "Build Better Auth": 0, "Build Prisma schema": 0, "Build Next.js shell": 0,
+            "Build Storage": 1, "Build Text preview": 1,
+            "Build AI wrapper with repair loop": 2,
+            "Build BullMQ Flow": 3, "Build Socket.IO progress": 3,
+            "Build Tiptap": 4, "Build Slide and quiz editors": 4,
+            "Build Live quiz": 5, "Build Submissions": 5,
+        }
+        assert {title: sprint_of.get(title) for title in expected} == expected
+        # The components the document describes elsewhere are not doubled
+        assert sum(1 for title in sprint_of if title.startswith("Build UploadModule")) == 1
+        first = [item for item in plan["items"] if item["sprintIndex"] == 0]
+        assert first[0]["acceptanceCriteria"] == ["Teacher can log in and see an empty dashboard"]
 
     def test_three_plain_statements_under_one_sub_heading_become_one_task(self, plan: dict) -> None:
         conventions = task(plan, "Prompt-engineering conventions")

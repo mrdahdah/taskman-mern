@@ -34,7 +34,7 @@ export interface PlanCacheInput {
  * whenever one of them changes, so a plan made by an older engine is never handed back as a reused analysis (the
  * same document would otherwise keep returning the old, poorer plan).
  */
-export const PLAN_ENGINE_VERSION = 'plan-engine-2026-12-03';
+export const PLAN_ENGINE_VERSION = 'plan-engine-2026-12-03b';
 
 export const planCacheKey = (input: PlanCacheInput): string =>
   sha256(JSON.stringify([
