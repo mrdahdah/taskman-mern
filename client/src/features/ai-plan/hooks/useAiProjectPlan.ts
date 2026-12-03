@@ -40,6 +40,10 @@ export const DEFAULT_POLL_MS = 5_000;
  * is reported as failed before the screen gives up on it.
  */
 export const DEFAULT_MAX_WAIT_MS = 12 * 60_000;
+/** With the live channel up, the page still reads a running plan itself after this long, then at this pace. */
+export const WATCHDOG_FIRST_MS = 3_000;
+export const WATCHDOG_EVERY_MS = 15_000;
+
 /** A plan's statuses in the only order they can happen. */
 const STATUS_RANK: Record<AiPlan['status'], number> = { queued: 0, running: 1, ready: 2, failed: 2, created: 3 };
 const isRunning = (plan: AiPlan | null): boolean => plan?.status === 'queued' || plan?.status === 'running';
@@ -112,6 +116,27 @@ export const useAiProjectPlan = (
         if (!cancelled) setLive(false);
       }
     };
+    // A pushed message can be lost (the socket server was restarting, an instance missed it). Pushes stay the fast
+    // path, but while the channel is up and the plan is being made, the page also reads it itself: soon after the
+    // start (a document imported without AI is ready in under a second), then rarely; never from a hidden tab.
+    // Without the channel, the polling below does this job instead.
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    const stopWatchdog = () => {
+      if (watchdog) clearTimeout(watchdog);
+      watchdog = undefined;
+    };
+    const check = (delay: number) => {
+      watchdog = setTimeout(() => {
+        if (cancelled) return;
+        const read = isHidden() ? Promise.resolve() : refresh();
+        void read.finally(() => {
+          if (!cancelled && watchdog) check(WATCHDOG_EVERY_MS);
+        });
+      }, delay);
+    };
+    const startWatchdog = () => {
+      if (!watchdog) check(WATCHDOG_FIRST_MS);
+    };
     const subscription = subscribePlanUpdates(
       update => {
         if (cancelled || update.planId !== planId) return;
@@ -131,8 +156,10 @@ export const useAiProjectPlan = (
         if (!connected) {
           // A later reconnect must catch up: an event sent while the channel was down is not replayed
           caughtUpFor.current = null;
+          stopWatchdog();
           return;
         }
+        startWatchdog();
         // One catch-up read per plan, and one after every reconnect. Re-subscribing because the
         // status changed is not a reconnect, so it costs no extra request.
         if (caughtUpFor.current !== planId) {
@@ -143,6 +170,7 @@ export const useAiProjectPlan = (
     );
     return () => {
       cancelled = true;
+      if (watchdog) clearTimeout(watchdog);
       subscription.unsubscribe();
     };
   }, [slug, planId, planStatus, applyPlan]);
