@@ -15,7 +15,9 @@ const FIRST_PING_WAIT_MS = 300;
 // API enforces anyway (and announces in RateLimit-* headers).
 
 const startedAt = new Date();
-const PING_TIMEOUT_MS = 2000;
+// A ping on a fresh pooled socket includes the TLS and auth handshake to the database (often over 2 s on a shared
+// cluster); callers never wait this long (FIRST_PING_WAIT_MS), so a generous timeout lets the first ping finish and be cached.
+const PING_TIMEOUT_MS = 5000;
 
 // One ping per instance every few seconds, shared by every caller: a dashboard polling every 10 s, or a load test
 // sending hundreds of requests, costs the database one round trip per PING_CACHE_MS instead of one per request.
