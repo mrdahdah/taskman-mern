@@ -20,7 +20,7 @@ const jobs = [
   { name: 'Server (typecheck, test, build)', cwd: 'services/api', steps: [
     ['pnpm typecheck', ['typecheck']],
     ['pnpm test', ['test']],
-    ...(skipIntegration ? [] : [['pnpm test:integration (real MongoDB)', ['test:integration', '--', '--forceExit'], { MONGO_URI: 'mongodb://127.0.0.1:27017', NODE_ENV: 'test' }]]),
+    ...(skipIntegration ? [] : [['pnpm test:integration (real MongoDB)', ['test:integration', '--forceExit'], { MONGO_URI: 'mongodb://127.0.0.1:27017', NODE_ENV: 'test' }]]),
     ['pnpm build', ['build']],
   ] },
   { name: 'Client (typecheck, lint, test, build)', cwd: 'client', steps: [
