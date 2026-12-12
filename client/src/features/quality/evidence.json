@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-12T18:49:32.248Z",
-  "commit": "7baa34a",
+  "generatedAt": "2026-12-12T20:22:06.853Z",
+  "commit": "99e8965",
   "tests": {
     "api": {
       "label": "API unit (Jest)",
@@ -42,15 +42,15 @@
   "coverage": {
     "api": {
       "label": "API, unit + integration (statements, branches, functions, lines)",
-      "statements": 91.06,
-      "branches": 84.71,
-      "functions": 93.84,
+      "statements": 91.03,
+      "branches": 84.65,
+      "functions": 93.8,
       "lines": 93.27
     },
     "client": {
       "label": "Web app (statements, branches, functions, lines)",
       "statements": 88.07,
-      "branches": 77.78,
+      "branches": 77.79,
       "functions": 82.3,
       "lines": 90.27
     }
@@ -171,9 +171,9 @@
     "target": "GET https://taskman-mauve.vercel.app/api/health",
     "concurrency": 50,
     "durationSec": 30,
-    "requests": 23427,
-    "p50Ms": 55,
-    "p95Ms": 87,
+    "requests": 26169,
+    "p50Ms": 51,
+    "p95Ms": 70,
     "errorRatePct": 0,
     "thresholdP95Ms": 500
   },
@@ -187,12 +187,12 @@
       "note": "2026-12-12 re-run on current tree: 0 issues in services/document-analyzer/app (4611 LOC); first run had B613 and B101, since fixed."
     },
     "gitleaks": {
-      "label": "Gitleaks (zricethezav/gitleaks:latest, 280 commits)",
+      "label": "Gitleaks (zricethezav/gitleaks:latest, full history, 369 commits)",
       "high": 0,
-      "medium": 26,
+      "medium": 0,
       "low": 0,
       "info": 0,
-      "note": "2026-12-12, full git history + tree, redacted: 26 generic matches, all in test fixtures, CI test env values or committed .sdrive/ browser-profile and test artefacts; no production secret confirmed (JWT in .sdrive test token already expired)."
+      "note": "2026-12-12, after rewriting the history with git-filter-repo to purge the committed .sdrive/ browser-automation profile and test artefacts (backup bundle kept offline): 0 findings in the full git history and working tree. Before the rewrite: 26 generic matches in test fixtures and those artefacts, none a production secret."
     },
     "pnpm-audit": {
       "label": "pnpm audit --prod",
@@ -219,12 +219,12 @@
       "note": "2026-12-12, pull request #20 (commit 7baa34a): quality gate PASSED - security A, reliability A, maintainability A, duplication on new code 0.0 %, security hotspots reviewed 100 %; 0 open security issues. Earlier local SonarQube Community scan (commit e1aed21) found 4 bugs and 2 vulnerabilities, all fixed or documented as false positives with a reason."
     },
     "trivy": {
-      "label": "Trivy fs + image (aquasec/trivy:latest, HIGH+CRITICAL only)",
+      "label": "Trivy fs + images (aquasec/trivy:latest, HIGH+CRITICAL)",
       "high": 0,
       "medium": 0,
       "low": 0,
-      "info": 47,
-      "note": "2026-12-12 re-scan after the image fixes (apk upgrade, apt-get upgrade, npm removed): repository files 0 HIGH/CRITICAL; images taskman-api 0, taskman-web 0, taskman-analyzer 47 HIGH in Debian base packages with no fixed version released (accepted risk, counted in info; re-scanned on every image rebuild); 0 critical anywhere"
+      "info": 0,
+      "note": "2026-12-12 re-scan: repository files 0; taskman-api 0; taskman-web 0; taskman-analyzer 0 after moving its runtime to the hardened Chainguard Python base (was 47 Debian OS packages without a released fix on python:3.12-slim); 0 critical anywhere. 11 secret hits are example strings in the Anthropic SDK documentation inside the virtual environment (false positives)."
     },
     "zap": {
       "label": "OWASP ZAP baseline (zaproxy/zaproxy:stable)",
