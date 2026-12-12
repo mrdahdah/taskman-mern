@@ -38,12 +38,23 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The public style guide is big and rarely opened: fetch it on demand instead of with every install
-        globIgnores: ['**/DesignSystemPage-*.js', 'push-sw.js'],
+        // Self-hosted Inter / Noto Sans Arabic ship one file per script and weight (48 files): the browser downloads only
+        // the subsets a page uses, so they are cached on first use (below), not precached for every visitor
+        globIgnores: ['**/DesignSystemPage-*.js', 'push-sw.js', '**/inter-*.woff2', '**/noto-sans-arabic-*.woff2'],
         // index.html is precached with a content revision, so a new deploy replaces it (the update prompt handles the reload)
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.origin === self.location.origin && /^\/assets\/(inter|noto-sans-arabic)-.*\.woff2$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fonts',
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             // Last known lists, so the installed app opens offline. Only same-origin GET list endpoints:
             // never /api/auth/*, never writes. The cache is deleted on logout (utils/session.ts, API_CACHE_NAME).
@@ -58,24 +69,6 @@ export default defineConfig({
               networkTimeoutSeconds: 4,
               expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 },
               cacheableResponse: { statuses: [200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'google-fonts-stylesheets',
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'google-fonts-webfonts',
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
             },
           },
         ],
