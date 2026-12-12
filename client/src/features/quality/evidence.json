@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-12T14:25:55.296Z",
-  "commit": "e1aed21",
+  "generatedAt": "2026-12-12T16:44:57.268Z",
+  "commit": "e674ff7",
   "tests": {
     "api": {
       "label": "API unit (Jest)",
@@ -13,14 +13,14 @@
       "label": "API integration on real MongoDB (Jest + Supertest)",
       "suites": 48,
       "tests": 815,
-      "passed": 770,
-      "failed": 45
+      "passed": 815,
+      "failed": 0
     },
     "client": {
       "label": "Web app (Jest + Testing Library)",
       "suites": 224,
-      "tests": 2141,
-      "passed": 2141,
+      "tests": 2142,
+      "passed": 2142,
       "failed": 0
     },
     "analyzer": {
@@ -42,15 +42,15 @@
   "coverage": {
     "api": {
       "label": "API, unit + integration (statements, branches, functions, lines)",
-      "statements": 89.43,
-      "branches": 82.15,
-      "functions": 92.05,
-      "lines": 91.51
+      "statements": 91.06,
+      "branches": 84.71,
+      "functions": 93.84,
+      "lines": 93.27
     },
     "client": {
       "label": "Web app (statements, branches, functions, lines)",
-      "statements": 88.04,
-      "branches": 77.74,
+      "statements": 88.05,
+      "branches": 77.73,
       "functions": 82.29,
       "lines": 90.26
     }
@@ -171,10 +171,10 @@
     "target": "GET https://taskman-mauve.vercel.app/api/health",
     "concurrency": 50,
     "durationSec": 30,
-    "requests": 26758,
-    "p50Ms": 49,
+    "requests": 26793,
+    "p50Ms": 50,
     "p95Ms": 68,
-    "errorRatePct": 4.12,
+    "errorRatePct": 0,
     "thresholdP95Ms": 500
   },
   "scans": {

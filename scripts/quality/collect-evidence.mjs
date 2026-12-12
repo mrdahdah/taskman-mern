@@ -2,6 +2,7 @@
 // Collects real ISO/IEC 25010 evidence into client/src/features/quality/evidence.json.
 // Nothing is invented: a step that cannot run is omitted (or kept from the previous file with --skip-integration).
 // Flags: --skip-integration  --skip-load  --concurrency=N  --duration=SEC  --base=URL
+import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,35 +46,34 @@ function covTotal(label, dir) {
   return { label, statements: t.statements.pct, branches: t.branches.pct, functions: t.functions.pct, lines: t.lines.pct };
 }
 
-// 1. API unit
+// 1. API unit (raw coverage kept in coverage-unit for the merge below)
+const API_DIR = path.join(ROOT, 'services/api');
+const COLLECT = ['--collectCoverageFrom=src/**/*.ts', '--collectCoverageFrom=!src/**/__tests__/**', '--collectCoverageFrom=!src/**/__integration__/**', '--collectCoverageFrom=!src/scripts/**', '--collectCoverageFrom=!src/**/*.d.ts'];
 {
-  const dir = path.join(ROOT, 'services/api'), f = path.join(TMP, 'api.json');
+  const f = path.join(TMP, 'api.json');
   log('API unit tests + coverage');
-  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '--coverage', '--coverageReporters=json-summary', '--coverageReporters=lcov', '--json', `--outputFile=${f}`], dir, 20 * 60000);
+  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '--coverage', ...COLLECT, '--coverageDirectory=coverage-unit', '--coverageReporters=json', '--coverageReporters=json-summary', '--json', `--outputFile=${f}`], API_DIR, 20 * 60000);
   const t = jestCounts('API unit (Jest)', f); if (t) evidence.tests.api = t; else log(`API unit failed to produce JSON (exit ${r.code}, timeout ${r.timedOut})`);
-  const c = covTotal('API (statements, branches, functions, lines)', dir); if (c) evidence.coverage.api = c;
+  const j = readJson(path.join(API_DIR, 'coverage-unit', 'coverage-summary.json'));
+  if (j?.total) evidence.coverage.api = { label: 'API, unit tests (statements, branches, functions, lines)', statements: j.total.statements.pct, branches: j.total.branches.pct, functions: j.total.functions.pct, lines: j.total.lines.pct };
 }
-// 2. API integration
+// 2. API integration (its own process: running it in the same Jest process as the unit project made suites interfere)
 if (skipIntegration) {
   if (previous.tests?.apiIntegration) { evidence.tests.apiIntegration = previous.tests.apiIntegration; log('API integration skipped, previous value kept'); }
+  else log('API integration skipped, no previous value (omitted)');
   // Keep the previous combined (unit + integration) API coverage rather than replacing it with the unit-only figure
   if (/unit \+ integration/.test(previous.coverage?.api?.label ?? '')) { evidence.coverage.api = previous.coverage.api; log('combined API coverage kept from the previous run'); }
-  else log('API integration skipped, no previous value (omitted)');
 } else {
-  // Unit + integration in one run (jest.all.config.cjs): integration counts, and the combined API coverage, which is
-  // the honest coverage of the API (most controllers are exercised by the integration tests on a real MongoDB)
-  const dir = path.join(ROOT, 'services/api'), f = path.join(TMP, 'all.json');
-  log('API unit + integration tests with combined coverage (real MongoDB, ~12 min)');
-  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '-c', 'jest.all.config.cjs', '--runInBand', '--coverage', '--coverageReporters=json-summary', '--coverageReporters=lcov', '--json', `--outputFile=${f}`], dir, 45 * 60000);
-  const all = readJson(f);
-  if (all?.testResults) {
-    const files = all.testResults.filter(res => /__integration__/.test(res.name));
-    const tests = files.flatMap(res => res.assertionResults ?? []);
-    const passed = tests.filter(t => t.status === 'passed').length;
-    const failedSuites = files.filter(res => res.status === 'failed').length;
-    evidence.tests.apiIntegration = { label: 'API integration on real MongoDB (Jest + Supertest)', suites: files.length, tests: tests.length, passed, failed: tests.length - passed + (tests.length === 0 ? failedSuites : 0) };
-    const c = covTotal('API, unit + integration (statements, branches, functions, lines)', dir); if (c) evidence.coverage.api = c;
-  } else log(`API combined run failed to produce JSON (exit ${r.code}, timeout ${r.timedOut})`);
+  const f = path.join(TMP, 'int.json');
+  log('API integration tests on real MongoDB + coverage (~12 min)');
+  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '-c', 'jest.integration.config.cjs', '--runInBand', '--forceExit', '--coverage', ...COLLECT, '--coverageDirectory=coverage-int', '--coverageReporters=json', '--json', `--outputFile=${f}`], API_DIR, 45 * 60000);
+  const t = jestCounts('API integration on real MongoDB (Jest + Supertest)', f); if (t) evidence.tests.apiIntegration = t; else log(`API integration failed to produce JSON (exit ${r.code}, timeout ${r.timedOut})`);
+  // Combined API coverage: merge the raw coverage of both runs (scripts/quality/merge-api-coverage.mjs)
+  try {
+    const { mergeApiCoverage } = await import('./merge-api-coverage.mjs');
+    const t = mergeApiCoverage();
+    evidence.coverage.api = { label: 'API, unit + integration (statements, branches, functions, lines)', statements: t.statements, branches: t.branches, functions: t.functions, lines: t.lines };
+  } catch (e) { log(`coverage merge failed: ${e.message}; unit-only coverage kept`); }
 }
 // 3. Client
 {

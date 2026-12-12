@@ -24,3 +24,5 @@ tests/reports/*.tmp
 .sdrive/reports/tests/raw/
 **/chrome-profile/
 **/cdp-profile/
+services/api/coverage-unit/
+services/api/coverage-int/
