@@ -29,8 +29,8 @@ api:
   devAutoVerify: "true"  # signups work without email; set "false" for real deployments
   extraEnv: {}
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { cpu: 500m, memory: 512Mi }
+    requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 500m, memory: 512Mi, ephemeral-storage: 512Mi }
 
 hpa:
   enabled: true
@@ -41,14 +41,14 @@ hpa:
 web:
   replicas: 1
   resources:
-    requests: { cpu: 25m, memory: 32Mi }
-    limits: { cpu: 200m, memory: 128Mi }
+    requests: { cpu: 25m, memory: 32Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 200m, memory: 128Mi, ephemeral-storage: 512Mi }
 
 analyzer:
   replicas: 1
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { cpu: 500m, memory: 512Mi }
+    requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 500m, memory: 512Mi, ephemeral-storage: 512Mi }
 
 mongodb:
   image: mongo:7
@@ -56,8 +56,8 @@ mongodb:
   storageClass: ""
   cacheSizeGB: "0.25"     # WiredTiger cache; keep well below the memory limit
   resources:
-    requests: { cpu: 100m, memory: 384Mi }
-    limits: { cpu: 1000m, memory: 1Gi }
+    requests: { cpu: 100m, memory: 384Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 1000m, memory: 1Gi, ephemeral-storage: 512Mi }
 
 # Error tracking (Sentry) settings; the DSN itself is in secrets.sentryDsn. Product analytics (PostHog) and the
 # browser Sentry DSN are build-time settings of the web image (VITE_POSTHOG_KEY, VITE_SENTRY_DSN build args).

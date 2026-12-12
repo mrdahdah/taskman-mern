@@ -30,6 +30,8 @@ spec:
       labels:
         {{- include "taskman.selector" (dict "component" "web") | nindent 8 }}
     spec:
+      # The pods never call the Kubernetes API: no service account token is mounted
+      automountServiceAccountToken: false
       containers:
         - name: web
           image: {{ include "taskman.image" (dict "root" . "name" "taskman-web") }}

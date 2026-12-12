@@ -80,7 +80,14 @@ function parseDefects() {
     const dot = text.indexOf('. ');
     if (dot > 0 && dot < text.length - 2) { cause = text.slice(0, dot + 1); fix = text.slice(dot + 2); }
     else if (text.includes('; ')) { const i = text.indexOf('; '); cause = text.slice(0, i); fix = text.slice(i + 2); }
-    const measured = text.match(/\(([^)]*measured[^)]*)\)/)?.[1] ?? null;
+    // "(… measured …)": plain index search instead of a regex with nested quantifiers (no backtracking)
+    let measured = null;
+    for (let open = text.indexOf('('); open >= 0 && measured === null; open = text.indexOf('(', open + 1)) {
+      const close = text.indexOf(')', open);
+      if (close < 0) break;
+      const inner = text.slice(open + 1, close);
+      if (inner.includes('measured')) measured = inner;
+    }
     return { n: +m[1], defect: m[2], cause, fix, verified: measured ? `Measured: ${measured}` : 'ISO report section 6 (no separate measurement file)' };
   });
 }

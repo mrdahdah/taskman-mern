@@ -49,7 +49,7 @@ function covTotal(label, dir) {
 {
   const dir = path.join(ROOT, 'services/api'), f = path.join(TMP, 'api.json');
   log('API unit tests + coverage');
-  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '--coverage', '--coverageReporters=json-summary', '--json', `--outputFile=${f}`], dir, 20 * 60000);
+  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '--coverage', '--coverageReporters=json-summary', '--coverageReporters=lcov', '--json', `--outputFile=${f}`], dir, 20 * 60000);
   const t = jestCounts('API unit (Jest)', f); if (t) evidence.tests.api = t; else log(`API unit failed to produce JSON (exit ${r.code}, timeout ${r.timedOut})`);
   const c = covTotal('API (statements, branches, functions, lines)', dir); if (c) evidence.coverage.api = c;
 }
@@ -64,7 +64,7 @@ if (skipIntegration) {
   // the honest coverage of the API (most controllers are exercised by the integration tests on a real MongoDB)
   const dir = path.join(ROOT, 'services/api'), f = path.join(TMP, 'all.json');
   log('API unit + integration tests with combined coverage (real MongoDB, ~12 min)');
-  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '-c', 'jest.all.config.cjs', '--runInBand', '--coverage', '--coverageReporters=json-summary', '--json', `--outputFile=${f}`], dir, 45 * 60000);
+  const r = run(NODE, ['--experimental-vm-modules', './node_modules/jest/bin/jest.js', '-c', 'jest.all.config.cjs', '--runInBand', '--coverage', '--coverageReporters=json-summary', '--coverageReporters=lcov', '--json', `--outputFile=${f}`], dir, 45 * 60000);
   const all = readJson(f);
   if (all?.testResults) {
     const files = all.testResults.filter(res => /__integration__/.test(res.name));
@@ -79,7 +79,7 @@ if (skipIntegration) {
 {
   const dir = path.join(ROOT, 'client'), f = path.join(TMP, 'client.json');
   log('Client tests + coverage');
-  const r = run(NODE, ['./node_modules/jest/bin/jest.js', '--coverage', '--coverageReporters=json-summary', '--json', `--outputFile=${f}`], dir, 30 * 60000);
+  const r = run(NODE, ['./node_modules/jest/bin/jest.js', '--coverage', '--coverageReporters=json-summary', '--coverageReporters=lcov', '--json', `--outputFile=${f}`], dir, 30 * 60000);
   const t = jestCounts('Web app (Jest + Testing Library)', f); if (t) evidence.tests.client = t; else log(`Client tests failed to produce JSON (exit ${r.code}, timeout ${r.timedOut})`);
   const c = covTotal('Web app (statements, branches, functions, lines)', dir); if (c) evidence.coverage.client = c;
 }
@@ -127,7 +127,14 @@ if (skipIntegration) {
     for (const h of ['content-security-policy', 'strict-transport-security', 'x-frame-options', 'x-content-type-options', 'referrer-policy', 'permissions-policy', 'cross-origin-opener-policy']) evidence.headers[h] = res.headers.has(h);
   } catch (e) { log(`headers failed: ${e.message}`); }
 }
-// 8. Load test
+// 8. Attacks (before the load test: thousands of load requests would count against the per-IP
+//    rate limits and turn the attack results into 429s that say nothing about the gate under test)
+{
+  log('Attack demo');
+  const r = run(NODE, [path.join(ROOT, 'scripts/quality/attack-demo.mjs'), '--json', '--base', BASE], ROOT, 5 * 60000);
+  try { evidence.attacks = JSON.parse(r.stdout); } catch { log('attack demo output not parseable; omitted'); }
+}
+// 9. Load test
 async function loadTest(url, concurrency, durationSec) {
   const u = new URL(url), lib = u.protocol === 'https:' ? https : http;
   const agent = new lib.Agent({ keepAlive: true, maxSockets: concurrency });
@@ -149,12 +156,6 @@ else {
   const c = Number(opt('concurrency', 50)), d = Number(opt('duration', 30));
   log(`Load test ${c} connections x ${d}s`);
   evidence.load = await loadTest(`${BASE}/api/health`, c, d);
-}
-// 9. Attacks
-{
-  log('Attack demo');
-  const r = run(NODE, [path.join(ROOT, 'scripts/quality/attack-demo.mjs'), '--json', '--base', BASE], ROOT, 5 * 60000);
-  try { evidence.attacks = JSON.parse(r.stdout); } catch { log('attack demo output not parseable; omitted'); }
 }
 // 10. Optional merges
 {

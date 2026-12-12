@@ -33,6 +33,8 @@ spec:
       labels:
         {{- include "taskman.selector" (dict "component" "mongodb") | nindent 8 }}
     spec:
+      # The pods never call the Kubernetes API: no service account token is mounted
+      automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
       initContainers:
         # mongod refuses a keyFile that is not mode 400 and owned by the mongodb user (uid 999).
@@ -110,8 +112,8 @@ spec:
               while true; do sleep 3600; done
           # mongosh is a Node.js program: under 128Mi it was OOM-killed before it could run rs.initiate()
           resources:
-            requests: { cpu: 10m, memory: 64Mi }
-            limits: { cpu: 200m, memory: 384Mi }
+            requests: { cpu: 10m, memory: 64Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 200m, memory: 384Mi, ephemeral-storage: 128Mi }
       volumes:
         - name: keyfile-secret
           secret:

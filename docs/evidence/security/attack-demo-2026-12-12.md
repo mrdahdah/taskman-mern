@@ -2,7 +2,7 @@
 
 - Target: https://taskman-mauve.vercel.app
 - Date: 2026-12-12
-- Commit: 6019f64
+- Commit: e1aed21
 - Command: `node scripts/quality/attack-demo.mjs --base https://taskman-mauve.vercel.app`
 - Exit code: 0
 

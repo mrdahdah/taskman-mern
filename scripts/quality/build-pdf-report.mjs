@@ -1,4 +1,5 @@
 // Builds docs/iso/TaskMan_ISO_25010_Report.{html,pdf} from the evidence files. Usage: node scripts/quality/build-pdf-report.mjs
+import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,7 +28,8 @@ console.log(`[pdf] html written (${path.relative(ROOT, html)})`);
 const edge = findEdge();
 if (!edge) { console.error('[pdf] msedge.exe not found'); process.exit(1); }
 if (fs.existsSync(pdf)) fs.rmSync(pdf);
-const profile = fs.mkdtempSync(path.join(process.env.TEMP ?? '.', 'edge-pdf-'));
+// A private, uniquely named profile directory (mkdtemp creates it with owner-only permissions)
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-pdf-'));
 const r = spawnSync(edge, ['--headless=new', '--disable-gpu', `--user-data-dir=${profile}`, '--no-pdf-header-footer', `--print-to-pdf=${pdf}`, pathToFileURL(html).href], { stdio: 'inherit', timeout: 180000 });
 fs.rmSync(profile, { recursive: true, force: true });
 if (!fs.existsSync(pdf)) { console.error(`[pdf] Edge produced no PDF (exit ${r.status})`); process.exit(1); }

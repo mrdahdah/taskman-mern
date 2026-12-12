@@ -30,6 +30,8 @@ spec:
       labels:
         {{- include "taskman.selector" (dict "component" "analyzer") | nindent 8 }}
     spec:
+      # The pods never call the Kubernetes API: no service account token is mounted
+      automountServiceAccountToken: false
       containers:
         - name: analyzer
           image: {{ include "taskman.image" (dict "root" . "name" "taskman-analyzer") }}

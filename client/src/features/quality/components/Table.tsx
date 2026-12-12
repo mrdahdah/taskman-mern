@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 /** Horizontally scrollable, keyboard focusable table frame (narrow screens, RTL safe). */
 export const TableFrame = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div
-    role="region"
+  // A labelled <section> is a native region landmark; tabIndex lets keyboard users scroll it on narrow screens
+  <section
     aria-label={label}
     tabIndex={0}
     className="overflow-x-auto rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-primary"
@@ -12,7 +12,7 @@ export const TableFrame = ({ label, children }: { label: string; children: React
       <caption className="sr-only">{label}</caption>
       {children}
     </table>
-  </div>
+  </section>
 );
 
 export const Th = ({ children, numeric }: { children: ReactNode; numeric?: boolean }) => (

@@ -18,6 +18,8 @@ jobs:
     permissions:
       security-events: write
       contents: read
+      # The analyze step reads its own workflow run (GET /actions/runs/{id})
+      actions: read
     steps:
       - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v4

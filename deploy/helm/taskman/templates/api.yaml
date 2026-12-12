@@ -61,6 +61,8 @@ spec:
         {{- end }}
       {{- end }}
     spec:
+      # The pods never call the Kubernetes API: no service account token is mounted
+      automountServiceAccountToken: false
       containers:
         - name: api
           image: {{ include "taskman.image" (dict "root" . "name" "taskman-api") }}

@@ -3,18 +3,18 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a269fe-d842-75ce-b60c-1fed67f7e88d",
-  "CreatedAt": "2026-12-12T11:23:58.91438651Z",
-  "ArtifactID": "sha256:d008f42894735d00f10b60436798a0b6e54e720070367d6b02f2cce366752f3b",
-  "ArtifactName": "taskman-analyzer:dev",
+  "ReportID": "01a26a94-1caa-7436-9693-d3a083036d5d",
+  "CreatedAt": "2026-12-12T14:07:01.290281634Z",
+  "ArtifactID": "sha256:ad2711a7bd4a1cc5c57c5513546182aa256945bf4dd850db07d19936415219df",
+  "ArtifactName": "taskman-analyzer:evidence",
   "ArtifactType": "container_image",
   "Metadata": {
-    "Size": 666338816,
+    "Size": 666465280,
     "OS": {
       "Family": "debian",
       "Name": "13.8"
     },
-    "ImageID": "sha256:cf05bf24c3177c145e16dc50fd7243c15bd032a0d65bdac2e79c5cb9d1ad68dd",
+    "ImageID": "sha256:0c982193bac170200c34f2247ec19d53d156230318c76c3dcac87f8a06147bf4",
     "DiffIDs": [
       "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698",
       "sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857",
@@ -22,19 +22,19 @@
       "sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8",
       "sha256:d7e343d06889d69ad4032fbee77600d8b8652538946c0d7831df8a01cb924c47",
       "sha256:a521d1910d2957d2b568e2ea01045fd569abc5de7a5d3aaacc1f0c6685edfa16",
-      "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
-      "sha256:dc76d0323fcc6f683e66af5f3a96ff2bc7ef19fa2711fce4b8d26901b6191b5a"
+      "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
+      "sha256:1db2e54b7cd8fa78795089046f33573171b6b34f655b8766cd1f6426942b16de"
     ],
     "RepoTags": [
-      "taskman-analyzer:dev"
+      "taskman-analyzer:evidence"
     ],
     "RepoDigests": [
-      "taskman-analyzer@sha256:cf05bf24c3177c145e16dc50fd7243c15bd032a0d65bdac2e79c5cb9d1ad68dd"
+      "taskman-analyzer@sha256:0c982193bac170200c34f2247ec19d53d156230318c76c3dcac87f8a06147bf4"
     ],
-    "Reference": "taskman-analyzer:dev",
+    "Reference": "taskman-analyzer:evidence",
     "ImageConfig": {
       "architecture": "amd64",
-      "created": "2026-12-04T21:22:10.841103588Z",
+      "created": "2026-12-12T13:54:29.385838723Z",
       "history": [
         {
           "created": "2026-11-23T00:00:00Z",
@@ -103,41 +103,41 @@
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-04T21:22:08Z",
+          "created": "2026-12-12T13:54:28Z",
           "created_by": "ENV PATH=/app/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-04T21:22:08Z",
+          "created": "2026-12-12T13:54:28Z",
           "created_by": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-04T21:22:10Z",
+          "created": "2026-12-12T13:54:29Z",
           "created_by": "COPY --chown=analyzer:analyzer /app/app /app/app # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-04T21:22:10Z",
+          "created": "2026-12-12T13:54:29Z",
           "created_by": "USER analyzer",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-04T21:22:10Z",
+          "created": "2026-12-12T13:54:29Z",
           "created_by": "EXPOSE 8000/tcp",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-04T21:22:10Z",
+          "created": "2026-12-12T13:54:29Z",
           "created_by": "HEALTHCHECK {Test:[CMD-SHELL python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)\"] Interval:30s Timeout:5s StartPeriod:1m0s StartInterval:0s Retries:0}",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-04T21:22:10Z",
+          "created": "2026-12-12T13:54:29Z",
           "created_by": "CMD [\"sh\" \"-c\" \"exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
@@ -153,8 +153,8 @@
           "sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8",
           "sha256:d7e343d06889d69ad4032fbee77600d8b8652538946c0d7831df8a01cb924c47",
           "sha256:a521d1910d2957d2b568e2ea01045fd569abc5de7a5d3aaacc1f0c6685edfa16",
-          "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
-          "sha256:dc76d0323fcc6f683e66af5f3a96ff2bc7ef19fa2711fce4b8d26901b6191b5a"
+          "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
+          "sha256:1db2e54b7cd8fa78795089046f33573171b6b34f655b8766cd1f6426942b16de"
         ]
       },
       "config": {
@@ -221,20 +221,20 @@
         "DiffID": "sha256:a521d1910d2957d2b568e2ea01045fd569abc5de7a5d3aaacc1f0c6685edfa16"
       },
       {
-        "Size": 542080512,
-        "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-        "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+        "Size": 542206464,
+        "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+        "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
       },
       {
-        "Size": 705024,
-        "Digest": "sha256:96cc4d4b12ecce2adcdf4e3b598719bee03c96b4388038f30b711ae87ff5b7a0",
-        "DiffID": "sha256:dc76d0323fcc6f683e66af5f3a96ff2bc7ef19fa2711fce4b8d26901b6191b5a"
+        "Size": 705536,
+        "Digest": "sha256:c809bb16be7a3ca955b55bba8a348d79d4514aa4efae7f88088943d9ed921eaf",
+        "DiffID": "sha256:1db2e54b7cd8fa78795089046f33573171b6b34f655b8766cd1f6426942b16de"
       }
     ]
   },
   "Results": [
     {
-      "Target": "taskman-analyzer:dev (debian 13.8)",
+      "Target": "taskman-analyzer:evidence (debian 13.8)",
       "Class": "os-pkgs",
       "Type": "debian",
       "Packages": [
@@ -7877,7 +7877,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:51f8452af97e5c30ce9ddfaf641794b2f34dce30c31467ebef4ae2dd2459d9b4",
+          "Fingerprint": "sha256:f9fe8ba190836880e567fc513bccbc263289b1e6a364968c986cb1da3be2f846",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -7973,7 +7973,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:490842dec7030fcb0dd4eba458bea1ccff8a96269377dad179d9d9b92811befb",
+          "Fingerprint": "sha256:3222b13945fb1e4a1c4f8569a7a8ce1ef64d6f8c8bb4b2dcbe16bc8f07aea5c3",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -8066,7 +8066,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:252d9296ffa2768714094f5c413baae4b3e263f810b31159dc453a0ef94b520a",
+          "Fingerprint": "sha256:8224c979e9b904be7e13193e289a5880a7a3238859eaa841b9844557bb6567c1",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -8117,7 +8117,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:a9fca5f90d97c48e54f1bcc7d8600128e8e73266144d99514d9ccbfc3f3cd5ee",
+          "Fingerprint": "sha256:799c82cfb1a439a007cdf4df44aa7fdfce5080eea032c87f2d3c7cca81b786eb",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -8208,7 +8208,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:29065ee9acf9b63016c76607b4d0adad11d2d7d252c524172c5389b8b5d6068b",
+          "Fingerprint": "sha256:e1e0833220d349aee53f5e513a4c96518345c42dff45460b3d683183004a321e",
           "Title": "acl: Symlink traversal privilege escalation via libacl functions",
           "Description": "acl before version 2.4.0 contains a symlink traversal vulnerability in the libacl pathname-based functions acl_get_file(), acl_set_file(), acl_extended_file(), and acl_delete_def_file() that allows local attackers to escalate privileges by replacing any pathname component with a symbolic link. Attackers who control any component of a pathname processed by a privileged caller can redirect ACL read or write operations to arbitrary files or directories, enabling unauthorized manipulation of access control lists and local privilege escalation.",
           "Severity": "HIGH",
@@ -8287,7 +8287,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:eaa1754f09c99b0986b6541c4b9ba83d4d8092e50eba7e1868e45f714edbe641",
+          "Fingerprint": "sha256:227dbb00ef0b00c4b0e96afbf9532ffce2011a8a760c84cb54243eedeef4d56f",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -8383,7 +8383,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:3bad3e9327b8e7b4935a1aebf0bf31214bcab7cba602fa0c72871f6a6c88d404",
+          "Fingerprint": "sha256:216a3de7636ac32ac3db8c6f21fa80bb2a21b75634e3cd8274c60beeaae5570f",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -8476,7 +8476,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:0c111cdc665f2bb48220dc697acf3d8acdd426fda34b207fb66990d9ee1f0938",
+          "Fingerprint": "sha256:eb18e8ae28384faf063773b740e8307bdd10a9932ec8e59be2010d2d32f05321",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -8527,7 +8527,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:9309976135ef89b6949c5b70f222bd4a75984bb90754c157638ec7285aff46d1",
+          "Fingerprint": "sha256:3d4dbb4d4dedab65356512d0d03e9c6112cff715462d61e3517ee1d91d20cd7b",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -8622,7 +8622,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:f7306e95249fdc0381e55561f833443d895b1e144a9fe33e90e94db9734dadf3",
+          "Fingerprint": "sha256:808422a1ec6bdd3f48da0d6314c776db09cbc320cb3ff7811b6cacc1e9b85f3a",
           "Title": "glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable",
           "Description": "The OUTPUT_CHARSET environment variable is not sanitized and is passed to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44, which may allow an attacker to pass a crafted value for the environment variable, resulting in a privilege escalation.\n\nThe attacker must have access to influence the environment on the target system to exploit this, and must also have access to execute standard setuid programs on that system.",
           "Severity": "HIGH",
@@ -8692,7 +8692,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:2cf17d1334b10c4bbda092ae16e1f65565443a2c2c93304316909809e0bc8e34",
+          "Fingerprint": "sha256:b0d8871417fc8467c0ee4740b1fb0ee1659cc6c5af701c4faba2d0157e920821",
           "Title": "glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable",
           "Description": "The OUTPUT_CHARSET environment variable is not sanitized and is passed to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44, which may allow an attacker to pass a crafted value for the environment variable, resulting in a privilege escalation.\n\nThe attacker must have access to influence the environment on the target system to exploit this, and must also have access to execute standard setuid programs on that system.",
           "Severity": "HIGH",
@@ -8758,7 +8758,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:7f32d4ada0da76ea84441bfb2915fd1d45a72984af117911e999623f225e45d9",
+          "Fingerprint": "sha256:6320a1567d1f3b7553a1717d6a74ae988bbbd35c3dba7dcd5a3a1269f27c106c",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -8854,7 +8854,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:f1d0949fa22129815e06c5bbfc32ea621741e9b6371c7f70148c0c94c5bb1393",
+          "Fingerprint": "sha256:3ed30e8c4a07341c1a4c04a6d63244e28600d17d0925866924d7abd2be634da0",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -8947,7 +8947,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:1fb80155a0437f61056726b04daed286dc5b39e4fa1e879ca7e0b496003c2e8d",
+          "Fingerprint": "sha256:836727fdefb24549a8954b4b5bc2122f1637abe8c6bf8b600675060eca9dd67c",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -8998,7 +8998,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:3a666a504307c89e93754b3ad5e8e73952f6384a199f052ea9a54ff32657378a",
+          "Fingerprint": "sha256:8efba041224281fb9562980cdc096c853647682aff61a8de527a75dd59ad3300",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -9089,7 +9089,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:a96027cdb883d2a87d83aaef6f7a94b8bfa2f2e25c9287378dc94d9b72cd3876",
+          "Fingerprint": "sha256:e9fa78d7b9b023ca2782fbd94d958722dc162d44c44716fc962ef438f969853d",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -9185,7 +9185,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:c33ade3d2982b957900566e0ad8a7b5078db40152d6dc9d3d2e76b2ae47224f0",
+          "Fingerprint": "sha256:b65a5f4fff3327263e85a4ca0ca1d6254b1578d8a516e158a62f34228bd150bb",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -9278,7 +9278,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:185e81e48be4490f28537b26b3a94cdc89ee1c7041495d514a46c87f1a5c72d4",
+          "Fingerprint": "sha256:3de8f80f48e5c074c6fd89adb4009c5d0a8d8e0f8ce5c9efbffe43c4a228ae2f",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -9329,7 +9329,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:ce5b3a950a0ae841a5368d192a07f18b6b2989c899af8401b643a1992331607a",
+          "Fingerprint": "sha256:f46972c1fcd70bcf998751bbfaf2045a1189e72bca01e57a38795d5662fb4646",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -9421,7 +9421,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:9008fe5baec5abd562d92b03af875ad909b66b114f7001068b9233ebad226b14",
+          "Fingerprint": "sha256:cb358b000eb81eaedab043a4969d9b4cb86cffc10b3474592c30eef82c4ea3bd",
           "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
           "Description": "The infocmp command-line tool in ncurses before 6.5-20251213 has a stack-based buffer overflow in analyze_string in progs/infocmp.c.",
           "Severity": "HIGH",
@@ -9503,7 +9503,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:fe46dda9782cfab1d25cea37bcedabe4ab29cdb4d92e9dc511f82dba8fbb3894",
+          "Fingerprint": "sha256:381c23258bf56d6832f122a58d62977c2feb4d1cd781ab2cff62e9b1b0f115b0",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -9599,7 +9599,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:d30bebc08ab2afe064eb078e99662e45d279db4f3699bd8042a2424d544d1d86",
+          "Fingerprint": "sha256:a0fc84e5181cf50d9e94ad7672488498fa0c15605e3a4f81a8e75294939a9a8e",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -9692,7 +9692,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:4ba8bcc5ac2cd0bce9c64ae75c473eee5eeff38f2396e67290df506ac5ca84f3",
+          "Fingerprint": "sha256:66a70ad8990d39057aa5087f43e963a867964ef5d4756a5271f3229db4f2f4ec",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -9743,7 +9743,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:f71b4573a01558a647c5d599173bada141a22906824474cd58ef06158d534eca",
+          "Fingerprint": "sha256:8599200a6ff07763aff7d4018c310d95ae53130f05b2eeec2c3c87a82d91c891",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -9834,7 +9834,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:0a2c9aa2684ec78f3d8153bddb9a2fbf1d6b596a9f92c06ae520f83e199becdc",
+          "Fingerprint": "sha256:a73cd8defa074dda6024d1f0d2d40109c483d369f2fc019b804b20ec82980b53",
           "Title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5",
           "Description": "SQLite before 3.54.0 built with FTS5 contains a heap buffer overflow in fts5MergeRowidLists() that undersizes the output buffer when merging detail=none prefix doclists. Attackers who can populate a detail=none FTS5 table with negative rowids and run a prefix MATCH query can write past the allocation, corrupting heap memory and crashing the process.",
           "Severity": "HIGH",
@@ -9934,7 +9934,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:0fc2b92280c7da45e5ee90dc252e8f7f79b643b1b3a24a55b3eee03671555f6e",
+          "Fingerprint": "sha256:18e8abad7e4da3867b3210e2f523180d9d07fc80ba9fc7df38775c4a4617ccf8",
           "Title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index",
           "Description": "SQLite before 3.54.0 built with FTS5 contains a heap buffer overflow in fts5DoSecureDelete() that allows attackers to write past the leaf page buffer via crafted footer key offsets. Attackers can supply a database file with a corrupted FTS5 index that, when deleted from with secure-delete enabled, corrupts heap memory and crashes the application.",
           "Severity": "HIGH",
@@ -10033,7 +10033,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:45be923dee24b4ffaca4196151eb09d6576734c7e4f8215c5aa7c2a873a6317d",
+          "Fingerprint": "sha256:2d5a593400f821568c3fc9975fdef6af6c5dc980b21063663b8b178d552268af",
           "Title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets",
           "Description": "SQLite before 3.54.0 built with the session extension contains a heap buffer overflow vulnerability in sqlite3changeset_apply() that allows attackers to corrupt heap memory by supplying crafted changesets. Attackers can repeat a table name in a second changeset block with a larger column count, causing sessionUpdateFind() to memset past the undersized aUpdateMask allocation.",
           "Severity": "HIGH",
@@ -10136,7 +10136,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:05bc3338137acb9a9dbc65551f2cdc36a47606d5540fdd2237350112ea965aac",
+          "Fingerprint": "sha256:8da5d35e8dd1b00a3d24bcfbc84850afd4053c75bd84e64b1bfd78930b182048",
           "Title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
           "Description": "Issue summary: The QUIC stack queues a RETIRE_CONNECTION_ID frame also for\nretransmitted NEW_CONNECTION_ID frames. This allows a remote malicious\nQUIC stack to queue an unlimited number of RETIRE_CONNECTION_ID frames.\n\nImpact summary: A malicious remote QUIC peer can trigger an out-of-memory\ncondition causing a Denial of Service.\n\nCWE: CWE-770: Allocation of Resources Without Limits or Throttling\n\nDescription: The earlier fix for CVE-2026-84784 was not complete. It\nfailed to ignore retransmissions of the NEW_CONNECTION_ID frame. The QUIC\nimplementation created and inserted a RETIRE_CONNECTION_ID frame for every\nretransmitted NEW_CONNECTION_ID frame it received and there was no limit\non how many RETIRE_CONNECTION_ID frames were queued.\n\nThis issue allows a malicious remote QUIC stack to trigger an unbounded\nallocation of memory and eventually an out-of-memory (OOM) condition.\n\nFIPS impact: no\nThe FIPS module is not affected as the QUIC implementation is outside the\nOpenSSL FIPS module boundary.",
           "Severity": "HIGH",
@@ -10247,7 +10247,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:26038378cd8886255a05ffd1cb9ec0510b54c12d3585af1d7f0ef18659de7c80",
+          "Fingerprint": "sha256:03a0ddda53c18aae483736fba1c0be89966cc52b058d7532bc166af298039ac1",
           "Title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
           "Description": "Issue summary: A QUIC server that rejects a stream opened by the peer may\nretain that stream's state for the lifetime of the connection if the peer\nresets the stream before the rejection is signalled, even though the peer's\nstream credit is returned.\n\nImpact summary: A remote client that completes a QUIC handshake can repeatedly\nopen and reset streams, causing server memory to grow without bound until the\nprocess runs out of memory and every connection on it is lost. This is a\nDenial of Service.\n\nCWE: CWE-401: Missing Release of Memory after Effective Lifetime\n\nDescription: QUIC servers track each stream the peer opens. When the incoming\nstream policy rejects a stream, OpenSSL schedules a STOP_SENDING frame, marks\nthe stream deleted and returns the peer's stream credit. A deleted stream is\ncollected only once its receive part is fully drained, which for a rejected\nstream means the STOP_SENDING has been acknowledged. If the peer sends\nRESET_STREAM first, the reset cancels the pending STOP_SENDING, so it is never\nsent or acknowledged and the stream is never collected.\n\nThe default configuration reaches this path. Once a connection has a default\nstream, meaning the application has read from or written to the connection as\nthe tutorial server does, the effective incoming stream policy rejects streams\nthe application does not accept. Applications that set the REJECT policy\nexplicitly are affected too.\n\nEach retained stream costs about 300 bytes, and the peer's stream credit\nwindow paces how quickly they accumulate. A client that keeps the connection\nopen and keeps opening and resetting streams grows server memory without\nbound. The severity is Low because growth is slow, needs a long-lived\nconnection, and causes no memory corruption or disclosure.\n\nFIPS impact: no\nThe affected code is outside the FIPS module boundary.",
           "Severity": "HIGH",
@@ -10353,7 +10353,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:366fcc1508daed9344bb804c891b76ffd7b176f9fde1e5303707edfc6b412454",
+          "Fingerprint": "sha256:1505d56bcabf6ac905289b0051563b2532a6f80e2b65684be45ec87fc208b4ad",
           "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
           "Description": "systemd-homed contains a local privilege escalation bug via arbitrary system group addition to a local, logged in, homed-managed user",
           "Severity": "HIGH",
@@ -10404,7 +10404,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:1340b938b9f4ee6a2ae205ad4a0895611809cb1a6cd61d565f74c768df038f4b",
+          "Fingerprint": "sha256:164e1021c0328577e64f7e06b48b7a08cd0be643da5c22ab8777c667982610cb",
           "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
           "Description": "The infocmp command-line tool in ncurses before 6.5-20251213 has a stack-based buffer overflow in analyze_string in progs/infocmp.c.",
           "Severity": "HIGH",
@@ -10486,7 +10486,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:3e6bba7396ea762ed19c25d74959eb6410e25148559109cf251f77007a5dfd28",
+          "Fingerprint": "sha256:46c9b7a03bde64797c3bf44ff3fe794bd63bdcef898c2425c09712b1e0371212",
           "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
           "Description": "systemd-homed contains a local privilege escalation bug via arbitrary system group addition to a local, logged in, homed-managed user",
           "Severity": "HIGH",
@@ -10536,7 +10536,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:b3e00d5a28e472efa9326c7a81af86025513f14465640ad902c55d35496f33df",
+          "Fingerprint": "sha256:206aa98a69912a2d82770b7f9e1c124a870bfe2fb3f79359811b77c5637f6668",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -10632,7 +10632,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:e76e7643f309568fb9667fbee22b1c484c9a7e748907b96d800ad8c544e014db",
+          "Fingerprint": "sha256:7e57e06c8d07ba8829305e01661df121c0853a2cc4d33a99fb6c3576c2b5213a",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -10725,7 +10725,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:39cc3449883a315272ef47a16766e087d28b006cd240c6f502a2e39e76b00b20",
+          "Fingerprint": "sha256:c25c1d6bdcd4bd5b7418a0ad4e06ab601622712131c1577dae9d152fff2d758b",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -10776,7 +10776,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:e7e85efbccb399267550be004c0a88449d3588d208b457d98df639e7bca13ea3",
+          "Fingerprint": "sha256:bdaaa054bc8b19a1856987ff3f2431cfd5307fbc5a9af67b7d8ce25b2d62ef80",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -10871,7 +10871,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:3339d6c61003f448cb0611e715fb625cc667deb9b8c15976bb2a17d5a835a6e0",
+          "Fingerprint": "sha256:b16fcbf55da028bce2191bda4208e7433304fcfe894cfb8bd116b5612888f157",
           "Title": "zstd: Zstandard Information Disclosure via Uninitialized Buffer",
           "Description": "An information disclosure vulnerability in Zstandard versions 1.5.1 through 1.5.7 allows specially crafted compressed data to expose the contents of an internal buffer through decompressed output. The buffer is 64 KiB in the default configuration and may contain uninitialized memory or literals from earlier decompressions performed using the same decompression context. An attacker who can submit compressed data and observe the resulting output can recover the buffer's contents.",
           "Severity": "HIGH",
@@ -10935,7 +10935,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:36796ae7ba8c5cba0cd40256937d464649a334671784c17a3f94614080ab812c",
+          "Fingerprint": "sha256:a3f4c7645d1fda163fedb3d7ff673dba9253b6e4efa8b2688e920df325048d32",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -11031,7 +11031,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:155f488da4559c49fcc65369b752e95c5a8b8385d9045ea9ea45ac4a2ffe7060",
+          "Fingerprint": "sha256:59c1c0e69d345b347893b3362571b1cf39b7a1dee9d6f96dd8b02482d5cc1727",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -11124,7 +11124,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:3a77b1581ff4a3ae3a8f03331696d256635f98a54e15ed0ec62ca338fb2258bd",
+          "Fingerprint": "sha256:ab3d2f3b886a1f2d63482b1bb9cfecef5724deac3331c5ce52e0838004a56140",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -11175,7 +11175,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:51b44b2bcb8e0bc42d36b271e587b04f65fe55e3677f9b5b7cffd042342273ae",
+          "Fingerprint": "sha256:18c926c4eee9514dbdbd62a64f26c986f526df1c8383704389c0443f14e3448f",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -11266,7 +11266,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:27389f5c1320398cd8bd63e041c0989aa68ab9e2937cb235c178c56c961ac130",
+          "Fingerprint": "sha256:46b5f4e1e6bb4107f9d319279297d6253eea9f74e43f4bba2c9d76cd4ea4f90d",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -11362,7 +11362,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:2f6238d26895bdd8ea5bf7a83b9a23e48f46bc339e57089e36369c68fd043cab",
+          "Fingerprint": "sha256:051e47760908c04efb836096fbf3fa3dbcc61f4ee42f967c76bf6c2bdf66c816",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -11455,7 +11455,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:2effc214baa602ce7529dab55363322dc1b73119dea1445a1a844c0d7e91d048",
+          "Fingerprint": "sha256:1fb37b9fdaf1780eab0ab790fd109a62fd4ca2f41e4ecfef7a82f9bb7d40ea26",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -11506,7 +11506,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:679fc5ba8f14ad946cbeb3149d2b32aaf06d9e806c8ffe03011ea009812b2384",
+          "Fingerprint": "sha256:6c95248b06dabcb44ad11d07617b80a2053da0a646c1c199970ff694a3adc5b7",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -11598,7 +11598,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:a447ddcc20c04227b555406d56f442563068aaf47f1bf6e7c70945010f372c6b",
+          "Fingerprint": "sha256:651813fa20c2c64e5e5e41e785a41057401692acf3bd6c1e5e1bc6d132d36c06",
           "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
           "Description": "The infocmp command-line tool in ncurses before 6.5-20251213 has a stack-based buffer overflow in analyze_string in progs/infocmp.c.",
           "Severity": "HIGH",
@@ -11681,7 +11681,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:c43a4d0844e629b4ad2cb7f4453e7a4a2f168b643a986271ba2e580f6431cc9d",
+          "Fingerprint": "sha256:b097f3a565b540632d801206fd050656afe64516df7f8745a5f71b5aae18475c",
           "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
           "Description": "The infocmp command-line tool in ncurses before 6.5-20251213 has a stack-based buffer overflow in analyze_string in progs/infocmp.c.",
           "Severity": "HIGH",
@@ -11767,7 +11767,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:4b94e66bc371b6b86bee71b066da6420e498dcd93dcd0f899bbabc19901a0691",
+          "Fingerprint": "sha256:0a103e782d44aa074e3817db85b17e188543b71ad31d646d22da0e8489e35025",
           "Title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
           "Description": "Issue summary: The QUIC stack queues a RETIRE_CONNECTION_ID frame also for\nretransmitted NEW_CONNECTION_ID frames. This allows a remote malicious\nQUIC stack to queue an unlimited number of RETIRE_CONNECTION_ID frames.\n\nImpact summary: A malicious remote QUIC peer can trigger an out-of-memory\ncondition causing a Denial of Service.\n\nCWE: CWE-770: Allocation of Resources Without Limits or Throttling\n\nDescription: The earlier fix for CVE-2026-84784 was not complete. It\nfailed to ignore retransmissions of the NEW_CONNECTION_ID frame. The QUIC\nimplementation created and inserted a RETIRE_CONNECTION_ID frame for every\nretransmitted NEW_CONNECTION_ID frame it received and there was no limit\non how many RETIRE_CONNECTION_ID frames were queued.\n\nThis issue allows a malicious remote QUIC stack to trigger an unbounded\nallocation of memory and eventually an out-of-memory (OOM) condition.\n\nFIPS impact: no\nThe FIPS module is not affected as the QUIC implementation is outside the\nOpenSSL FIPS module boundary.",
           "Severity": "HIGH",
@@ -11878,7 +11878,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:3c1a09139b0084eaec722b616f1d0bd7a249c1b38f2444a319098199cdcbe7a8",
+          "Fingerprint": "sha256:794b98c09517f4ea2fd5e0da3721b3ef7ad8a51caad2ea5114b136dfabff6bdc",
           "Title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
           "Description": "Issue summary: A QUIC server that rejects a stream opened by the peer may\nretain that stream's state for the lifetime of the connection if the peer\nresets the stream before the rejection is signalled, even though the peer's\nstream credit is returned.\n\nImpact summary: A remote client that completes a QUIC handshake can repeatedly\nopen and reset streams, causing server memory to grow without bound until the\nprocess runs out of memory and every connection on it is lost. This is a\nDenial of Service.\n\nCWE: CWE-401: Missing Release of Memory after Effective Lifetime\n\nDescription: QUIC servers track each stream the peer opens. When the incoming\nstream policy rejects a stream, OpenSSL schedules a STOP_SENDING frame, marks\nthe stream deleted and returns the peer's stream credit. A deleted stream is\ncollected only once its receive part is fully drained, which for a rejected\nstream means the STOP_SENDING has been acknowledged. If the peer sends\nRESET_STREAM first, the reset cancels the pending STOP_SENDING, so it is never\nsent or acknowledged and the stream is never collected.\n\nThe default configuration reaches this path. Once a connection has a default\nstream, meaning the application has read from or written to the connection as\nthe tutorial server does, the effective incoming stream policy rejects streams\nthe application does not accept. Applications that set the REJECT policy\nexplicitly are affected too.\n\nEach retained stream costs about 300 bytes, and the peer's stream credit\nwindow paces how quickly they accumulate. A client that keeps the connection\nopen and keeps opening and resetting streams grows server memory without\nbound. The severity is Low because growth is slow, needs a long-lived\nconnection, and causes no memory corruption or disclosure.\n\nFIPS impact: no\nThe affected code is outside the FIPS module boundary.",
           "Severity": "HIGH",
@@ -11988,7 +11988,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:c86eb7f918c7f7920e3d13e939f9ba55d2b2f9f7874d158ed430f5934b6e1a8a",
+          "Fingerprint": "sha256:33a8bf504e702f8f81be7b0c00f581fa4f8e9bf31a959778a40c280e733ea2ee",
           "Title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
           "Description": "Issue summary: The QUIC stack queues a RETIRE_CONNECTION_ID frame also for\nretransmitted NEW_CONNECTION_ID frames. This allows a remote malicious\nQUIC stack to queue an unlimited number of RETIRE_CONNECTION_ID frames.\n\nImpact summary: A malicious remote QUIC peer can trigger an out-of-memory\ncondition causing a Denial of Service.\n\nCWE: CWE-770: Allocation of Resources Without Limits or Throttling\n\nDescription: The earlier fix for CVE-2026-84784 was not complete. It\nfailed to ignore retransmissions of the NEW_CONNECTION_ID frame. The QUIC\nimplementation created and inserted a RETIRE_CONNECTION_ID frame for every\nretransmitted NEW_CONNECTION_ID frame it received and there was no limit\non how many RETIRE_CONNECTION_ID frames were queued.\n\nThis issue allows a malicious remote QUIC stack to trigger an unbounded\nallocation of memory and eventually an out-of-memory (OOM) condition.\n\nFIPS impact: no\nThe FIPS module is not affected as the QUIC implementation is outside the\nOpenSSL FIPS module boundary.",
           "Severity": "HIGH",
@@ -12099,7 +12099,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:4ba320f55d0b39fc30007ee9b23c71e36307e84c25761afd7f03f47c8f5bff9d",
+          "Fingerprint": "sha256:6eb3c4927036aa1dabe039fec8e646f9c2c01ba137d2e5711268a6be815bac07",
           "Title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
           "Description": "Issue summary: A QUIC server that rejects a stream opened by the peer may\nretain that stream's state for the lifetime of the connection if the peer\nresets the stream before the rejection is signalled, even though the peer's\nstream credit is returned.\n\nImpact summary: A remote client that completes a QUIC handshake can repeatedly\nopen and reset streams, causing server memory to grow without bound until the\nprocess runs out of memory and every connection on it is lost. This is a\nDenial of Service.\n\nCWE: CWE-401: Missing Release of Memory after Effective Lifetime\n\nDescription: QUIC servers track each stream the peer opens. When the incoming\nstream policy rejects a stream, OpenSSL schedules a STOP_SENDING frame, marks\nthe stream deleted and returns the peer's stream credit. A deleted stream is\ncollected only once its receive part is fully drained, which for a rejected\nstream means the STOP_SENDING has been acknowledged. If the peer sends\nRESET_STREAM first, the reset cancels the pending STOP_SENDING, so it is never\nsent or acknowledged and the stream is never collected.\n\nThe default configuration reaches this path. Once a connection has a default\nstream, meaning the application has read from or written to the connection as\nthe tutorial server does, the effective incoming stream policy rejects streams\nthe application does not accept. Applications that set the REJECT policy\nexplicitly are affected too.\n\nEach retained stream costs about 300 bytes, and the peer's stream credit\nwindow paces how quickly they accumulate. A client that keeps the connection\nopen and keeps opening and resetting streams grows server memory without\nbound. The severity is Low because growth is slow, needs a long-lived\nconnection, and causes no memory corruption or disclosure.\n\nFIPS impact: no\nThe affected code is outside the FIPS module boundary.",
           "Severity": "HIGH",
@@ -12206,7 +12206,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:ddb8d6d0506a11948f672ff00f436f133fcf78a3aa546cfad15eae955bf6d4ef",
+          "Fingerprint": "sha256:0cd56bfe6fec3795fc25c9eba7882de96bb807a2eef5215aa88c4971c176ddb8",
           "Title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size",
           "Description": "Archive::Tar versions before 3.10 for Perl allow memory exhaustion via attacker controlled entry size field in tar header.\n\n_read_tar() reads each entry's payload with $handle-\u003eread($$data, $block), where $block is derived from the entry's 12-byte size field in the tar header with no upper bound on that value.\n\nA crafted header declaring a multi-gigabyte size causes Perl to allocate a scalar of that size.",
           "Severity": "HIGH",
@@ -12275,7 +12275,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:694a1e3d0356f89d7e265bc04c7890f8aab6c7870607f5c36ff796407afd35a8",
+          "Fingerprint": "sha256:3398484dcb256a4df1ee61ddbe93c216625e19f49ba2c7ad99d4af16b99d6f62",
           "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
           "Description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherited suid bits or modify target inode permissions after a helper fails, achieving privilege escalation.",
           "Severity": "HIGH",
@@ -12371,7 +12371,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:2695fee854ca7af1b47a7c4193ff8ba5503ca0f180abf1ee4c4eabaf530ee5e5",
+          "Fingerprint": "sha256:0f00f969b8d434c44b95c20a1ea071329b353c830f24fcdb5156de70fd012b41",
           "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
           "Description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an attacker-controlled target can inherit root's ability to move host processes between cgroups. After a privileged operator uses --join-cgroup against that target, an unprivileged user can migrate and terminate unrelated root processes.",
           "Severity": "HIGH",
@@ -12464,7 +12464,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:1763b2b8eb611bc053cefa4fb49b407fd06454486856a810aff4fa8e68827c7b",
+          "Fingerprint": "sha256:456e7656dfc370aeecf6e2a7cd1f7d11853909c4033fd58fefb4ee22dcdf4f99",
           "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
           "Description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user with an fstab-authorized X-mount.subdir entry can attach a host path at the intended mountpoint.",
           "Severity": "HIGH",
@@ -12515,7 +12515,7 @@
             "Name": "Debian Security Tracker",
             "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
           },
-          "Fingerprint": "sha256:e8ec6c785a54317f88fbc4f8afb064fd265c80d17e1b9ad2c74d1e9afd0950fa",
+          "Fingerprint": "sha256:c09ae8ea5b77bbb01fd9d5fae098da3b6a52646f1ab3b9897c9d6de4a3e0ece2",
           "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
           "Description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fstab entry also sets X-mount.owner, X-mount.group, or X-mount.mode, root then changes ownership or mode on that redirected inode.",
           "Severity": "HIGH",
@@ -12604,8 +12604,8 @@
             "BSD-2-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/bottleneck-1.6.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12621,8 +12621,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pyyaml-6.0.3.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12638,8 +12638,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/annotated_doc-0.0.5.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12655,8 +12655,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/annotated_types-0.8.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12672,8 +12672,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/anthropic-2.3.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12689,8 +12689,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/anyio-4.15.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12706,8 +12706,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/beautifulsoup4-4.15.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12723,8 +12723,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/boto3-1.43.122.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12740,8 +12740,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/botocore-1.43.122.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12757,8 +12757,8 @@
             "MPL-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/certifi-2026.10.23.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12774,8 +12774,8 @@
             "MIT-0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/cffi-2.1.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12791,8 +12791,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/charset_normalizer-3.5.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12808,8 +12808,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/click-8.5.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12825,8 +12825,8 @@
             "Apache-2.0 OR BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/cryptography-50.0.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12842,8 +12842,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/distro-1.9.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12859,8 +12859,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/docstring_parser-0.18.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12876,8 +12876,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/documind-0.2.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12893,8 +12893,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/fastapi-0.162.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12910,8 +12910,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/filetype-1.2.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12927,8 +12927,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_api_core-2.43.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12944,8 +12944,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_auth-2.62.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12961,8 +12961,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_cloud_aiplatform-2.7.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12978,8 +12978,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_cloud_bigquery-3.47.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -12995,8 +12995,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_cloud_core-2.8.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13012,8 +13012,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_cloud_resource_manager-1.19.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13029,8 +13029,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_cloud_storage-3.17.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13046,8 +13046,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_cloud_vectorsearch-0.11.5.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13063,8 +13063,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_crc32c-1.9.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13080,8 +13080,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_genai-2.34.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13097,8 +13097,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/google_resumable_media-2.11.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13114,8 +13114,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/googleapis_common_protos-1.76.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13131,8 +13131,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/grpc_google_iam_v1-0.14.6.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13148,8 +13148,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/grpcio-1.85.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13165,8 +13165,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/grpcio_status-1.85.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13182,8 +13182,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/h11-0.16.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13199,8 +13199,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/html5lib-1.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13216,8 +13216,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/httpcore-1.0.9.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13233,8 +13233,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/httpcore2-2.16.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13250,8 +13250,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/httptools-0.9.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13267,8 +13267,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/httpx-0.28.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13284,8 +13284,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/httpx_sse-0.4.3.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13301,8 +13301,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/httpx2-2.16.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13318,8 +13318,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/idna-3.20.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13335,8 +13335,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/jiter-0.18.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13352,8 +13352,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/jmespath-1.1.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13369,8 +13369,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/jsonpatch-1.38.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13386,8 +13386,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/jsonpointer-3.6.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13403,8 +13403,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langchain_anthropic-1.7.7.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13420,8 +13420,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langchain_aws-1.9.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13437,8 +13437,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langchain_core-1.7.3.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13454,8 +13454,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langchain_google_genai-4.4.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13471,8 +13471,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langchain_google_vertexai-3.2.5.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13488,8 +13488,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langchain_openai-1.7.3.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13505,8 +13505,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langchain_protocol-0.0.20.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13522,8 +13522,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langgraph-1.2.18.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13539,8 +13539,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langgraph_checkpoint-4.3.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13556,8 +13556,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langgraph_prebuilt-1.1.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13573,8 +13573,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langgraph_sdk-0.4.10.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13590,8 +13590,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/langsmith-0.14.16.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13607,8 +13607,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/lxml-6.1.3.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13624,8 +13624,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/markdown_it_py-4.2.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13641,8 +13641,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/mdurl-0.1.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13658,8 +13658,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/numexpr-2.14.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13675,8 +13675,8 @@
             "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/numpy-2.5.4.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13692,8 +13692,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/openai-3.41.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13709,8 +13709,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/opentelemetry_api-1.45.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13726,8 +13726,8 @@
             "MPL-2.0 AND (Apache-2.0 OR MIT)"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/orjson-3.13.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13743,8 +13743,8 @@
             "Apache-2.0 OR MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/ormsgpack-1.13.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13760,8 +13760,8 @@
             "Apache-2.0 OR BSD-2-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/packaging-26.3.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13777,8 +13777,8 @@
             "MIT-CMU"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pillow-13.0.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13811,8 +13811,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/proto_plus-1.29.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13828,8 +13828,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/protobuf-7.36.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13845,8 +13845,8 @@
             "BSD-2-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pyasn1-0.6.5.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13862,8 +13862,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pyasn1_modules-0.4.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13879,8 +13879,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pycparser-3.12.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13896,8 +13896,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pydantic-2.14.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13913,8 +13913,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pydantic_settings-2.16.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13930,8 +13930,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/pydantic_core-2.50.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13948,8 +13948,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/python_dateutil-2.9.0.post0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13965,8 +13965,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/python_dotenv-1.2.4.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13982,8 +13982,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/python_pptx-1.0.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -13999,8 +13999,8 @@
             "Apache-2.0 AND CNRI-Python"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/regex-2026.9.29.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14016,8 +14016,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/requests-2.34.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14033,8 +14033,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/requests_toolbelt-1.0.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14050,8 +14050,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/s3transfer-0.19.3.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14067,8 +14067,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/six-1.17.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14085,8 +14085,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/sniffio-1.3.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14094,18 +14094,18 @@
         {
           "Name": "soupsieve",
           "Identifier": {
-            "PURL": "pkg:pypi/soupsieve@3.0.4",
-            "UID": "31a9b307a1520892"
+            "PURL": "pkg:pypi/soupsieve@4.1.4",
+            "UID": "b495569f22639c2f"
           },
-          "Version": "3.0.4",
+          "Version": "4.1.4",
           "Licenses": [
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
-          "FilePath": "app/.venv/lib/python3.12/site-packages/soupsieve-3.0.4.dist-info/METADATA",
+          "FilePath": "app/.venv/lib/python3.12/site-packages/soupsieve-4.1.4.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
         },
         {
@@ -14119,8 +14119,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/starlette-1.10.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14136,8 +14136,8 @@
             "MIT OR Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/structlog-26.1.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14153,8 +14153,8 @@
             "Apache-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/tenacity-9.1.4.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14170,8 +14170,8 @@
             "text://MIT License  Copyright (c) 2022 OpenAI, Shantanu Jain  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/tiktoken-0.14.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14187,8 +14187,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/tinycss2-1.5.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14204,8 +14204,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/truststore-0.10.5.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14221,8 +14221,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/typing_inspection-0.4.4.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14238,8 +14238,8 @@
             "PSF-2.0"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/typing_extensions-4.16.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14255,8 +14255,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/urllib3-2.8.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14272,8 +14272,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/uuid6-2025.0.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14289,8 +14289,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/uuid_utils-0.19.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14306,8 +14306,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/uvicorn-0.54.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14324,8 +14324,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/uvloop-0.23.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14341,8 +14341,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/validators-0.36.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14358,8 +14358,8 @@
             "MIT"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/watchfiles-1.3.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14375,8 +14375,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/webencodings-0.6.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14392,8 +14392,8 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/websockets-17.4.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14409,8 +14409,8 @@
             "BSD-2-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/xlsxwriter-3.3.1.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14426,8 +14426,8 @@
             "BSD-2-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/xxhash-4.0.2.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
@@ -14443,65 +14443,11 @@
             "BSD-3-Clause"
           ],
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f"
           },
           "FilePath": "app/.venv/lib/python3.12/site-packages/zstandard-0.25.0.dist-info/METADATA",
           "AnalyzedBy": "python-pkg"
-        }
-      ],
-      "Vulnerabilities": [
-        {
-          "VulnerabilityID": "CVE-2026-126190",
-          "VendorIDs": [
-            "GHSA-mmhr-3c5m-f64f"
-          ],
-          "PkgName": "soupsieve",
-          "PkgPath": "app/.venv/lib/python3.12/site-packages/soupsieve-3.0.4.dist-info/METADATA",
-          "PkgIdentifier": {
-            "PURL": "pkg:pypi/soupsieve@3.0.4",
-            "UID": "31a9b307a1520892"
-          },
-          "InstalledVersion": "3.0.4",
-          "FixedVersion": "4.0.0",
-          "Status": "fixed",
-          "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e"
-          },
-          "SeveritySource": "ghsa",
-          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-126190",
-          "DataSource": {
-            "ID": "ghsa",
-            "Name": "GitHub Security Advisory pip",
-            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Apip"
-          },
-          "Fingerprint": "sha256:3d379cced7352e173f265b3d7fa394522b7d2f8454c6daeb13a0658f8390da8e",
-          "Title": "Soup Sieve is a CSS selector library designed to be used with Beautifu ...",
-          "Description": "Soup Sieve is a CSS selector library designed to be used with Beautiful Soup 4. Prior to 4.0, Soup Sieve repeatedly walks the same ancestors while matching descendant combinators, and each additional descendant combinator raises the polynomial degree of the work on deeply nested attacker-influenced HTML or XML. Applications using selectors such as section div div through select(), select_one(), or Beautiful Soup CSS APIs against untrusted documents can have a worker occupied for seconds or minutes, while trusted-only document processing is not affected. Selectors compiled with NOCACHE continue to use the old uncached behavior. This issue is fixed in version 4.0.",
-          "Severity": "HIGH",
-          "CweIDs": [
-            "CWE-407"
-          ],
-          "VendorSeverity": {
-            "ghsa": 3
-          },
-          "CVSS": {
-            "ghsa": {
-              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-              "V3Score": 7.5
-            }
-          },
-          "References": [
-            "https://github.com/facelessuser/soupsieve",
-            "https://github.com/facelessuser/soupsieve/commit/ff1a5ce7e5addc31626d7b6053511fecdb4f6320",
-            "https://github.com/facelessuser/soupsieve/pull/351",
-            "https://github.com/facelessuser/soupsieve/releases/tag/4.0",
-            "https://github.com/facelessuser/soupsieve/security/advisories/GHSA-mmhr-3c5m-f64f",
-            "https://nvd.nist.gov/vuln/detail/CVE-2026-126190"
-          ],
-          "PublishedDate": "2026-11-12T17:17:32.44Z",
-          "LastModifiedDate": "2026-11-13T23:17:15.307Z"
         }
       ]
     },
@@ -14521,8 +14467,8 @@
           },
           "Match": "Binary file \"/app/.venv/lib/python3.12/site-packages/anthropic/resources/beta/agents/__pycache__/agents.cpython-312.pyc\" matches a rule \"Google (GCP) Service-account\"",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 2426
@@ -14539,8 +14485,8 @@
           },
           "Match": "Binary file \"/app/.venv/lib/python3.12/site-packages/anthropic/resources/beta/agents/__pycache__/agents.cpython-312.pyc\" matches a rule \"Google (GCP) Service-account\"",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 6078
@@ -14602,8 +14548,8 @@
           },
           "Match": "              sending `{*************************}` stores the default.",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 4341
@@ -14659,8 +14605,8 @@
           },
           "Match": "              send null or `{*************************}` to restore the default.",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 12004
@@ -14716,8 +14662,8 @@
           },
           "Match": "              sending `{*************************}` stores the default.",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 25355
@@ -14773,8 +14719,8 @@
           },
           "Match": "              send null or `{*************************}` to restore the default.",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 33042
@@ -14837,8 +14783,8 @@
           },
           "Match": "    Omitting it, sending null, or sending `{*************************}` stores the",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 1704
@@ -14901,8 +14847,8 @@
           },
           "Match": "    Full replacement. Omit to preserve; send null or `{*************************}`",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 1381
@@ -14965,8 +14911,8 @@
           },
           "Match": "    Always present; `{*************************}` when runs carry no customer-named",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 1717
@@ -15029,8 +14975,8 @@
           },
           "Match": "    Always present; `{*************************}` when runs carry no customer-named",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 1643
@@ -15093,8 +15039,8 @@
           },
           "Match": "    Always present; `{*************************}` when runs carry no customer-named",
           "Layer": {
-            "Digest": "sha256:1996bc8c8adf50193f46a25caa6de06025a25f1d018efcfed1ad8e1f505fab8b",
-            "DiffID": "sha256:ea3029dff399f4287d718c0ad1549cb106291a85f56caff1605701c09ad3b07e",
+            "Digest": "sha256:70a65ba7974f2a8854af242b1e9a6c2c1c3be52f888e316f77b384e1f4737468",
+            "DiffID": "sha256:112f38a405e2f2db493ba09802f8e67798af3fa63f166987f92b46d7b8d7e16f",
             "CreatedBy": "COPY --chown=analyzer:analyzer /app/.venv /app/.venv # buildkit"
           },
           "Offset": 1651

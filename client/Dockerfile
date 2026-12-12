@@ -25,6 +25,10 @@ RUN pnpm --filter client build
 
 # Current stable line (the 1.27 image sat on an end-of-life Alpine release)
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+# Apply Alpine security updates (the base image can lag behind fixed packages), then drop back to the unprivileged user
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY client/nginx.conf /etc/nginx/conf.d/default.conf
 # Optional /api proxy, enabled by API_UPSTREAM at container start (docker compose); off by default
 COPY --chmod=755 client/nginx-api-proxy.sh /docker-entrypoint.d/30-api-proxy.sh

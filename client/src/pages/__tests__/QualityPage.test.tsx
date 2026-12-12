@@ -37,8 +37,9 @@ describe('QualityPage', () => {
 
   it('says NOT MEASURED for a scanner the evidence file does not mention', () => {
     render(<MemoryRouter><QualityPage /></MemoryRouter>);
-    const semgrep = screen.getByRole('article', { name: 'Semgrep' });
-    expect(within(semgrep).getByText('NOT MEASURED')).toBeInTheDocument();
+    // CodeQL results are kept as a CI artifact, not in the evidence file, so its card must say NOT MEASURED
+    const codeql = screen.getByRole('article', { name: 'CodeQL' });
+    expect(within(codeql).getByText('NOT MEASURED')).toBeInTheDocument();
   });
 
   it('reports the API as unreachable and keeps the page usable', async () => {

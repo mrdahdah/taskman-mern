@@ -30,8 +30,8 @@ const SecurityPipeline = ({ attacks, status }: { attacks: Attack[]; status: Live
   return (
     <div>
       <CardHeader id="pipeline-title" level={3} title={t('pipeline.title')} description={t('pipeline.intro')} />
-      <div
-        role="region" aria-label={t('pipeline.caption')} tabIndex={0}
+      <section
+        aria-label={t('pipeline.caption')} tabIndex={0}
         className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-4 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div className="min-w-[62rem]">
@@ -100,7 +100,7 @@ const SecurityPipeline = ({ attacks, status }: { attacks: Attack[]; status: Live
             </ul>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

@@ -41,7 +41,7 @@ export const isSentryEnabled = (): boolean => Boolean(process.env.SENTRY_DSN);
 export const initSentry = (): Promise<void> => {
   const dsn = process.env.SENTRY_DSN;
   if (!dsn) return Promise.resolve();
-  if (starting) return starting;
+  if (starting !== null) return starting;
   starting = import('@sentry/node')
     .then(module => {
       module.init({
