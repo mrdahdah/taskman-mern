@@ -6,7 +6,7 @@ import { ensureReady } from '../ready.js';
 import { waitUntil } from '@vercel/functions';
 
 /** How long a brand-new instance waits for its first MongoDB connection before answering "starting". */
-const CONNECT_WAIT_MS = 1000;
+const CONNECT_WAIT_MS = 400;
 /** How long a request waits for an instance's first database ping before answering with the ping pending. */
 const FIRST_PING_WAIT_MS = 300;
 
