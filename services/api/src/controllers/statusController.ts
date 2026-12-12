@@ -7,6 +7,8 @@ import { waitUntil } from '@vercel/functions';
 
 /** How long a brand-new instance waits for its first MongoDB connection before answering "starting". */
 const CONNECT_WAIT_MS = 1000;
+/** How long a request waits for an instance's first database ping before answering with the ping pending. */
+const FIRST_PING_WAIT_MS = 300;
 
 // Public live status for the /quality page (ISO 25010 evidence: reliability, performance, security).
 // It reveals nothing sensitive: no user data, no hostnames, no configuration values beyond the limits that the
@@ -117,10 +119,24 @@ export const statusHandler = (limits: StatusLimits) => async (req: Request, res:
   }
   const t1 = performance.now();
   const connected = mongoose.connection.readyState === mongoose.ConnectionStates.connected;
-  const pingMs = connected ? await pingDatabase() : null;
+  // The first ping of a new instance can take up to PING_TIMEOUT_MS (a fresh pooled socket to the database does its
+  // TLS and auth handshake). Wait for it at most FIRST_PING_WAIT_MS: an established connection that has not been
+  // pinged yet is reported up with the ping pending (null), and waitUntil lets the ping finish for the next caller.
+  // A ping that completed and failed still reports the database down.
+  let pingMs: number | null = null;
+  let pingPending = false;
+  if (connected) {
+    const ping = pingDatabase();
+    waitUntil(ping);
+    let timer: NodeJS.Timeout | undefined;
+    const result = await Promise.race([ping, new Promise<'pending'>(resolve => { timer = setTimeout(resolve, FIRST_PING_WAIT_MS, 'pending'); })]);
+    clearTimeout(timer);
+    if (result === 'pending') pingPending = true;
+    else pingMs = result;
+  }
   const t2 = performance.now();
-  res.setHeader('X-Status-Timing', `connect;dur=${(t1 - t0).toFixed(1)}, ping;dur=${(t2 - t1).toFixed(1)}`);
-  const dbUp = pingMs !== null;
+  res.setHeader('X-Status-Timing', `connect;dur=${(t1 - t0).toFixed(1)}, ping;dur=${(t2 - t1).toFixed(1)}${pingPending ? ';desc=pending' : ''}`);
+  const dbUp = pingMs !== null || pingPending;
   const body = {
     // starting = this instance is still opening its first database connection (a cold start), not an outage
     status: dbUp ? 'ok' : mongoose.connection.readyState === mongoose.ConnectionStates.connecting ? 'starting' : 'degraded',
