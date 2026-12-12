@@ -54,13 +54,24 @@ export interface StatusLimits { api: number; auth: number; sensitive: number; wi
 const measurePing = async (): Promise<number | null> => {
   const db = mongoose.connection.db;
   if (mongoose.connection.readyState !== 1 || !db) return null;
-  const started = performance.now();
-  try {
-    await Promise.race([
-      db.admin().ping(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), PING_TIMEOUT_MS)),
-    ]);
+  const timed = async () => {
+    const started = performance.now();
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      await Promise.race([
+        db.admin().ping(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), PING_TIMEOUT_MS); }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
     return Math.round((performance.now() - started) * 10) / 10;
+  };
+  try {
+    // The first ping of an instance also opens a pooled socket (TLS and auth); it only warms the socket, and a second
+    // ping measures the real round trip shown on the dashboard
+    if (!lastPing) await timed();
+    return await timed();
   } catch {
     return null;
   }
