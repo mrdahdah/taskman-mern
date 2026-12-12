@@ -1,8 +1,8 @@
 {
   "label": "OWASP ZAP baseline (zaproxy/zaproxy:stable)",
   "high": 0,
-  "medium": 4,
+  "medium": 2,
   "low": 1,
   "info": 6,
-  "note": "2026-12-12 passive baseline on https://taskman-mauve.vercel.app: 0 FAIL, 59 PASS, 4 medium (CSP wildcard, style-src unsafe-inline, ACAO *, SRI missing on Google Fonts), 1 low (COEP), 6 informational."
+  "note": "2026-12-12 passive baseline on https://taskman-mauve.vercel.app: 0 FAIL, 61 PASS. Fixed since the first scan: SRI missing on Google Fonts (fonts are now self-hosted), ACAO * on static files (now the app's own origin), CSP connect-src wildcards (now 'self'). Remaining by design: img-src https: (profile avatars are user-supplied https URLs) and style-src 'unsafe-inline' (React style attributes); 1 low (COEP, would block those avatars)."
 }

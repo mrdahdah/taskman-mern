@@ -8,7 +8,7 @@ ZAP by [Checkmarx](https://checkmarx.com/).
 | Risk Level | Number of Alerts |
 | --- | --- |
 | High | 0 |
-| Medium | 4 |
+| Medium | 2 |
 | Low | 1 |
 | Informational | 6 |
 
@@ -19,17 +19,17 @@ ZAP by [Checkmarx](https://checkmarx.com/).
 
 | Level | Reason | Site | Description | Statistic |
 | --- | --- | --- | --- | --- |
-| Low | Warning |  | ZAP warnings logged - see the zap.log file for details | 10    |
+| Low | Warning |  | ZAP warnings logged - see the zap.log file for details | 5    |
 | Info | Informational | https://taskman-mauve.vercel.app | Percentage of responses with status code 2xx | 100 % |
-| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type application/javascript | 50 % |
-| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type application/manifest+json | 8 % |
-| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type image/png | 8 % |
-| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type image/svg+xml | 8 % |
-| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type text/css | 8 % |
-| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type text/html | 16 % |
+| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type application/javascript | 62 % |
+| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type application/manifest+json | 6 % |
+| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type image/png | 6 % |
+| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type image/svg+xml | 6 % |
+| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type text/css | 6 % |
+| Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with content type text/html | 12 % |
 | Info | Informational | https://taskman-mauve.vercel.app | Percentage of endpoints with method GET | 100 % |
-| Info | Informational | https://taskman-mauve.vercel.app | Count of total endpoints | 12    |
-| Info | Informational | https://taskman-mauve.vercel.app | Percentage of slow responses | 92 % |
+| Info | Informational | https://taskman-mauve.vercel.app | Count of total endpoints | 16    |
+| Info | Informational | https://taskman-mauve.vercel.app | Percentage of slow responses | 88 % |
 
 
 
@@ -43,15 +43,13 @@ ZAP by [Checkmarx](https://checkmarx.com/).
 | --- | --- | --- |
 | CSP: Wildcard Directive | Medium | 3 |
 | CSP: style-src unsafe-inline | Medium | 3 |
-| Cross-Domain Misconfiguration | Medium | Systemic |
-| Sub Resource Integrity Attribute Missing | Medium | 3 |
 | Cross-Origin-Embedder-Policy Header Missing or Invalid | Low | 3 |
 | Information Disclosure - Suspicious Comments | Informational | 1 |
 | Modern Web Application | Informational | 3 |
 | Re-examine Cache-control Directives | Informational | 4 |
 | Retrieved from Cache | Informational | Systemic |
-| Storable and Cacheable Content | Informational | 5 |
-| Storable but Non-Cacheable Content | Informational | Systemic |
+| Storable and Cacheable Content | Informational | Systemic |
+| Storable but Non-Cacheable Content | Informational | 4 |
 
 
 
@@ -75,25 +73,25 @@ Content Security Policy (CSP) is an added layer of security that helps to detect
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
-  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
+  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
   * Other Info: `The following directives either allow wildcard sources (or ancestors), are not defined, or are overly broadly defined:
-img-src, connect-src`
+img-src`
 * URL: https://taskman-mauve.vercel.app/robots.txt
   * Node Name: `https://taskman-mauve.vercel.app/robots.txt`
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
-  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
+  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
   * Other Info: `The following directives either allow wildcard sources (or ancestors), are not defined, or are overly broadly defined:
-img-src, connect-src`
+img-src`
 * URL: https://taskman-mauve.vercel.app/sitemap.xml
   * Node Name: `https://taskman-mauve.vercel.app/sitemap.xml`
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
-  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
+  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
   * Other Info: `The following directives either allow wildcard sources (or ancestors), are not defined, or are overly broadly defined:
-img-src, connect-src`
+img-src`
 
 
 Instances: 3
@@ -134,21 +132,21 @@ Content Security Policy (CSP) is an added layer of security that helps to detect
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
-  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
+  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
   * Other Info: `style-src includes unsafe-inline.`
 * URL: https://taskman-mauve.vercel.app/robots.txt
   * Node Name: `https://taskman-mauve.vercel.app/robots.txt`
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
-  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
+  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
   * Other Info: `style-src includes unsafe-inline.`
 * URL: https://taskman-mauve.vercel.app/sitemap.xml
   * Node Name: `https://taskman-mauve.vercel.app/sitemap.xml`
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
-  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss: https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
+  * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
   * Other Info: `style-src includes unsafe-inline.`
 
 
@@ -169,125 +167,6 @@ Ensure that your web server, application server, load balancer, etc. is properly
 
 
 #### CWE Id: [ 693 ](https://cwe.mitre.org/data/definitions/693.html)
-
-
-#### WASC Id: 15
-
-#### Source ID: 3
-
-### [ Cross-Domain Misconfiguration ](https://www.zaproxy.org/docs/alerts/10098/)
-
-
-
-##### Medium (Medium)
-
-### Description
-
-Web browser data loading may be possible, due to a Cross Origin Resource Sharing (CORS) misconfiguration on the web server.
-
-* URL: https://taskman-mauve.vercel.app
-  * Node Name: `https://taskman-mauve.vercel.app`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `Access-Control-Allow-Origin: *`
-  * Other Info: `The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing.`
-* URL: https://taskman-mauve.vercel.app/assets/rolldown-runtime-XKyaHtl9.js
-  * Node Name: `https://taskman-mauve.vercel.app/assets/rolldown-runtime-XKyaHtl9.js`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `Access-Control-Allow-Origin: *`
-  * Other Info: `The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing.`
-* URL: https://taskman-mauve.vercel.app/favicon.svg
-  * Node Name: `https://taskman-mauve.vercel.app/favicon.svg`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `Access-Control-Allow-Origin: *`
-  * Other Info: `The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing.`
-* URL: https://taskman-mauve.vercel.app/icons/apple-touch-icon-180.png
-  * Node Name: `https://taskman-mauve.vercel.app/icons/apple-touch-icon-180.png`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `Access-Control-Allow-Origin: *`
-  * Other Info: `The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing.`
-* URL: https://taskman-mauve.vercel.app/robots.txt
-  * Node Name: `https://taskman-mauve.vercel.app/robots.txt`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `Access-Control-Allow-Origin: *`
-  * Other Info: `The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing.`
-
-Instances: Systemic
-
-
-### Solution
-
-Ensure that sensitive data is not available in an unauthenticated manner (using IP address white-listing, for instance).
-Configure the "Access-Control-Allow-Origin" HTTP header to a more restrictive set of domains, or remove all CORS headers entirely, to allow the web browser to enforce the Same Origin Policy (SOP) in a more restrictive manner.
-
-### Reference
-
-
-* [ https://vulncat.fortify.com/en/detail?category=HTML5&subcategory=Overly%20Permissive%20CORS%20Policy ](https://vulncat.fortify.com/en/detail?category=HTML5&subcategory=Overly%20Permissive%20CORS%20Policy)
-
-
-#### CWE Id: [ 264 ](https://cwe.mitre.org/data/definitions/264.html)
-
-
-#### WASC Id: 14
-
-#### Source ID: 3
-
-### [ Sub Resource Integrity Attribute Missing ](https://www.zaproxy.org/docs/alerts/90003/)
-
-
-
-##### Medium (High)
-
-### Description
-
-The integrity attribute is missing on a script or link tag served by an external server. The integrity tag prevents an attacker who have gained access to this server from injecting a malicious content.
-
-* URL: https://taskman-mauve.vercel.app
-  * Node Name: `https://taskman-mauve.vercel.app`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">`
-  * Other Info: ``
-* URL: https://taskman-mauve.vercel.app/robots.txt
-  * Node Name: `https://taskman-mauve.vercel.app/robots.txt`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">`
-  * Other Info: ``
-* URL: https://taskman-mauve.vercel.app/sitemap.xml
-  * Node Name: `https://taskman-mauve.vercel.app/sitemap.xml`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">`
-  * Other Info: ``
-
-
-Instances: 3
-
-### Solution
-
-Provide a valid integrity attribute to the tag.
-
-### Reference
-
-
-* [ https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity ](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity)
-
-
-#### CWE Id: [ 345 ](https://cwe.mitre.org/data/definitions/345.html)
 
 
 #### WASC Id: 15
@@ -398,21 +277,21 @@ The application appears to be a modern web application. If you need to explore i
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
-  * Evidence: `<script type="module" crossorigin src="/assets/index-Clphmdke.js"></script>`
+  * Evidence: `<script type="module" crossorigin src="/assets/index-CSXMNtll.js"></script>`
   * Other Info: `No links have been found while there are scripts, which is an indication that this is a modern web application.`
 * URL: https://taskman-mauve.vercel.app/robots.txt
   * Node Name: `https://taskman-mauve.vercel.app/robots.txt`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
-  * Evidence: `<script type="module" crossorigin src="/assets/index-Clphmdke.js"></script>`
+  * Evidence: `<script type="module" crossorigin src="/assets/index-CSXMNtll.js"></script>`
   * Other Info: `No links have been found while there are scripts, which is an indication that this is a modern web application.`
 * URL: https://taskman-mauve.vercel.app/sitemap.xml
   * Node Name: `https://taskman-mauve.vercel.app/sitemap.xml`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
-  * Evidence: `<script type="module" crossorigin src="/assets/index-Clphmdke.js"></script>`
+  * Evidence: `<script type="module" crossorigin src="/assets/index-CSXMNtll.js"></script>`
   * Other Info: `No links have been found while there are scripts, which is an indication that this is a modern web application.`
 
 
@@ -505,35 +384,35 @@ The content was retrieved from a shared cache. If the response data is sensitive
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
-  * Evidence: `Age: 983`
-  * Other Info: `The presence of the 'Age' header indicates that a HTTP/1.1 compliant caching server is in use.`
-* URL: https://taskman-mauve.vercel.app
-  * Node Name: `https://taskman-mauve.vercel.app`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `Age: 984`
+  * Evidence: `Age: 0`
   * Other Info: `The presence of the 'Age' header indicates that a HTTP/1.1 compliant caching server is in use.`
 * URL: https://taskman-mauve.vercel.app/assets/rolldown-runtime-XKyaHtl9.js
   * Node Name: `https://taskman-mauve.vercel.app/assets/rolldown-runtime-XKyaHtl9.js`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
-  * Evidence: `Age: 1558`
+  * Evidence: `Age: 0`
   * Other Info: `The presence of the 'Age' header indicates that a HTTP/1.1 compliant caching server is in use.`
 * URL: https://taskman-mauve.vercel.app/favicon.svg
   * Node Name: `https://taskman-mauve.vercel.app/favicon.svg`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
-  * Evidence: `Age: 239`
+  * Evidence: `Age: 0`
   * Other Info: `The presence of the 'Age' header indicates that a HTTP/1.1 compliant caching server is in use.`
 * URL: https://taskman-mauve.vercel.app/icons/apple-touch-icon-180.png
   * Node Name: `https://taskman-mauve.vercel.app/icons/apple-touch-icon-180.png`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
-  * Evidence: `Age: 237`
+  * Evidence: `Age: 0`
+  * Other Info: `The presence of the 'Age' header indicates that a HTTP/1.1 compliant caching server is in use.`
+* URL: https://taskman-mauve.vercel.app/sitemap.xml
+  * Node Name: `https://taskman-mauve.vercel.app/sitemap.xml`
+  * Method: `GET`
+  * Parameter: ``
+  * Attack: ``
+  * Evidence: `Age: 91`
   * Other Info: `The presence of the 'Age' header indicates that a HTTP/1.1 compliant caching server is in use.`
 
 Instances: Systemic
@@ -570,44 +449,37 @@ This configuration directs both HTTP 1.0 and HTTP 1.1 compliant caching servers 
 
 The response contents are storable by caching components such as proxy servers, and may be retrieved directly from the cache, rather than from the origin server by the caching servers, in response to similar requests from other users. If the response data is sensitive, personal or user-specific, this may result in sensitive information being leaked. In some cases, this may even result in a user gaining complete control of the session of another user, depending on the configuration of the caching components in use in their environment. This is primarily an issue where "shared" caching servers such as "proxy" caches are configured on the local network. This configuration is typically found in corporate or educational environments, for instance.
 
-* URL: https://taskman-mauve.vercel.app/assets/api-DW3a23tD.js
-  * Node Name: `https://taskman-mauve.vercel.app/assets/api-DW3a23tD.js`
+* URL: https://taskman-mauve.vercel.app/assets/globe-CfPn4Y2Y.js
+  * Node Name: `https://taskman-mauve.vercel.app/assets/globe-CfPn4Y2Y.js`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
   * Evidence: `max-age=31536000`
   * Other Info: ``
-* URL: https://taskman-mauve.vercel.app/assets/index-CDoaiCwc.css
-  * Node Name: `https://taskman-mauve.vercel.app/assets/index-CDoaiCwc.css`
+* URL: https://taskman-mauve.vercel.app/assets/index-CSXMNtll.js
+  * Node Name: `https://taskman-mauve.vercel.app/assets/index-CSXMNtll.js`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
   * Evidence: `max-age=31536000`
   * Other Info: ``
-* URL: https://taskman-mauve.vercel.app/assets/motion-CCli0C4T.js
-  * Node Name: `https://taskman-mauve.vercel.app/assets/motion-CCli0C4T.js`
+* URL: https://taskman-mauve.vercel.app/assets/motion-D8xnLDQF.js
+  * Node Name: `https://taskman-mauve.vercel.app/assets/motion-D8xnLDQF.js`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
   * Evidence: `max-age=31536000`
   * Other Info: ``
-* URL: https://taskman-mauve.vercel.app/assets/rolldown-runtime-XKyaHtl9.js
-  * Node Name: `https://taskman-mauve.vercel.app/assets/rolldown-runtime-XKyaHtl9.js`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `max-age=31536000`
-  * Other Info: ``
-* URL: https://taskman-mauve.vercel.app/assets/vendor-react-BlkCIWIg.js
-  * Node Name: `https://taskman-mauve.vercel.app/assets/vendor-react-BlkCIWIg.js`
+* URL: https://taskman-mauve.vercel.app/assets/useTranslation-CogJAYm2.js
+  * Node Name: `https://taskman-mauve.vercel.app/assets/useTranslation-CogJAYm2.js`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
   * Evidence: `max-age=31536000`
   * Other Info: ``
 
+Instances: Systemic
 
-Instances: 5
 
 ### Solution
 
@@ -656,13 +528,6 @@ The response contents are storable by caching components such as proxy servers, 
   * Attack: ``
   * Evidence: `max-age=0`
   * Other Info: ``
-* URL: https://taskman-mauve.vercel.app/icons/apple-touch-icon-180.png
-  * Node Name: `https://taskman-mauve.vercel.app/icons/apple-touch-icon-180.png`
-  * Method: `GET`
-  * Parameter: ``
-  * Attack: ``
-  * Evidence: `max-age=0`
-  * Other Info: ``
 * URL: https://taskman-mauve.vercel.app/robots.txt
   * Node Name: `https://taskman-mauve.vercel.app/robots.txt`
   * Method: `GET`
@@ -678,8 +543,8 @@ The response contents are storable by caching components such as proxy servers, 
   * Evidence: `max-age=0`
   * Other Info: ``
 
-Instances: Systemic
 
+Instances: 4
 
 ### Solution
 
