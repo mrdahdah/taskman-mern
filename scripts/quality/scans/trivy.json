@@ -1,8 +1,8 @@
 {
-  "label": "Trivy fs + image (aquasec/trivy:latest, HIGH+CRITICAL only)",
+  "label": "Trivy fs + images (aquasec/trivy:latest, HIGH+CRITICAL)",
   "high": 0,
   "medium": 0,
   "low": 0,
-  "info": 47,
-  "note": "2026-12-12 re-scan after the image fixes (apk upgrade, apt-get upgrade, npm removed): repository files 0 HIGH/CRITICAL; images taskman-api 0, taskman-web 0, taskman-analyzer 47 HIGH in Debian base packages with no fixed version released (accepted risk, counted in info; re-scanned on every image rebuild); 0 critical anywhere"
+  "info": 0,
+  "note": "2026-12-12 re-scan: repository files 0; taskman-api 0; taskman-web 0; taskman-analyzer 0 after moving its runtime to the hardened Chainguard Python base (was 47 Debian OS packages without a released fix on python:3.12-slim); 0 critical anywhere. 11 secret hits are example strings in the Anthropic SDK documentation inside the virtual environment (false positives)."
 }

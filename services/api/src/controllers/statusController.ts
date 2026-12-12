@@ -10,11 +10,6 @@ import { ensureReady } from '../ready.js';
 
 const startedAt = new Date();
 const PING_TIMEOUT_MS = 2000;
-/**
- * How long a brand-new instance waits for its first database connection before answering. Kept short: under a burst
- * the platform starts several instances at once and each connects to the database; the page polls again anyway.
- */
-const CONNECT_WAIT_MS = 1000;
 
 // One ping per instance every few seconds, shared by every caller: a dashboard polling every 10 s, or a load test
 // sending hundreds of requests, costs the database one round trip per PING_CACHE_MS instead of one per request.
@@ -106,14 +101,13 @@ export const statusHandler = (limits: StatusLimits) => async (req: Request, res:
   res.setHeader('Cache-Control', 'no-store');
   // A fresh serverless instance connects on its first request: give it a moment instead of reporting "degraded"
   const t0 = performance.now();
-  let timer: NodeJS.Timeout | undefined;
-  await Promise.race([
-    ensureReady().catch(() => undefined),
-    new Promise(resolve => { timer = setTimeout(resolve, CONNECT_WAIT_MS); }),
-  ]);
-  clearTimeout(timer);
+  // Never wait for a connection: a brand-new instance starts connecting in the background and answers "starting"
+  // at once (the page polls again). Under a burst the platform opens several instances at once, and waiting for
+  // each one's first MongoDB connection is what made this endpoint slow.
+  void ensureReady().catch(() => undefined);
   const t1 = performance.now();
-  const pingMs = await pingDatabase();
+  const connected = mongoose.connection.readyState === mongoose.ConnectionStates.connected;
+  const pingMs = connected ? await pingDatabase() : null;
   const t2 = performance.now();
   res.setHeader('X-Status-Timing', `connect;dur=${(t1 - t0).toFixed(1)}, ping;dur=${(t2 - t1).toFixed(1)}`);
   const dbUp = pingMs !== null;
