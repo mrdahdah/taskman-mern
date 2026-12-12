@@ -1,26 +1,30 @@
 # syntax=docker/dockerfile:1
+# Minimal, hardened Python base (Wolfi): far fewer OS packages than Debian slim, so the image carries no known
+# HIGH/CRITICAL vulnerabilities without a fix. The builder uses the matching -dev image (it has a shell and the
+# build tools); the runtime image has only Python, no shell or package manager, and runs as a non-root user.
 FROM ghcr.io/astral-sh/uv:0.10.3 AS uv
 
-FROM python:3.12-slim AS builder
-COPY --from=uv /uv /uvx /bin/
+FROM cgr.dev/chainguard/python:latest-dev AS builder
+COPY --from=uv /uv /uvx /usr/bin/
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+USER root
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PYTHON=/usr/bin/python3
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY app ./app
+RUN chown -R 65532:65532 /app
 
-FROM python:3.12-slim AS runtime
-# Apply Debian security updates available for the base image's packages
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
-RUN useradd --system --uid 10001 --create-home analyzer
+FROM cgr.dev/chainguard/python:latest AS runtime
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
-COPY --from=builder --chown=analyzer:analyzer /app/.venv /app/.venv
-COPY --from=builder --chown=analyzer:analyzer /app/app /app/app
-USER analyzer
+COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /app/app /app/app
+# Chainguard's non-root user (uid 65532)
+USER nonroot
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+  CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"]
+# No shell in the runtime image: uvicorn is started directly on the port the Helm chart and compose use
+ENTRYPOINT ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
