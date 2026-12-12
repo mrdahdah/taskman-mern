@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "seed": "tsx src/scripts/seed.ts",
     "seed:workspace": "tsx src/scripts/seedWorkspace.ts",
-    "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage --coverageReporters=text-summary --coverageReporters=lcov"
+    "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage --coverageReporters=text-summary --coverageReporters=lcov",
+    "test:coverage:all": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js -c jest.all.config.cjs --coverage --runInBand"
   },
   "keywords": [],
   "author": "",
@@ -33,7 +34,7 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "jszip": "^3.10.2",
-    "mongoose": "^9.12.0",
+    "mongoose": "^9.12.2",
     "multer": "^2.5.0",
     "nodemailer": "^10.3.1",
     "openai": "^7.53.0",

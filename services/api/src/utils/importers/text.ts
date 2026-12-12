@@ -5,7 +5,7 @@ import type { ImportPriority } from './types.js';
 // C0 control characters except tab and newline, plus DEL and the C1 range
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
-const BIDI_AND_ZERO_WIDTH = /[​-‏‪-‮⁦-⁩﻿]/g;
+const BIDI_AND_ZERO_WIDTH = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
 
 /** Strips control characters, normalises line breaks and trims; `multiline` keeps newlines and tabs. */
 export const cleanText = (value: unknown, max: number, multiline = false): string => {

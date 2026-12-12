@@ -23,7 +23,7 @@ const publish = (slug: string, stages: WorkflowStage[]) => {
 
 const load = (slug: string): Promise<void> => {
   const pending = inflight.get(slug);
-  if (pending) return pending;
+  if (pending !== undefined) return pending;
   const request = (async () => {
     try {
       const stages = await workflowApi.get(slug);

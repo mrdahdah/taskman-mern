@@ -9,6 +9,7 @@ import crypto from 'crypto';
 const VERSION = 'v1';
 const KEY_INFO = 'taskman/two-factor/secret-box/v1';
 const IV_BYTES = 12;
+const TAG_BYTES = 16;
 
 export const deriveKey = (keyMaterial: string): Buffer =>
   Buffer.from(crypto.hkdfSync('sha256', keyMaterial, 'taskman-secret-box', KEY_INFO, 32));
@@ -22,7 +23,7 @@ export const defaultKeyMaterial = (): string => {
 
 export const encryptSecret = (plain: string, context = '', keyMaterial = defaultKeyMaterial()): string => {
   const iv = crypto.randomBytes(IV_BYTES);
-  const cipher = crypto.createCipheriv('aes-256-gcm', deriveKey(keyMaterial), iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', deriveKey(keyMaterial), iv, { authTagLength: TAG_BYTES });
   cipher.setAAD(Buffer.from(context));
   const encrypted = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   return [VERSION, iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), encrypted.toString('base64url')].join('.');
@@ -32,8 +33,12 @@ export const encryptSecret = (plain: string, context = '', keyMaterial = default
 export const decryptSecret = (box: string, context = '', keyMaterial = defaultKeyMaterial()): string => {
   const [version, iv, tag, data] = box.split('.');
   if (version !== VERSION || !iv || !tag || !data) throw new Error('Unsupported secret format');
-  const decipher = crypto.createDecipheriv('aes-256-gcm', deriveKey(keyMaterial), Buffer.from(iv, 'base64url'));
+  const tagBytes = Buffer.from(tag, 'base64url');
+  if (tagBytes.length !== TAG_BYTES) throw new Error('Unsupported secret format');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', deriveKey(keyMaterial), Buffer.from(iv, 'base64url'), {
+    authTagLength: TAG_BYTES,
+  });
   decipher.setAAD(Buffer.from(context));
-  decipher.setAuthTag(Buffer.from(tag, 'base64url'));
+  decipher.setAuthTag(tagBytes);
   return Buffer.concat([decipher.update(Buffer.from(data, 'base64url')), decipher.final()]).toString('utf8');
 };

@@ -19,6 +19,7 @@ const Footer = () => {
           <li><a href="#features" className={LINK}>{t('nav.features')}</a></li>
           <li><a href="#teams" className={LINK}>{t('nav.teams')}</a></li>
           <li><Link to="/design-system" className={LINK}>{t('footer.designSystem')}</Link></li>
+          <li><Link to="/quality" className={LINK}>{t('footer.quality')}</Link></li>
           <li><Link to="/login" className={LINK}>{t('nav.signIn')}</Link></li>
         </ul>
       </nav>

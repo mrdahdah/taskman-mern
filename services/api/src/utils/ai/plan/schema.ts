@@ -72,7 +72,7 @@ export interface PlanContent {
 // Building blocks
 // ----------------------------------------------------------------
 // eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g;
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
 const oneLine = (value: string): string => value.replace(CONTROL, '').replace(/\s+/g, ' ').trim();
 const REF = /^[A-Za-z0-9_-]{1,24}$/;
 const KEY = /^[A-Z0-9]{2,6}$/;

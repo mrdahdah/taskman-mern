@@ -222,7 +222,7 @@ const WorkspaceSettingsPage = () => {
   }, [workspaceSlug]);
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       await Promise.all([fetchRoles(), fetchMatrixData()]);
     })();
   }, [fetchRoles, fetchMatrixData]);

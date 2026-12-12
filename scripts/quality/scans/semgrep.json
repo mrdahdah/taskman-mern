@@ -1,0 +1,8 @@
+{
+  "label": "Semgrep (semgrep/semgrep:latest, 268 rules)",
+  "high": 1,
+  "medium": 1,
+  "low": 0,
+  "info": 0,
+  "note": "2026-12-12, services/api/src + client/src + document-analyzer/app, p/owasp-top-ten, nodejs, typescript, react, python, secrets: 2 findings (GCM auth tag length not pinned in secretBox.ts:35 = low real risk; chmod 0o700 in analyze.py:112 = false positive)."
+}

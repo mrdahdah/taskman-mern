@@ -1,0 +1,8 @@
+{
+  "label": "Gitleaks (zricethezav/gitleaks:latest, 280 commits)",
+  "high": 0,
+  "medium": 26,
+  "low": 0,
+  "info": 0,
+  "note": "2026-12-12, full git history + tree, redacted: 26 generic matches, all in test fixtures, CI test env values or committed .sdrive/ browser-profile and test artefacts; no production secret confirmed (JWT in .sdrive test token already expired)."
+}

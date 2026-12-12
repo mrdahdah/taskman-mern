@@ -9,8 +9,19 @@
     "dev:server": "pnpm --filter server dev",
     "dev:client": "pnpm --filter client dev",
     "dev:analyzer": "cd services/document-analyzer && uv run --env-file .env uvicorn app.main:app --reload --port 8000",
-    "test": "pnpm --filter server test && pnpm --filter client test",
+    "test": "pnpm test:unit",
     "build": "pnpm --filter server build && pnpm --filter client build",
-    "check:analyzer": "cd services/document-analyzer && uvx ruff check . && uv run --extra dev pytest -q && python -m compileall -q app"
+    "check:analyzer": "cd services/document-analyzer && uvx ruff check . && uv run --extra dev pytest -q && python -m compileall -q app",
+    "quality:evidence": "node scripts/quality/collect-evidence.mjs",
+    "attack:demo": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/security/attack-demo.ps1",
+    "quality:report": "node scripts/quality/render-report.mjs",
+    "quality:pdf": "node scripts/quality/build-pdf-report.mjs",
+    "quality:showcase": "node scripts/quality/build-showcase.mjs",
+    "test:unit": "pnpm --filter server test && pnpm --filter client test",
+    "test:int": "pnpm --filter server test:integration",
+    "test:e2e": "pnpm --filter client test:e2e",
+    "test:coverage": "pnpm --filter server test:coverage:all && pnpm --filter client test:coverage",
+    "test:perf": "node tests/performance/load-test.mjs",
+    "scan:zap": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/security/zap-scan.ps1"
   }
 }

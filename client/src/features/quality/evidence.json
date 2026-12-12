@@ -1,0 +1,165 @@
+{
+  "generatedAt": "2026-12-12T09:59:35.394Z",
+  "commit": "6019f64",
+  "tests": {
+    "api": {
+      "label": "API unit (Jest)",
+      "suites": 69,
+      "tests": 834,
+      "passed": 833,
+      "failed": 1
+    },
+    "client": {
+      "label": "Web app (Jest + Testing Library)",
+      "suites": 219,
+      "tests": 2102,
+      "passed": 2100,
+      "failed": 2
+    },
+    "analyzer": {
+      "label": "Document analyzer (pytest)",
+      "suites": 44,
+      "tests": 294,
+      "passed": 294,
+      "failed": 0
+    }
+  },
+  "coverage": {
+    "api": {
+      "label": "API (statements, branches, functions, lines)",
+      "statements": 56.15,
+      "branches": 44.01,
+      "functions": 51.46,
+      "lines": 56.51
+    },
+    "client": {
+      "label": "Web app (statements, branches, functions, lines)",
+      "statements": 88.06,
+      "branches": 77.99,
+      "functions": 82.08,
+      "lines": 90.3
+    }
+  },
+  "lint": {
+    "client": {
+      "label": "ESLint (web)",
+      "errors": 1,
+      "warnings": 0
+    },
+    "api": {
+      "label": "TypeScript strict typecheck (API)",
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "audit": {
+    "prod": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0
+    }
+  },
+  "headers": {
+    "content-security-policy": true,
+    "strict-transport-security": true,
+    "x-frame-options": true,
+    "x-content-type-options": true,
+    "referrer-policy": true,
+    "permissions-policy": true,
+    "cross-origin-opener-policy": true
+  },
+  "load": {
+    "tool": "autocannon-style Node load test",
+    "target": "GET https://taskman-mauve.vercel.app/api/health",
+    "concurrency": 50,
+    "durationSec": 30,
+    "requests": 17836,
+    "p50Ms": 61,
+    "p95Ms": 121,
+    "errorRatePct": 0,
+    "thresholdP95Ms": 500
+  },
+  "attacks": [
+    {
+      "id": "A1",
+      "name": "No token on a protected route",
+      "request": "GET /api/workspaces",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "A2",
+      "name": "Forged JWT (alg none)",
+      "request": "GET /api/workspaces + Bearer alg=none",
+      "expected": "401 or 403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "A3",
+      "name": "JWT signed with a wrong secret",
+      "request": "GET /api/workspaces + Bearer HS256 (wrong key)",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "A4",
+      "name": "NoSQL operator injection on login",
+      "request": "POST /api/auth/login {\"email\":{\"$ne\":null},\"password\":{\"$ne\":null}}",
+      "expected": "400 or 401 (never 200)",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "A5",
+      "name": "Login brute force (throwaway account)",
+      "request": "POST /api/auth/login x up to 15 wrong passwords",
+      "expected": "429 by attempt 5 or 6 (lockout: 5 failures / 15 min, also unknown emails)",
+      "actual": "no 429 in 15 attempts (last status 401)",
+      "pass": false
+    },
+    {
+      "id": "A6",
+      "name": "Oversized JSON body (~2 MB)",
+      "request": "POST /api/auth/login 2 MB body",
+      "expected": "413 (or 400)",
+      "actual": "413",
+      "pass": true
+    },
+    {
+      "id": "A7",
+      "name": "CORS from a hostile origin",
+      "request": "GET /api/health and OPTIONS /api/workspaces with Origin: https://evil.example",
+      "expected": "no Access-Control-Allow-Origin",
+      "actual": "GET: absent; preflight: absent",
+      "pass": true
+    },
+    {
+      "id": "A8",
+      "name": "Secret file probing",
+      "request": "GET /.env, GET /.git/config",
+      "expected": "404, no content leak",
+      "actual": "/.env -> 200 (SPA index.html, no secret content); /.git/config -> 200 (SPA index.html, no secret content)",
+      "pass": false
+    },
+    {
+      "id": "A9",
+      "name": "XSS probe in path",
+      "request": "GET /api/workspaces/<script>alert(1)</script>/tasks",
+      "expected": "401/404, payload not reflected",
+      "actual": "401, not reflected",
+      "pass": true
+    },
+    {
+      "id": "A10",
+      "name": "Mass assignment on signup",
+      "request": "POST /api/auth/signup with role=admin,isAdmin=true,emailVerified=true",
+      "expected": "no privileged flag set in response",
+      "actual": "201, no privileged flag",
+      "pass": true
+    }
+  ]
+}

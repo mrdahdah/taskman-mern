@@ -21,6 +21,8 @@ export const routeLabel = (baseUrl: string | undefined, routePath: unknown): str
 
 const registry = new client.Registry();
 let started = false;
+/** Gauges that refresh themselves on scrape; kept so they stay referenced for the process lifetime. */
+const gauges: client.Gauge[] = [];
 let requests: client.Counter<'method' | 'route' | 'status'>;
 let durations: client.Histogram<'method' | 'route' | 'status'>;
 
@@ -42,22 +44,22 @@ export const initMetrics = (): void => {
     buckets: DURATION_BUCKETS,
     registers: [registry],
   });
-  new client.Gauge({
+  gauges.push(new client.Gauge({
     name: 'taskman_mongo_up',
     help: '1 when the MongoDB connection is open, else 0',
     registers: [registry],
     collect() {
       this.set(mongoose.connection.readyState === 1 ? 1 : 0);
     },
-  });
-  new client.Gauge({
+  }));
+  gauges.push(new client.Gauge({
     name: 'taskman_socket_connections',
     help: 'Socket.IO connections open on this instance',
     registers: [registry],
     collect() {
       this.set(getLocalServer()?.engine?.clientsCount ?? 0);
     },
-  });
+  }));
 };
 
 export const metricsMiddleware = (req: Request, res: Response, next: NextFunction): void => {

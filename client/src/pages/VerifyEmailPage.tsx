@@ -40,7 +40,7 @@ const VerifyEmailPage = () => {
         setMessage(axiosError.response?.data?.message || t('verify.failed'));
       }
     };
-    verify();
+    void verify();
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Handle resend request

@@ -88,7 +88,7 @@ export const clearCache = (): void => {
  */
 export const fetchCached = <T>(key: string, fetcher: () => Promise<T>, force = false): Promise<T> => {
   const existing = inflight.get(key);
-  if (existing && !force) return existing as Promise<T>;
+  if (existing !== undefined && !force) return existing as Promise<T>;
 
   const request: Promise<T> = fetcher().finally(() => {
     if (inflight.get(key) === request) inflight.delete(key);

@@ -18,6 +18,9 @@ import ssoRoutes from './routes/ssoRoutes.js';
 import { ensureReady } from './ready.js';
 import { initSentry } from './observability/sentry.js';
 import { metricsHandler, metricsMiddleware } from './utils/metrics.js';
+import { requestStats } from './utils/requestStats.js';
+import { statusHandler } from './controllers/statusController.js';
+import { openApiDocument, renderApiDocsHtml } from './docs/openapi.js';
 import { registerFlowTracking } from './utils/flow/register.js';
 import { registerAutomations } from './utils/automation/register.js';
 import { registerWebhooks } from './utils/webhooks/register.js';
@@ -52,7 +55,7 @@ app.use((req, res, next) => {
     return writeHead(...args);
   }) as typeof res.writeHead;
   // Probes and the metrics scrape answer without waiting for the database; connecting continues in the background
-  if (req.path === '/metrics' || req.path === '/api/health' || req.path === '/api/health/ready') {
+  if (req.path === '/metrics' || req.path === '/api/health' || req.path === '/api/health/ready' || req.path === '/api/status' || req.path === '/api/openapi.json' || req.path === '/api/docs') {
     ensureReady().catch(() => undefined);
     return next();
   }
@@ -63,6 +66,14 @@ app.use((req, res, next) => {
 });
 
 app.use(metricsMiddleware);
+
+// Live request statistics for /api/status (duration and status only; the status endpoint itself is not counted)
+app.use('/api', (req, res, next) => {
+  if (req.path === '/status') return next();
+  const started = performance.now();
+  res.on('finish', () => requestStats.record(performance.now() - started, res.statusCode));
+  next();
+});
 
 // Behind a reverse proxy (Render, Railway, Nginx) so rate limiting sees real client IPs
 if (config.trustProxy > 0) {
@@ -100,9 +111,13 @@ app.use(express.json({ limit: '100kb' }));
 // JSON like every other API error, so the client can show it
 const limitMessage = { message: 'Too many attempts. Please wait a few minutes and try again.' };
 
+// Limits per IP and 15-minute window (also published by /api/status for the quality page)
+const AUTH_LIMIT = 100;
+const SENSITIVE_LIMIT = 20;
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: AUTH_LIMIT,
   message: limitMessage,
   standardHeaders: true,
   legacyHeaders: false,
@@ -132,7 +147,7 @@ const liveLimiter = rateLimit({
 // Brute-force targets (passwords, invite codes, invitation tokens, email sending)
 const sensitiveLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: SENSITIVE_LIMIT,
   message: limitMessage,
   standardHeaders: true,
   legacyHeaders: false,
@@ -181,6 +196,17 @@ app.get('/api/health/ready', (_req: Request, res: Response) => {
 
 // Prometheus scrape (404 unless METRICS_ENABLED=true)
 app.get('/metrics', metricsHandler);
+
+// Public live status (the /quality page) and the OpenAPI description of the API
+app.get('/api/status', statusHandler({ api: config.rateLimitMax, auth: AUTH_LIMIT, sensitive: SENSITIVE_LIMIT, windowMinutes: 15 }));
+app.get('/api/openapi.json', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.type('json').send(JSON.stringify(openApiDocument, null, 2));
+});
+app.get('/api/docs', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.type('html').send(renderApiDocsHtml(openApiDocument));
+});
 
 // ============================================================
 // 6. Mount routers

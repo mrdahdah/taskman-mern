@@ -13,3 +13,14 @@ build
 .vercel
 .env*
 coverage/
+
+# Playwright output
+client/playwright-report/
+client/test-results/
+tests/reports/*.tmp
+
+# Browser profiles and raw test captures from automated runs: never commit (may hold cookies, tokens, keys)
+.sdrive/reports/browser/
+.sdrive/reports/tests/raw/
+**/chrome-profile/
+**/cdp-profile/

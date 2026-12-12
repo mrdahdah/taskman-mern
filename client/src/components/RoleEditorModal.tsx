@@ -55,7 +55,7 @@ const RoleEditorModal = ({
   // Load permission catalog
   useEffect(() => {
     if (!open) return;
-    (async () => {
+    void (async () => {
       try {
         const response = await api.get('/roles/permissions');
         setPermissionGroups(response.data);

@@ -128,7 +128,7 @@ export const useTasks = (workspaceSlug: string | undefined) => {
         const removed = new Set([id, ...current.filter(task => task.parent === id).map(task => task._id)]);
         return current
           .filter(task => !removed.has(task._id))
-          .map(task => [...removed].reduce(detachDependency, task));
+          .map(task => [...removed].reduce((acc, removedId) => detachDependency(acc, removedId), task));
       });
     } catch (err) {
       setError(getApiErrorMessage(err, i18n.t('tasks:errors.deleteTask')));
@@ -144,7 +144,7 @@ export const useTasks = (workspaceSlug: string | undefined) => {
   }, [setTasks]);
 
   const flushDeletes = useCallback(
-    async () => { await Promise.all([...pendingRef.current.keys()].map(commitDelete)); },
+    async () => { await Promise.all([...pendingRef.current.keys()].map(id => commitDelete(id))); },
     [commitDelete],
   );
 

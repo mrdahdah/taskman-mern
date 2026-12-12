@@ -44,6 +44,7 @@ const ReleasePage = lazy(() => import('./pages/ReleasePage'));
 const TeamMembersPage = lazy(loaders.team);
 const HelpPage = lazy(loaders.help);
 const DesignSystemPage = lazy(loaders.designSystem);
+const QualityPage = lazy(() => import('./pages/QualityPage'));
 const SsoCompletePage = lazy(() => import('./pages/SsoCompletePage'));
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
@@ -134,6 +135,7 @@ function App() {
                 </Lazy>
               }
             />
+            <Route path="/quality" element={<Lazy><QualityPage /></Lazy>} />
             <Route path="/login" element={<AuthPage />} />
             <Route path="/signup" element={<AuthPage />} />
             <Route path="/sso/complete" element={<Lazy><SsoCompletePage /></Lazy>} />

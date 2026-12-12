@@ -321,7 +321,7 @@ export const uploadPlan = async (req: Request, res: Response): Promise<void> => 
 
 /** One hash for a set of documents, the same whatever order they were uploaded in (one file keeps its own hash). */
 export const combinedHash = (hashes: string[]): string =>
-  hashes.length === 1 ? hashes[0] : createHash('sha256').update([...hashes].sort().join('\n')).digest('hex');
+  hashes.length === 1 ? hashes[0] : createHash('sha256').update([...hashes].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join('\n')).digest('hex');
 
 // @route GET /api/workspaces/:slug/ai/plans (projects:read) -> the caller's latest plans, newest first
 export const listPlans = async (req: Request, res: Response): Promise<void> => {

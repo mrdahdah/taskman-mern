@@ -7,7 +7,7 @@ import { SYSTEM_ROLES } from '../config/permissions.js';
 // Seed system roles (idempotent)
 // ================================================================
 const samePermissions = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+  a.length === b.length && [...a].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join('\n') === [...b].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join('\n');
 
 export const seedSystemRoles = async (): Promise<Record<string, string>> => {
   const roleMap: Record<string, string> = {};

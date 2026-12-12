@@ -30,6 +30,12 @@ describe('secretBox (AES-256-GCM)', () => {
     expect(() => decryptSecret('not-a-box', 'user-1', KEY)).toThrow();
   });
 
+  it('AC-025: rejects a truncated authentication tag', () => {
+    const [version, iv, tag, data] = encryptSecret('secret', 'user-1', KEY).split('.');
+    const short = Buffer.from(tag, 'base64url').subarray(0, 4).toString('base64url');
+    expect(() => decryptSecret([version, iv, short, data].join('.'), 'user-1', KEY)).toThrow('Unsupported secret format');
+  });
+
   it('AC-025: derives a 32 byte key that depends on the key material', () => {
     expect(deriveKey(KEY)).toHaveLength(32);
     expect(deriveKey(KEY).equals(deriveKey(KEY))).toBe(true);
@@ -77,5 +83,5 @@ describe('recovery codes', () => {
     expect(await findRecoveryCodeHash(codes[1].toUpperCase(), hashes)).toBe(hashes[1]);
     expect(await findRecoveryCodeHash('zzzz-zzzz', hashes)).toBeNull();
     expect(await findRecoveryCodeHash('nonsense', hashes)).toBeNull();
-  });
+  }, 30_000); // bcrypt hashing of 10 codes is CPU-bound: keep a margin on busy CI machines
 });

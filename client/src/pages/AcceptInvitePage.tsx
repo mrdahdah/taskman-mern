@@ -50,7 +50,7 @@ const AcceptInvitePage = () => {
         setLoading(false);
       }
     };
-    fetchInvitation();
+    void fetchInvitation();
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAccept = async () => {

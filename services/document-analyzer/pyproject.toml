@@ -2,7 +2,7 @@
 name = "document-analyzer"
 version = "0.1.0"
 description = "TaskMan document plan analyzer built on the DocuMind SDK"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
   "documind==0.2.2",
   "fastapi>=0.115,<1.0",

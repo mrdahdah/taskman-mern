@@ -1,0 +1,8 @@
+{
+  "label": "Trivy fs + image (aquasec/trivy:latest, HIGH+CRITICAL only)",
+  "high": 179,
+  "medium": 0,
+  "low": 0,
+  "info": 0,
+  "note": "2026-12-12: repo fs re-run on current tree = 0 HIGH/CRITICAL; images (built before the latest Dockerfile fixes, need rebuild) taskman-api:dev 44 (2 critical, npm cross-spawn/brace-expansion), taskman-web:dev 78 (alpine 3.21 EOL), taskman-analyzer:dev 57 (debian openssl/glibc); 11 analyzer-image secret hits are SDK docs false positives."
+}

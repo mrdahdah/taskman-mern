@@ -43,7 +43,7 @@ export const slugifyChannel = (name: string): string => {
 };
 
 /** Stable key of a two-person conversation, whichever side opens it. */
-export const dmKeyOf = (a: Id, b: Id): string => [String(a), String(b)].sort().join('_').slice(0, 60);
+export const dmKeyOf = (a: Id, b: Id): string => [String(a), String(b)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join('_').slice(0, 60);
 
 /** One line of a message for lists and notifications: whitespace collapsed, cut with an ellipsis. */
 export const previewOf = (text: string | null | undefined, max = PREVIEW_LENGTH): string => {

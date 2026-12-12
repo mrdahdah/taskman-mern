@@ -35,7 +35,7 @@ export const scrubEvent = <T extends ScrubbableEvent>(event: T): T => {
 export const initSentry = (): void => {
   if (!SENTRY_DSN) return;
   const start = () => {
-    import('@sentry/react')
+    void import('@sentry/react')
       .then(module => {
         module.init({
           dsn: SENTRY_DSN,

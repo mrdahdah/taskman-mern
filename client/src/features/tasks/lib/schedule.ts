@@ -110,8 +110,8 @@ export const buildTimeline = (
   const starts = tasks.map(task => parseDateKey(getStartKey(task)));
   const ends = tasks.map(task => parseDateKey(task.deadline));
 
-  const earliest = [today, ...starts].reduce((min, d) => (d < min ? d : min));
-  const latest = [today, ...ends].reduce((max, d) => (d > max ? d : max));
+  const earliest = [today, ...starts].reduce((min, d) => (d < min ? d : min), today);
+  const latest = [today, ...ends].reduce((max, d) => (d > max ? d : max), today);
 
   const start = addDays(earliest, -paddingDays);
   const length = Math.max(diffInDays(start, latest) + 1 + paddingDays, minDays);

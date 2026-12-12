@@ -21,7 +21,7 @@ export const buildImportStatement = (name: string, source: string, code: string,
     const names = module === '@/components/ds'
       ? [...tags].filter(tag => exported.has(tag))
       : [...tags].filter(tag => tag.startsWith(stem) && !exported.has(tag));
-    if (names.length > 0) lines.push(`import { ${names.sort().join(', ')} } from '${module}';`);
+    if (names.length > 0) lines.push(`import { ${names.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(', ')} } from '${module}';`);
   }
 
   if (lines.length === 0) lines.push(`import { ${stem} } from '${modules[0] ?? '@/components/ds'}';`);

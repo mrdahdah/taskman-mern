@@ -6,7 +6,7 @@ import ChatMessage from '../models/chatMessageModel.js';
 import ChatRead from '../models/chatReadModel.js';
 import Project from '../models/projectModel.js';
 import User from '../models/userModel.js';
-import { emitToRooms } from '../realtime/publish.js';
+import { emitToRooms, rooms } from '../realtime/publish.js';
 import { recordActivity } from '../utils/activity.js';
 import { EMPTY_CURSOR, afterCursor } from '../utils/changeCursor.js';
 import { beforeCursor, clampLimit, dmKeyOf, messageCursor, previewOf, readCursor, slugifyChannel } from '../utils/chat.js';
@@ -520,6 +520,8 @@ export const markRead = async (req: Request, res: Response): Promise<void> => {
       return;
     }
     const lastReadAt = await markChannelRead(ctx, channel._id);
+    // The person's other tabs and devices clear the unread badge without refetching the channel list
+    await emitToRooms([rooms.user(ctx.userId)], 'chat:read', { workspace: ctx.workspace.slug, channelId: String(channel._id) });
     res.status(200).json({ channelId: String(channel._id), lastReadAt, unread: 0 });
   } catch (error) {
     fail(res, error, 'markRead');

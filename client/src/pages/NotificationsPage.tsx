@@ -38,7 +38,7 @@ const NotificationsPage = () => {
         console.error('Failed to load notifications:', err);
       }
     };
-    fetchProfile();
+    void fetchProfile();
   }, []);
 
   const showMessage = (type: 'success' | 'error', text: string) => {

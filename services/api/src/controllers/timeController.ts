@@ -4,6 +4,7 @@ import { body } from 'express-validator';
 import Task from '../models/taskModel.js';
 import Project from '../models/projectModel.js';
 import TimeEntry, { MAX_TIME_NOTE_LENGTH, type ITimeEntry } from '../models/timeEntryModel.js';
+import { emitToRooms, rooms } from '../realtime/publish.js';
 import { auditLookup, recordActivity } from '../utils/activity.js';
 import {
   dayKey,
@@ -69,6 +70,44 @@ const projectKeysFor = async (workspaceId: Id, tasks: PopulatedTask[]): Promise<
   if (names.length === 0) return new Map();
   const projects = await Project.find({ workspace: workspaceId, name: { $in: names } }).select('name key').lean();
   return new Map(projects.map(project => [project.name, project.key]));
+};
+
+/** Event pushed to a person's sockets (`user:<id>`) when their running timer starts, stops or is replaced. */
+export const TIMER_CHANGED = 'timer:changed';
+
+interface SheetEntry {
+  _id: Id;
+  user: PopulatedUser | null;
+  task: PopulatedTask | null;
+  startedAt: Date;
+  endedAt: Date | null;
+  minutes: number;
+  note?: string;
+}
+
+/** The person's running timer in a workspace in the shape of `GET time/running` (null when none). */
+const runningTimerOf = async (workspaceId: Id, userId: Id) => {
+  const entry = await TimeEntry.findOne({ workspace: workspaceId, user: userId, running: { $eq: true } })
+    .populate('task', 'title number project')
+    .select('-__v -workspace')
+    .lean() as unknown as (SheetEntry & { task: PopulatedTask | null }) | null;
+  if (!entry || !entry.task) return null;
+  const keys = await projectKeysFor(workspaceId, [entry.task]);
+  return { ...entry, running: true, task: { ...entry.task, key: taskKeyOf(entry.task, keys) } };
+};
+
+/**
+ * Tells the person's other tabs and devices (and this one) that their running timer changed, so a connected browser
+ * never polls `time/running`. Only the person's own timer goes to their own room. Best effort.
+ */
+const pushTimer = async (req: Request, userId: Id): Promise<void> => {
+  try {
+    const workspace = workspaceOf(req);
+    const entry = await runningTimerOf(workspace._id as Id, userId);
+    await emitToRooms([rooms.user(userId)], TIMER_CHANGED, { workspace: workspace.slug, entry });
+  } catch (error) {
+    console.error('timer push error:', (error as Error).message);
+  }
 };
 
 const publicEntry = (entry: ITimeEntry) => {
@@ -248,6 +287,7 @@ export const startTimer = async (req: Request, res: Response): Promise<void> => 
       minutes: 0,
       running: true,
     });
+    await pushTimer(req, userId);
     res.status(201).json({ entry: publicEntry(entry), stopped: stopped ? publicEntry(stopped) : null });
   } catch (error) {
     handleError(res, error, 'startTimer');
@@ -284,6 +324,7 @@ export const stopTimer = async (req: Request, res: Response): Promise<void> => {
     }
     const loggedMinutes = await syncLogged(taskId);
     await logActivity(req, 'time.logged', taskId, stopped.minutes);
+    await pushTimer(req, userId);
     res.status(200).json({ entry: publicEntry(stopped), loggedMinutes });
   } catch (error) {
     handleError(res, error, 'stopTimer');
@@ -314,6 +355,7 @@ export const deleteTimeEntry = async (req: Request, res: Response): Promise<void
     await TimeEntry.deleteOne({ _id: entry._id });
     const loggedMinutes = await syncLogged(taskId);
     await logActivity(req, 'time.deleted', taskId, entry.minutes);
+    if (entry.running) await pushTimer(req, entry.user as unknown as Id);
     res.status(200).json({ message: 'Time entry deleted', id: String(entry._id), loggedMinutes });
   } catch (error) {
     handleError(res, error, 'deleteTimeEntry');
@@ -323,15 +365,6 @@ export const deleteTimeEntry = async (req: Request, res: Response): Promise<void
 // ================================================================
 // Timesheet
 // ================================================================
-interface SheetEntry {
-  _id: Id;
-  user: PopulatedUser | null;
-  task: PopulatedTask | null;
-  startedAt: Date;
-  endedAt: Date | null;
-  minutes: number;
-  note?: string;
-}
 
 /** Why the query is invalid (message), or the Mongo filter for the caller's timesheet. */
 const timesheetFilter = async (req: Request): Promise<{ filter: Record<string, unknown> } | { problem: string }> => {
@@ -441,18 +474,7 @@ export const getRunningTimer = async (req: Request, res: Response): Promise<void
       res.status(401).json({ message: 'Not authorized' });
       return;
     }
-    const entry = await TimeEntry.findOne({ workspace: workspaceOf(req)._id, user: userId, running: { $eq: true } })
-      .populate('task', 'title number project')
-      .select('-__v -workspace')
-      .lean() as unknown as (SheetEntry & { task: PopulatedTask | null }) | null;
-    if (!entry || !entry.task) {
-      res.status(200).json({ entry: null });
-      return;
-    }
-    const keys = await projectKeysFor(workspaceOf(req)._id as Id, [entry.task]);
-    res.status(200).json({
-      entry: { ...entry, running: true, task: { ...entry.task, key: taskKeyOf(entry.task, keys) } },
-    });
+    res.status(200).json({ entry: await runningTimerOf(workspaceOf(req)._id as Id, userId) });
   } catch (error) {
     handleError(res, error, 'getRunningTimer');
   }

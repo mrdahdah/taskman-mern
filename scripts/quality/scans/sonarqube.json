@@ -1,0 +1,8 @@
+{
+  "label": "SonarQube Community Build 26.11",
+  "high": 10,
+  "medium": 31,
+  "low": 2,
+  "info": 0,
+  "note": "2026-12-12, 85k LOC (api, client, analyzer; tests excluded): quality gate OK; 39 bugs + 4 vulnerabilities (0 blocker), 0 hotspots, 76 code smells; reliability D, security C, maintainability A, security review A; coverage not measured (no lcov)."
+}

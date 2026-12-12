@@ -42,6 +42,6 @@ export const identify = (userId: string): void => {
 
 /** Forgets the identity (on logout). Does not load the SDK if it was never started. */
 export const resetAnalytics = (): void => {
-  if (!client) return;
+  if (client === null) return;
   void client.then(posthog => posthog?.reset());
 };

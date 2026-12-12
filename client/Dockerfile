@@ -23,10 +23,13 @@ ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
     VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST
 RUN pnpm --filter client build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+# Current stable line (the 1.27 image sat on an end-of-life Alpine release)
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
 COPY client/nginx.conf /etc/nginx/conf.d/default.conf
 # Optional /api proxy, enabled by API_UPSTREAM at container start (docker compose); off by default
 COPY --chmod=755 client/nginx-api-proxy.sh /docker-entrypoint.d/30-api-proxy.sh
 COPY --from=build /repo/client/dist /usr/share/nginx/html
+# nginx-unprivileged already runs as uid 101; stated explicitly so scanners and reviewers see it
+USER 101
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1

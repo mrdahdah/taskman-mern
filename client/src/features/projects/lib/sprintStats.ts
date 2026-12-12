@@ -63,7 +63,7 @@ export const formatSprintRange = (sprint: Pick<Sprint, 'startDate' | 'endDate'>)
 
 /** Default dates of a new sprint: the day after the latest sprint ends (never in the past), lasting two weeks. */
 export const suggestSprintDates = (sprints: Sprint[], today: Date = new Date()): { startDate: string; endDate: string } => {
-  const lastEnd = sprints.map(sprint => dateKeyOf(sprint.endDate)).sort().at(-1);
+  const lastEnd = sprints.map(sprint => dateKeyOf(sprint.endDate)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).at(-1);
   const afterLast = lastEnd ? addDays(parseDateKey(lastEnd), 1) : today;
   const start = toDateKey(afterLast) < toDateKey(today) ? today : afterLast;
   return { startDate: toDateKey(start), endDate: toDateKey(addDays(start, 13)) };

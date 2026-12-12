@@ -1,0 +1,498 @@
+{
+  "title": "Quality & ISO/IEC 25010",
+  "purpose": "Evidence for the project, measured from the running API and from the last generated test report. Nothing on this page is typed by hand: a value that was not measured says so.",
+  "nav": {
+    "footer": "Quality",
+    "sections": "Page sections",
+    "verdicts": "Verdicts",
+    "live": "Live",
+    "security": "Security",
+    "tests": "Tests",
+    "practices": "Practices",
+    "defects": "Defects"
+  },
+  "skip": "Skip to the verdicts",
+  "hero": {
+    "generated": "Evidence generated {{date}}",
+    "notGenerated": "Evidence file not generated yet: every measured value below reads \"not measured\".",
+    "commit": "Commit {{commit}}",
+    "repo": "GitHub repository",
+    "openApp": "Open the app",
+    "spec": "API specification",
+    "docs": "API reference",
+    "status": "Live status page",
+    "eyebrow": "Quality report",
+    "linksLabel": "Project links"
+  },
+  "verdict": {
+    "pass": "PASS",
+    "partial": "PARTIAL",
+    "fail": "FAIL",
+    "notMeasured": "NOT MEASURED"
+  },
+  "common": {
+    "notMeasured": "not measured",
+    "target": "target",
+    "package": "Package",
+    "suite": "Suite",
+    "total": "Total"
+  },
+  "iso": {
+    "title": "ISO/IEC 25010 verdicts",
+    "intro": "Each verdict is computed from the evidence below and the live API. Missing data gives NOT MEASURED, never PASS.",
+    "char": {
+      "functional": {
+        "name": "Functional suitability",
+        "subs": [
+          "Completeness",
+          "Correctness",
+          "Appropriateness"
+        ]
+      },
+      "performance": {
+        "name": "Performance efficiency",
+        "subs": [
+          "Time behaviour",
+          "Resource utilisation",
+          "Capacity"
+        ]
+      },
+      "compatibility": {
+        "name": "Compatibility",
+        "subs": [
+          "Co-existence",
+          "Interoperability",
+          "OpenAPI contract"
+        ]
+      },
+      "usability": {
+        "name": "Usability",
+        "subs": [
+          "Accessibility",
+          "Operability",
+          "Error protection"
+        ]
+      },
+      "reliability": {
+        "name": "Reliability",
+        "subs": [
+          "Availability",
+          "Fault tolerance",
+          "Recoverability"
+        ]
+      },
+      "security": {
+        "name": "Security",
+        "subs": [
+          "Confidentiality",
+          "Integrity",
+          "Authenticity",
+          "Accountability"
+        ]
+      },
+      "maintainability": {
+        "name": "Maintainability",
+        "subs": [
+          "Modularity",
+          "Testability",
+          "Analysability"
+        ]
+      },
+      "portability": {
+        "name": "Portability",
+        "subs": [
+          "Installability",
+          "Adaptability",
+          "Replaceability",
+          "Docker",
+          "Kubernetes"
+        ]
+      }
+    },
+    "ev": {
+      "none": "Not measured yet",
+      "tests": "{{passed}} of {{total}} tests pass, {{failed}} failed",
+      "load": "Load test p95 {{p95}} ms (limit {{limit}} ms), error rate {{err}} %",
+      "loadNone": "No load test result",
+      "livep95": "Live p95 of this serverless instance (includes cold starts): {{p95}} ms, information only",
+      "livep95None": "Live p95 of this serverless instance (includes cold starts): no sample",
+      "contractMeasured": "API contract check recorded",
+      "contractNote": "OpenAPI document is published; browser matrix not measured",
+      "a11y": "{{pages}} pages audited",
+      "dbUp": "Database reachable on the live API",
+      "dbDown": "Database or API degraded on the live API",
+      "liveNone": "Live API not reachable",
+      "testsShort": "{{failed}} failing tests",
+      "attacks": "{{passed}} of {{total}} recorded attacks blocked",
+      "auditCounts": "Production audit: {{critical}} critical, {{high}} high",
+      "auditNone": "No dependency audit",
+      "scansCount": "{{count}} scanners reported",
+      "coverage": "Line coverage {{lines}} % (target {{target}} %)",
+      "coverageNone": "No coverage report",
+      "lintNone": "No lint report",
+      "lint": "Lint: {{errors}} errors, {{warnings}} warnings",
+      "dockerMeasured": "Container image scan recorded",
+      "dockerNote": "Docker, Compose, Kubernetes and Helm manifests are in the repository; no image scan recorded"
+    },
+    "subLabel": "Sub-characteristics",
+    "evidenceLabel": "Evidence"
+  },
+  "live": {
+    "title": "Live dashboard",
+    "note": "Read from the running API every 10 seconds while this tab is visible. The API runs on several serverless instances, so counters are per instance and change between refreshes.",
+    "lastChecked": "Last checked {{time}}",
+    "roundTrip": "Browser round trip {{ms}} ms",
+    "retry": "Retry",
+    "loading": "Contacting the API...",
+    "unreachable": "API unreachable",
+    "unreachableHint": "The status endpoint did not answer. Values below are the last ones received, if any.",
+    "cards": {
+      "status": "API status",
+      "ok": "OK",
+      "degraded": "Degraded",
+      "database": "Database",
+      "dbUp": "Up",
+      "dbDown": "Down",
+      "p50": "Latency p50",
+      "p95": "Latency p95",
+      "window": "over the last {{minutes}} min",
+      "requests": "Requests",
+      "requestsDetail": "{{errors}} server errors (5xx), {{limited}} rate limited (429)",
+      "errorRate": "Error rate (5xx)",
+      "noTraffic": "no traffic in the window",
+      "uptime": "Instance uptime",
+      "region": "Region",
+      "version": "Version",
+      "errors": "5xx / 429",
+      "errorsDetail": "server errors / rate limited",
+      "uptimeDetail": "since the instance started"
+    },
+    "charts": {
+      "perMinute": "Requests per minute (last 15 minutes)",
+      "roundTrip": "Browser round trip (ms, last polls)",
+      "dbPing": "Database ping (ms, last polls)",
+      "summary": "{{count}} points, latest {{latest}}, highest {{max}}",
+      "empty": "No samples yet",
+      "barSummary": "{{n}} minutes with data, peak {{max}} requests per minute",
+      "peak": "peak {{max}}",
+      "bar": "{{n}} requests, {{minutes}} min ago",
+      "barNow": "{{n}} requests, current minute",
+      "barNone": "No data, {{minutes}} min ago",
+      "axis15": "-15 min",
+      "axis10": "-10 min",
+      "axis5": "-5 min",
+      "axisNow": "now"
+    },
+    "refreshes": "refreshes every {{seconds}} s",
+    "paused": "Paused: tab hidden"
+  },
+  "sec": {
+    "title": "Live security checks",
+    "intro": "Safe requests sent from your browser to the live API. No brute force is attempted from this page, so a shared IP is never locked out.",
+    "run": "Run security checks",
+    "running": "Running checks...",
+    "caption": "Live security check results",
+    "columns": {
+      "request": "Request",
+      "expected": "Expected",
+      "actual": "Actual",
+      "result": "Result"
+    },
+    "idle": "Press the button to run the checks.",
+    "lockout": "Configured login lockout: {{max}} failed attempts per {{minutes}} minutes, per account. Brute force results are in the recorded attacks table.",
+    "rateLimits": "Rate limits per {{minutes}} minutes: API {{api}}, auth {{auth}}, sensitive {{sensitive}}.",
+    "check": {
+      "noToken": "GET /workspaces without a token",
+      "forged": "GET /workspaces with a forged JWT (alg none)",
+      "injection": "Login with NoSQL operators ($ne)",
+      "cors": "Cross-origin policy",
+      "headers": "Security headers on this page",
+      "tasksNoToken": "GET /workspaces/[random]/tasks without a token"
+    },
+    "sub": "Request pipeline, live probes, scanner results and recorded headers.",
+    "heading": "Security"
+  },
+  "ev": {
+    "notMeasured": "Not measured: the evidence file has no data for this section.",
+    "tests": {
+      "title": "Tests per suite",
+      "columns": {
+        "suite": "Suite",
+        "suites": "Files",
+        "tests": "Tests",
+        "passed": "Passed",
+        "failed": "Failed"
+      }
+    },
+    "coverage": {
+      "title": "Coverage per package",
+      "target": "Target: lines above {{target}} %",
+      "columns": {
+        "package": "Package",
+        "statements": "Statements",
+        "branches": "Branches",
+        "functions": "Functions",
+        "lines": "Lines"
+      }
+    },
+    "lint": {
+      "title": "Lint",
+      "columns": {
+        "package": "Package",
+        "errors": "Errors",
+        "warnings": "Warnings"
+      }
+    },
+    "load": {
+      "title": "Load test",
+      "summary": "{{tool}} against {{target}}: {{concurrency}} concurrent users for {{duration}} s, {{requests}} requests.",
+      "columns": {
+        "p50": "p50 (ms)",
+        "p95": "p95 (ms)",
+        "limit": "p95 limit (ms)",
+        "errors": "Error rate (%)"
+      }
+    },
+    "scans": {
+      "columns": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      }
+    },
+    "a11y": {
+      "title": "Accessibility",
+      "columns": {
+        "page": "Page",
+        "score": "Score",
+        "violations": "Violations"
+      }
+    },
+    "headers": {
+      "title": "Security headers recorded",
+      "intro": "Headers sent by the deployed app, recorded in the evidence file."
+    }
+  },
+  "practices": {
+    "title": "Best practices implemented",
+    "diagrams": "Infrastructure diagrams",
+    "architectureImage": "Kubernetes architecture of TaskMan (open full size)",
+    "commandsImage": "Kubernetes commands cheat sheet (open full size)",
+    "group": {
+      "security": {
+        "title": "Security",
+        "items": [
+          "Helmet with a Content-Security-Policy and HSTS",
+          "CORS allow-list",
+          "Three rate-limit tiers (API, authentication, sensitive actions)",
+          "Per-account login lockout",
+          "bcrypt password hashing",
+          "JWT with server-side sessions that can be revoked",
+          "TOTP two-factor authentication",
+          "RBAC permission middleware on every workspace route",
+          "express-validator input validation",
+          "Mongo operator-injection guards",
+          "Upload size and type limits",
+          "Secrets only from the environment",
+          "Audit log"
+        ]
+      },
+      "testing": {
+        "title": "Testing",
+        "items": [
+          "Jest unit tests and integration tests on a real MongoDB",
+          "Testing Library for the web app",
+          "Continuous integration on GitHub Actions",
+          "CodeQL static analysis"
+        ]
+      },
+      "architecture": {
+        "title": "Architecture",
+        "items": [
+          "pnpm monorepo",
+          "services/api (Express, Mongoose, TypeScript)",
+          "Document analyzer service (Python, FastAPI)",
+          "Shared JSON contracts validated by Node and Python"
+        ]
+      },
+      "devops": {
+        "title": "DevOps",
+        "items": [
+          "Docker images",
+          "Docker Compose",
+          "Kubernetes with Helm",
+          "Terraform",
+          "Ansible",
+          "Horizontal pod autoscaling (HPA)",
+          "Liveness, readiness and startup probes"
+        ]
+      },
+      "observability": {
+        "title": "Observability",
+        "items": [
+          "Prometheus /metrics endpoint",
+          "Grafana dashboard",
+          "Alertmanager rules",
+          "Optional Sentry, PostHog and Datadog",
+          "Server-Timing headers",
+          "This live page"
+        ]
+      }
+    },
+    "intro": "What the project implements, grouped by area."
+  },
+  "defects": {
+    "title": "Defects found and fixed",
+    "caption": "Defects found during testing and how they were fixed",
+    "fixed": "Fixed",
+    "items": [
+      {
+        "defect": "Socket.IO function: first database connection took 7 to 28 s",
+        "cause": "The database connection was opened lazily, on the first socket event",
+        "fix": "Connect during the handshake request",
+        "verified": "Measured at 0.16 s"
+      },
+      {
+        "defect": "Cold start: roles check blocked the first request for 4 to 7 s",
+        "cause": "The roles check ran inside the first request",
+        "fix": "Moved to the background"
+      },
+      {
+        "defect": "MongoDB killed for out-of-memory in Kubernetes",
+        "cause": "The WiredTiger cache was sized above the container memory limit",
+        "fix": "Capped the WiredTiger cache and used TCP probes",
+        "verified": "Stable at 187 MiB"
+      },
+      {
+        "defect": "Traefik chart schema changed",
+        "cause": "A chart upgrade changed the values schema",
+        "fix": "Chart values updated"
+      },
+      {
+        "defect": "node-exporter host mount failed on Docker Desktop",
+        "cause": "Docker Desktop does not expose the host path the chart mounts",
+        "fix": "Mount adjusted"
+      },
+      {
+        "defect": "Replica-set init sidecar killed for out-of-memory",
+        "cause": "The memory limit was too low for the init sidecar",
+        "fix": "Memory limit adjusted"
+      },
+      {
+        "defect": "HPA load generator too weak to trigger scaling",
+        "cause": "The load generator did not push CPU past the scaling threshold",
+        "fix": "Load generator strengthened"
+      },
+      {
+        "defect": "AI plan cut off at the 120 s socket timeout",
+        "cause": "A long AI call ran past the 120 s socket timeout",
+        "fix": "Timeout handling changed"
+      },
+      {
+        "defect": "MongoDB pool exhaustion on serverless (SystemOverloadedError)",
+        "cause": "Each serverless instance opened a large connection pool",
+        "fix": "Small connection pool"
+      }
+    ],
+    "intro": "Problems found while testing and how each was resolved.",
+    "stage": {
+      "cause": "Root cause",
+      "fix": "Fix",
+      "verified": "Verified"
+    },
+    "verifiedDefault": "Recorded as fixed"
+  },
+  "summary": {
+    "title": "Summary",
+    "label": "Overall scorecard",
+    "scorecard": "{{pass}} / {{total}} characteristics PASS",
+    "breakdown": "{{partial}} PARTIAL · {{fail}} FAIL · {{notMeasured}} NOT MEASURED",
+    "kpiLabel": "Key figures"
+  },
+  "kpi": {
+    "tests": {
+      "label": "Tests passed",
+      "caption": "{{failed}} failing",
+      "captionNone": "No test report"
+    },
+    "coverage": {
+      "label": "Line coverage",
+      "caption": "API / web, target {{target}} %",
+      "captionNone": "No coverage report"
+    },
+    "attacks": {
+      "label": "Attacks blocked",
+      "caption": "{{failed}} not blocked",
+      "captionNone": "No attack recorded"
+    },
+    "load": {
+      "label": "Load test p95",
+      "caption": "limit {{limit}} ms",
+      "captionNone": "No load test"
+    },
+    "a11y": {
+      "label": "Accessibility violations",
+      "caption": "all impacts, {{pages}} pages audited",
+      "captionNone": "No accessibility audit"
+    },
+    "vulns": {
+      "label": "Known vulnerabilities",
+      "caption": "critical + high, production",
+      "captionNone": "No dependency audit"
+    }
+  },
+  "pipeline": {
+    "title": "Request pipeline",
+    "intro": "Every request crosses these gates in order. Each recorded attack is drawn as a red arrow that stops where it was refused.",
+    "caption": "Request pipeline with recorded attacks",
+    "stages": "Pipeline stages",
+    "attacks": "Recorded attacks",
+    "stage": {
+      "request": "Request",
+      "rateLimit": "Rate limit (IP)",
+      "lockout": "Account lockout",
+      "cors": "CORS allow-list",
+      "auth": "JWT + session check",
+      "rbac": "RBAC permission",
+      "validation": "Input validation",
+      "controller": "Controller",
+      "database": "MongoDB"
+    },
+    "detail": {
+      "rateLimit": "API {{api}} · auth {{auth}} · sensitive {{sensitive}} / {{windowMinutes}} min",
+      "lockout": "{{max}} failures / {{minutes}} min"
+    },
+    "blockedAt": "Blocked at {{gate}}",
+    "blocked": "Blocked",
+    "notBlocked": "Not blocked",
+    "status": "HTTP {{code}}",
+    "empty": "No attack recorded in the evidence file."
+  },
+  "scans": {
+    "title": "Scanner results",
+    "intro": "Read from the evidence file. A scanner that did not report reads NOT MEASURED.",
+    "noData": "No result recorded",
+    "kind": {
+      "zap": "Dynamic scan (DAST)",
+      "semgrep": "Static analysis (SAST)",
+      "trivy": "Image and dependency scan",
+      "gitleaks": "Secret scanning",
+      "bandit": "Python static analysis",
+      "sonarqube": "Code quality gate",
+      "codeql": "Semantic code analysis",
+      "audit": "Dependency audit (production)"
+    }
+  },
+  "tests": {
+    "title": "Tests and quality gates",
+    "intro": "Results recorded by the last generated evidence file.",
+    "passRate": "{{passed}} / {{total}} passed",
+    "files": "{{n}} test files",
+    "noFailures": "no failures",
+    "failures": "{{n}} failed",
+    "targetMarker": "Black marker: target of {{target}} % line coverage",
+    "lintCounts": "{{errors}} errors · {{warnings}} warnings",
+    "p95Budget": "p95 {{p95}} ms of a {{limit}} ms budget (marker)",
+    "a11yCounts": "score {{score}} · {{violations}} violations"
+  }
+}

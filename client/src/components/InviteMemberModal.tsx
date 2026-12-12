@@ -51,7 +51,7 @@ const InviteMemberModal = ({
   useEffect(() => {
     if (!open || !workspaceSlug) return;
 
-    (async () => {
+    void (async () => {
       try {
         setLoadingRoles(true);
         const response = await api.get(`/workspaces/${workspaceSlug}/roles`);
