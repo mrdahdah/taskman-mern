@@ -102,8 +102,17 @@ h2{font-size:16px;margin:22px 0 6px}a{color:#a5b4fc}footer{color:#64748b;font-si
 export const statusHandler = (limits: StatusLimits) => async (req: Request, res: Response): Promise<void> => {
   res.setHeader('Cache-Control', 'no-store');
   // A fresh serverless instance connects on its first request: give it a moment instead of reporting "degraded"
-  await Promise.race([ensureReady().catch(() => undefined), new Promise(resolve => setTimeout(resolve, CONNECT_WAIT_MS))]);
+  const t0 = performance.now();
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    ensureReady().catch(() => undefined),
+    new Promise(resolve => { timer = setTimeout(resolve, CONNECT_WAIT_MS); }),
+  ]);
+  clearTimeout(timer);
+  const t1 = performance.now();
   const pingMs = await pingDatabase();
+  const t2 = performance.now();
+  res.setHeader('X-Status-Timing', `connect;dur=${(t1 - t0).toFixed(1)}, ping;dur=${(t2 - t1).toFixed(1)}`);
   const dbUp = pingMs !== null;
   const body = {
     status: dbUp ? 'ok' : 'degraded',
