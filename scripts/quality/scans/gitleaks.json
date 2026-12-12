@@ -1,8 +1,8 @@
 {
-  "label": "Gitleaks (zricethezav/gitleaks:latest, 280 commits)",
+  "label": "Gitleaks (zricethezav/gitleaks:latest, full history, 369 commits)",
   "high": 0,
-  "medium": 26,
+  "medium": 0,
   "low": 0,
   "info": 0,
-  "note": "2026-12-12, full git history + tree, redacted: 26 generic matches, all in test fixtures, CI test env values or committed .sdrive/ browser-profile and test artefacts; no production secret confirmed (JWT in .sdrive test token already expired)."
+  "note": "2026-12-12, after rewriting the history with git-filter-repo to purge the committed .sdrive/ browser-automation profile and test artefacts (backup bundle kept offline): 0 findings in the full git history and working tree. Before the rewrite: 26 generic matches in test fixtures and those artefacts, none a production secret."
 }
