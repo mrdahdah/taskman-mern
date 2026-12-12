@@ -133,7 +133,9 @@ const apiLimiter = rateLimit({
   message: limitMessage,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: isLivePoll,
+  // Liveness and readiness probes are cheap (no database query) and are polled constantly by load balancers,
+  // Kubernetes and load tests: they do not count against the per-IP budget of the real API
+  skip: req => isLivePoll(req) || /^\/api\/health(\/ready)?\/?$/.test(req.originalUrl.split('?')[0]),
 });
 
 const liveLimiter = rateLimit({
