@@ -4,6 +4,12 @@ import PwaPrompt from '../PwaPrompt';
 import { pwaState, updateServiceWorker } from '../../../test/pwa-register-react.stub';
 
 describe('PwaPrompt', () => {
+  // Inside the app (unsaved work possible) the banner asks before reloading
+  beforeEach(() => {
+    window.history.pushState({}, '', '/demo-workspace/tasks');
+    updateServiceWorker.mockClear();
+  });
+
   afterEach(() => {
     pwaState.needRefresh = false;
     pwaState.offlineReady = false;
@@ -21,6 +27,13 @@ describe('PwaPrompt', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('New version available');
     await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(updateServiceWorker).toHaveBeenCalledWith(true);
+  });
+
+  it('applies a new version at once on the public quality page', () => {
+    window.history.pushState({}, '', '/quality');
+    pwaState.needRefresh = true;
+    render(<PwaPrompt />);
     expect(updateServiceWorker).toHaveBeenCalledWith(true);
   });
 
