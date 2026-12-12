@@ -29,7 +29,8 @@ export interface Evidence {
 }
 
 export interface LiveStatus {
-  status: 'ok' | 'degraded';
+  /** starting = the instance that answered is still opening its first database connection (cold start) */
+  status: 'ok' | 'degraded' | 'starting';
   version: string;
   region: string | null;
   runtime: string;

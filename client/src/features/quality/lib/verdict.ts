@@ -73,7 +73,9 @@ export const accessibilityVerdict = (pages: Evidence['accessibility']): Verdict 
 
 export const liveReliabilityVerdict = (status: LiveStatus | null): Verdict => {
   if (!status) return 'notMeasured';
-  return status.status === 'ok' && status.database.up ? 'pass' : 'fail';
+  if (status.status === 'ok' && status.database.up) return 'pass';
+  // A serverless instance still opening its first connection is a cold start, not an outage
+  return status.status === 'starting' ? 'partial' : 'fail';
 };
 
 export const portabilityVerdict = (scans: Evidence['scans']): Verdict => {

@@ -114,3 +114,14 @@ describe('security checks', () => {
     expect(offline.every(r => r.verdict === 'notMeasured')).toBe(true);
   });
 });
+
+describe('live status of a cold instance', () => {
+  it('accepts "starting" and treats it as a partial (cold start), not a failure', async () => {
+    const { parseStatus } = await import('../lib/status');
+    const { liveReliabilityVerdict } = await import('../lib/verdict');
+    const payload = { status: 'starting', database: { up: false, pingMs: null }, requests: { total: 0, perMinute: [] }, security: {}, uptimeSeconds: 1 };
+    const parsed = parseStatus(payload);
+    expect(parsed?.status).toBe('starting');
+    expect(liveReliabilityVerdict(parsed)).toBe('partial');
+  });
+});

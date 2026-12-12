@@ -10,8 +10,11 @@ import { ensureReady } from '../ready.js';
 
 const startedAt = new Date();
 const PING_TIMEOUT_MS = 2000;
-/** How long a cold instance waits for its first database connection before answering */
-const CONNECT_WAIT_MS = 3000;
+/**
+ * How long a brand-new instance waits for its first database connection before answering. Kept short: under a burst
+ * the platform starts several instances at once and each connects to the database; the page polls again anyway.
+ */
+const CONNECT_WAIT_MS = 1000;
 
 // One ping per instance every few seconds, shared by every caller: a dashboard polling every 10 s, or a load test
 // sending hundreds of requests, costs the database one round trip per PING_CACHE_MS instead of one per request.
@@ -115,7 +118,8 @@ export const statusHandler = (limits: StatusLimits) => async (req: Request, res:
   res.setHeader('X-Status-Timing', `connect;dur=${(t1 - t0).toFixed(1)}, ping;dur=${(t2 - t1).toFixed(1)}`);
   const dbUp = pingMs !== null;
   const body = {
-    status: dbUp ? 'ok' : 'degraded',
+    // starting = this instance is still opening its first database connection (a cold start), not an outage
+    status: dbUp ? 'ok' : mongoose.connection.readyState === mongoose.ConnectionStates.connecting ? 'starting' : 'degraded',
     version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || process.env.VERCEL_DEPLOYMENT_ID?.slice(-8) || 'dev',
     region: process.env.VERCEL_REGION ?? null,
     runtime: `node ${process.version}`,

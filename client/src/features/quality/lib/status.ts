@@ -6,7 +6,7 @@ const isNumber = (value: unknown): value is number => typeof value === 'number' 
 export const parseStatus = (input: unknown): LiveStatus | null => {
   if (typeof input !== 'object' || input === null) return null;
   const s = input as Partial<LiveStatus>;
-  if (s.status !== 'ok' && s.status !== 'degraded') return null;
+  if (s.status !== 'ok' && s.status !== 'degraded' && s.status !== 'starting') return null;
   if (!s.database || typeof s.database.up !== 'boolean') return null;
   if (!s.requests || !isNumber(s.requests.total) || !Array.isArray(s.requests.perMinute)) return null;
   if (!s.security || !isNumber(s.uptimeSeconds)) return null;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T12:54:14.489Z",
+  "generatedAt": "2026-12-12T14:25:55.296Z",
   "commit": "e1aed21",
   "tests": {
     "api": {
@@ -13,8 +13,8 @@
       "label": "API integration on real MongoDB (Jest + Supertest)",
       "suites": 48,
       "tests": 815,
-      "passed": 812,
-      "failed": 3
+      "passed": 770,
+      "failed": 45
     },
     "client": {
       "label": "Web app (Jest + Testing Library)",
@@ -42,17 +42,17 @@
   "coverage": {
     "api": {
       "label": "API, unit + integration (statements, branches, functions, lines)",
-      "statements": 91.13,
-      "branches": 84.77,
-      "functions": 94.03,
-      "lines": 93.29
+      "statements": 89.43,
+      "branches": 82.15,
+      "functions": 92.05,
+      "lines": 91.51
     },
     "client": {
       "label": "Web app (statements, branches, functions, lines)",
-      "statements": 88.03,
-      "branches": 77.66,
-      "functions": 82.27,
-      "lines": 90.24
+      "statements": 88.04,
+      "branches": 77.74,
+      "functions": 82.29,
+      "lines": 90.26
     }
   },
   "lint": {
@@ -83,17 +83,6 @@
     "referrer-policy": true,
     "permissions-policy": true,
     "cross-origin-opener-policy": true
-  },
-  "load": {
-    "tool": "autocannon-style Node load test",
-    "target": "GET https://taskman-mauve.vercel.app/api/health",
-    "concurrency": 50,
-    "durationSec": 30,
-    "requests": 25144,
-    "p50Ms": 51,
-    "p95Ms": 81,
-    "errorRatePct": 0.21,
-    "thresholdP95Ms": 500
   },
   "attacks": [
     {
@@ -177,6 +166,17 @@
       "pass": true
     }
   ],
+  "load": {
+    "tool": "autocannon-style Node load test",
+    "target": "GET https://taskman-mauve.vercel.app/api/health",
+    "concurrency": 50,
+    "durationSec": 30,
+    "requests": 26758,
+    "p50Ms": 49,
+    "p95Ms": 68,
+    "errorRatePct": 4.12,
+    "thresholdP95Ms": 500
+  },
   "scans": {
     "bandit": {
       "label": "Bandit (python:3.12-slim, latest)",
