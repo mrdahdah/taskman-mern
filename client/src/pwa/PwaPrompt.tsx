@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Banner } from '@/components/ds';
 import { Button } from '@/components/ui/button';
+import { shouldAutoUpdate } from './autoUpdate';
 
 const OFFLINE_READY_HIDE_MS = 4000;
 
@@ -14,6 +15,11 @@ export default function PwaPrompt() {
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
   } = useRegisterSW();
+
+  // Public read-only pages take a new version at once; inside the app the banner asks first (unsaved work)
+  useEffect(() => {
+    if (needRefresh && shouldAutoUpdate(window.location.pathname)) void updateServiceWorker(true);
+  }, [needRefresh, updateServiceWorker]);
 
   useEffect(() => {
     if (!offlineReady) return;
