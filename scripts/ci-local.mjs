@@ -31,12 +31,15 @@ const jobs = [
   ] },
 ];
 
+// Windows runs pnpm through the system shell, taken by absolute path (ComSpec), not looked up on PATH
+const SHELL = process.env.ComSpec ?? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe');
+const options = (cwd, env) => ({ cwd, encoding: 'utf8', env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...env }, maxBuffer: 512 * 1024 * 1024, timeout: 60 * 60000 });
 const pnpm = (args, cwd, env) => process.platform === 'win32'
-  ? spawnSync('cmd.exe', ['/d', '/s', '/c', ['pnpm', '--config.verify-deps-before-run=false', ...args].join(' ')], { cwd, encoding: 'utf8', env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...env }, maxBuffer: 512 * 1024 * 1024, timeout: 60 * 60000 })
-  : spawnSync('pnpm', ['--config.verify-deps-before-run=false', ...args], { cwd, encoding: 'utf8', env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...env }, maxBuffer: 512 * 1024 * 1024, timeout: 60 * 60000 });
+  ? spawnSync(SHELL, ['/d', '/s', '/c', ['pnpm', '--config.verify-deps-before-run=false', ...args].join(' ')], options(cwd, env))
+  : spawnSync('pnpm', ['--config.verify-deps-before-run=false', ...args], options(cwd, env)); // NOSONAR S4036 developer-only script: runs the developer's own pnpm, like the CI job it mirrors
 
 const summaryLine = out => (out.match(/^(Tests:.*|Test Suites:.*|.*vulnerabilities found.*|No known vulnerabilities found|.*built in .*)$/gm) ?? []).slice(-3).join(' · ');
-const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
+const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim(); // NOSONAR S4036 developer-only script: reads the commit with the developer's own git
 const startedAt = new Date();
 const rows = [];
 let failed = 0;
