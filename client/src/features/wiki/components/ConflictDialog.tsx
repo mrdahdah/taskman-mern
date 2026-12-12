@@ -26,7 +26,7 @@ const Version = ({ heading, title, content }: { heading: string; title: string; 
     <h3 className="text-sm font-semibold text-text-strong">{heading}</h3>
     <div className="rounded-lg border border-slate-200 bg-surface-sunken p-3">
       <p className="text-sm font-medium break-words text-text-strong">{title}</p>
-      <pre tabIndex={0} className="mt-2 max-h-56 overflow-auto font-mono text-xs leading-5 break-words whitespace-pre-wrap text-text-body outline-none focus-visible:outline-2 focus-visible:outline-focus">
+      <pre tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ className="mt-2 max-h-56 overflow-auto font-mono text-xs leading-5 break-words whitespace-pre-wrap text-text-body outline-none focus-visible:outline-2 focus-visible:outline-focus">
         {content.length > PREVIEW_LIMIT ? `${content.slice(0, PREVIEW_LIMIT)}\n…` : content || t('wiki.empty')}
       </pre>
     </div>

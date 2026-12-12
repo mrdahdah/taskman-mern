@@ -32,7 +32,7 @@ const TaskKey = ({ task, copyable = false, preview, className }: TaskKeyProps) =
       {preview ? (
         <TaskHoverCard
           task={preview}
-          render={<span tabIndex={0} className="rounded outline-none focus-visible:outline-2 focus-visible:outline-primary" />}
+          render={<button type="button" className="cursor-default rounded outline-none focus-visible:outline-2 focus-visible:outline-primary" />}
         >
           <span data-testid="task-key" className="font-mono text-xs text-slate-500 tabular-nums">{key}</span>
         </TaskHoverCard>

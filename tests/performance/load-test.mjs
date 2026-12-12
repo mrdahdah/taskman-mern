@@ -67,7 +67,7 @@ overall.throughputRps = r1(overall.requests / elapsed);
 const verdict = overall.p95Ms !== null && overall.p95Ms < THRESHOLDS.p95Ms && overall.errorRatePct < THRESHOLDS.errorRatePct ? 'PASS' : 'FAIL';
 
 let commit = 'unknown';
-try { commit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } catch { /* not a git checkout */ }
+try { commit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } // NOSONAR S4036: developer-only script, runs the well-known git binary from the developer PATH for the commit label catch { /* not a git checkout */ }
 const date = new Date().toISOString().slice(0, 10);
 const report = { target: BASE, date, startedAt: new Date(started).toISOString(), commit, connections: CONNECTIONS, durationSeconds: DURATION,
   elapsedSeconds: r1(elapsed), thresholds: THRESHOLDS, verdict, overall, perPath };

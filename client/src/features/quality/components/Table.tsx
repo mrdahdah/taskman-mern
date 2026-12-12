@@ -5,7 +5,7 @@ export const TableFrame = ({ label, children }: { label: string; children: React
   // A labelled <section> is a native region landmark; tabIndex lets keyboard users scroll it on narrow screens
   <section
     aria-label={label}
-    tabIndex={0}
+    tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
     className="overflow-x-auto rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-primary"
   >
     <table className="w-full min-w-[36rem] border-collapse text-start text-sm">

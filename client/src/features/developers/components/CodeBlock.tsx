@@ -14,7 +14,7 @@ export const CodeBlock = ({ label, code }: CodeBlockProps) => (
       <CopyButton value={code} label={label.toLowerCase()} className="h-10 md:h-8" />
     </div>
     <pre
-      tabIndex={0}
+      tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
       aria-label={label}
       className="max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 focus-visible:outline-2 focus-visible:outline-primary"
     >

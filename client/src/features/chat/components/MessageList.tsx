@@ -101,7 +101,7 @@ const MessageList = ({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        tabIndex={0}
+        tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
         aria-label={t('messages.listLabel')}
         className="h-full overflow-y-auto overscroll-contain px-3 py-3 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
       >

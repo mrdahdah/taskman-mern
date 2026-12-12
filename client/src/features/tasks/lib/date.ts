@@ -42,7 +42,9 @@ export const isWeekend = (date: Date): boolean => date.getDay() === 0 || date.ge
 
 export const todayKey = (): string => toDateKey(new Date());
 
-export const formatDate = (value: string, options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) =>
+const DEFAULT_DATE_FORMAT: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+
+export const formatDate = (value: string, options: Intl.DateTimeFormatOptions = DEFAULT_DATE_FORMAT) =>
   parseDateKey(value).toLocaleDateString(currentLocale(), options);
 
 export const formatMonth = (date: Date): string =>

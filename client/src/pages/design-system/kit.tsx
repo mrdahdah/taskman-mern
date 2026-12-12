@@ -85,7 +85,7 @@ interface DataTableProps {
 /** Plain table that scrolls inside its own box on narrow screens. */
 export const DataTable = ({ caption, columns, rows, className }: DataTableProps) => (
   // Focusable so keyboard users can scroll the table sideways
-  <div tabIndex={0} role="region" aria-label={caption} className={cn('overflow-x-auto rounded-xl border border-border bg-white outline-none focus-visible:outline-2 focus-visible:outline-focus', className)}>
+  <div tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ role="region" aria-label={caption} className={cn('overflow-x-auto rounded-xl border border-border bg-white outline-none focus-visible:outline-2 focus-visible:outline-focus', className)}>
     <table className="w-full min-w-[32rem] text-start text-sm">
       <caption className="sr-only">{caption}</caption>
       <thead className="bg-surface-sunken text-xs font-semibold uppercase tracking-wider text-text-subtle">
@@ -163,7 +163,7 @@ export const CodeBlock = ({ code, label = 'Code' }: { code: string; label?: stri
           <span className="sr-only"> {label.toLowerCase()} to clipboard</span>
         </Button>
       </div>
-      <pre tabIndex={0} className="overflow-x-auto p-4 text-xs leading-5 text-inverse-text outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"><code>{code}</code></pre>
+      <pre tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ className="overflow-x-auto p-4 text-xs leading-5 text-inverse-text outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"><code>{code}</code></pre>
       <span role="status" className="sr-only">{copied ? 'Copied to clipboard' : ''}</span>
     </div>
   );

@@ -5,9 +5,18 @@ export const MAX_BRANCH_LENGTH = 60;
 
 type Named = Pick<Task, 'title' | 'type'>;
 
+/** Removes leading and trailing dashes without a regex (a `-+$` pattern backtracks quadratically on long dash runs). */
+const trimDashes = (text: string, leading = true): string => {
+  let start = 0;
+  let end = text.length;
+  while (leading && start < end && text[start] === '-') start += 1;
+  while (end > start && text[end - 1] === '-') end -= 1;
+  return text.slice(start, end);
+};
+
 /** ASCII kebab-case: diacritics removed, everything else collapsed into single dashes. */
 export const kebabCase = (text: string): string =>
-  text
+  trimDashes(text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/ß/g, 'ss')
@@ -17,8 +26,7 @@ export const kebabCase = (text: string): string =>
     .replace(/[đĐ]/g, 'd')
     .replace(/[łŁ]/g, 'l')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/[^a-z0-9]+/g, '-'));
 
 /** Branch prefix by work item type: bugs are fixes, spikes get their own, everything else is a feature. */
 export const branchPrefix = (type: Task['type']): string =>
@@ -31,7 +39,7 @@ const clip = (slug: string, max: number): string => {
   // Next character continues the word: back up to the last dash, unless that would drop almost everything
   const boundary = slug[max] === '-' ? max : cut.lastIndexOf('-');
   const base = boundary >= Math.floor(max / 2) ? cut.slice(0, boundary) : cut;
-  return base.replace(/-+$/, '');
+  return trimDashes(base, false);
 };
 
 /** `feature/WEB-12-short-kebab-title` (`fix/` for bugs, `spike/` for spikes), at most 60 characters. */

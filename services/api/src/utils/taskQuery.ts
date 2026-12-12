@@ -171,8 +171,8 @@ export const buildTaskSort = (sort: TaskSort): Record<string, 1 | -1> => {
 export const PRIORITY_RANK_EXPRESSION = {
   $switch: {
     branches: [
-      { case: { $eq: ['$priority', 'high'] }, then: 1 },
-      { case: { $eq: ['$priority', 'medium'] }, then: 2 },
+      { case: { $eq: ['$priority', 'high'] }, then: 1 }, // NOSONAR S7739 MongoDB $switch branch key, an aggregation operator, never a thenable
+      { case: { $eq: ['$priority', 'medium'] }, then: 2 }, // NOSONAR S7739 MongoDB $switch branch key, an aggregation operator, never a thenable
     ],
     default: 3,
   },

@@ -7,7 +7,7 @@ import type { WorkflowStage } from '../types';
 export const BoardPreview = ({ stages, className }: { stages: readonly WorkflowStage[]; className?: string }) => {
   const { t } = useTranslation('tasks');
   return (
-  <div tabIndex={0} role="region" aria-label={t('workflow.preview.region')} className={cn('overflow-x-auto rounded-lg pb-1 focus-visible:outline-2 focus-visible:outline-primary', className)}>
+  <div tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ role="region" aria-label={t('workflow.preview.region')} className={cn('overflow-x-auto rounded-lg pb-1 focus-visible:outline-2 focus-visible:outline-primary', className)}>
     <ol
       aria-label={t('workflow.preview.columns')}
       className="grid gap-2"

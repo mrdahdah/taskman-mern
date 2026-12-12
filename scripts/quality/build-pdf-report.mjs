@@ -18,6 +18,13 @@ export function findEdge() {
   return c.find(f => fs.existsSync(f)) ?? null;
 }
 
+// Absolute path of the uv executable, found in the PATH directories (never an unresolved command name)
+export function findUv() {
+  const exe = process.platform === 'win32' ? 'uv.exe' : 'uv';
+  const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+  return dirs.map(d => path.join(d, exe)).find(f => path.isAbsolute(f) && fs.existsSync(f)) ?? null;
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) main();
 function main() {
 const data = loadData();
@@ -34,7 +41,9 @@ const r = spawnSync(edge, ['--headless=new', '--disable-gpu', `--user-data-dir=$
 fs.rmSync(profile, { recursive: true, force: true });
 if (!fs.existsSync(pdf)) { console.error(`[pdf] Edge produced no PDF (exit ${r.status})`); process.exit(1); }
 
-const py = spawnSync('uv', ['run', '--with', 'pypdf', 'python', '-I', path.join(ROOT, 'scripts/quality/report-template/set_metadata.py'), pdf], { encoding: 'utf8', timeout: 180000, env: { ...process.env, PDF_TITLE: TITLE, PDF_AUTHOR: AUTHOR, PYTHONUTF8: '1' } });
+const uv = findUv();
+if (!uv) { console.error('[pdf] uv not found in PATH'); process.exit(1); }
+const py = spawnSync(uv, ['run', '--with', 'pypdf', 'python', '-I', path.join(ROOT, 'scripts/quality/report-template/set_metadata.py'), pdf], { encoding: 'utf8', timeout: 180000, env: { ...process.env, PDF_TITLE: TITLE, PDF_AUTHOR: AUTHOR, PYTHONUTF8: '1' } });
 process.stdout.write(py.stdout ?? ''); process.stderr.write(py.stderr ?? '');
 if (py.status !== 0) { console.error('[pdf] metadata step failed'); process.exit(1); }
 console.log(`[pdf] done: ${path.relative(ROOT, pdf)} (${Math.round(fs.statSync(pdf).size / 1024)} KB), commit ${data.evidence?.commit}, evidence ${data.evidence?.generatedAt}`);

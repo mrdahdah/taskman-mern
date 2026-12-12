@@ -647,7 +647,7 @@ const WorkspaceSettingsPage = () => {
                 />
               )
             ) : (
-              <div role="region" aria-label={t('workspace.roles.cardsRegion')} tabIndex={0} className={SCROLL_REGION}>
+              <div role="region" aria-label={t('workspace.roles.cardsRegion')} tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ className={SCROLL_REGION}>
                 {/* System roles */}
                 {(systemRoles.length > 0 || !searching) && (
                   <div className="mb-6">

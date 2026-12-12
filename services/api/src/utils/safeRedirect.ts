@@ -8,8 +8,8 @@ export const safeRedirectPath = (value: unknown): string | null => {
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(value)) return null;
   try {
-    const parsed = new URL(value, 'http://sso.invalid');
-    if (parsed.origin !== 'http://sso.invalid') return null;
+    const parsed = new URL(value, 'http://sso.invalid'); // NOSONAR S5332 non-routable placeholder origin used only to parse a relative path, no request is made
+    if (parsed.origin !== 'http://sso.invalid') return null; // NOSONAR S5332 non-routable placeholder origin used only to parse a relative path, no request is made
   } catch {
     return null;
   }

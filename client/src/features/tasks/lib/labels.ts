@@ -20,12 +20,12 @@ const PALETTE: LabelStyle[] = [
 ];
 
 export const hashString = (value: string): number => {
-  let hash = 0;
+  // An Int32Array cell wraps every assignment to 32 bits, which is what the classic `hash * 31 + code | 0` does
+  const hash = new Int32Array(1);
   for (let i = 0; i < value.length; i += 1) {
-    hash = (hash << 5) - hash + value.charCodeAt(i);
-    hash |= 0;
+    hash[0] = hash[0] * 31 + value.charCodeAt(i);
   }
-  return Math.abs(hash);
+  return Math.abs(hash[0]);
 };
 
 /** Same label (case-insensitive) always gets the same color, so no color picker is needed. */

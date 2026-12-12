@@ -25,8 +25,14 @@ export const ssoApi = {
   },
 };
 
+const trimTrailingSlashes = (text: string): string => {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '/') end -= 1;
+  return text.slice(0, end);
+};
+
 /** Address that starts the provider sign-in. It is a full-page navigation, not an XHR. */
 export const ssoStartUrl = (provider: SsoProviderId, redirect?: string): string => {
-  const base = `${API_URL.replace(/\/+$/, '')}/auth/sso/${provider}/start`;
+  const base = `${trimTrailingSlashes(API_URL)}/auth/sso/${provider}/start`;
   return redirect ? `${base}?redirect=${encodeURIComponent(redirect)}` : base;
 };

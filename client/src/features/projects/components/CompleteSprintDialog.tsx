@@ -67,9 +67,9 @@ const CompleteSprintDialog = ({ open, onOpenChange, sprint, openTaskCount, plann
           {plannedSprints.map(planned => (
             <label key={planned._id} className={optionClass}>
               <input type="radio" name="move-open-to" value={planned._id} checked={target === planned._id} onChange={() => setTarget(planned._id)} className="size-4 accent-blue-600" />
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{planned.name}</span>
-                <span className="block text-xs text-slate-600">{formatSprintRange(planned)}</span>
+              <span className="block min-w-0 truncate font-medium">
+                {planned.name}
+                <span className="block text-xs font-normal text-slate-600">{formatSprintRange(planned)}</span>
               </span>
             </label>
           ))}

@@ -40,21 +40,21 @@ export const ipv4ToInt = (value: string): number | null => {
 };
 
 const IPV4_BLOCKS: readonly [string, number][] = [
-  ['0.0.0.0', 8],
-  ['10.0.0.0', 8],
-  ['100.64.0.0', 10],
-  ['127.0.0.0', 8],
-  ['169.254.0.0', 16],
-  ['172.16.0.0', 12],
-  ['192.0.0.0', 24],
-  ['192.0.2.0', 24],
-  ['192.88.99.0', 24],
-  ['192.168.0.0', 16],
-  ['198.18.0.0', 15],
-  ['198.51.100.0', 24],
-  ['203.0.113.0', 24],
-  ['224.0.0.0', 4],
-  ['240.0.0.0', 4],
+  ['0.0.0.0', 8], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['10.0.0.0', 8], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['100.64.0.0', 10], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['127.0.0.0', 8], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['169.254.0.0', 16], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['172.16.0.0', 12], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['192.0.0.0', 24], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['192.0.2.0', 24], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['192.88.99.0', 24], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['192.168.0.0', 16], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['198.18.0.0', 15], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['198.51.100.0', 24], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['203.0.113.0', 24], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['224.0.0.0', 4], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
+  ['240.0.0.0', 4], // NOSONAR S1313 SSRF block-list of private/reserved IPv4 ranges, not a configured endpoint
 ];
 
 const inIpv4Block = (address: number, base: number, prefix: number): boolean => {

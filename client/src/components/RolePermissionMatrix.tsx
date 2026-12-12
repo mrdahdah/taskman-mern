@@ -50,7 +50,7 @@ const RolePermissionMatrix = ({
     <div
       role="region"
       aria-label={t('matrix.label')}
-      tabIndex={0}
+      tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
       onScroll={handleScroll}
       data-scrolled-x={scrolled.x}
       data-scrolled-y={scrolled.y}

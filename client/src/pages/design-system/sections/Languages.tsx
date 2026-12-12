@@ -56,7 +56,7 @@ const PluralTable = () => {
           <span key="l">Keys to write</span>,
           ...rules.map(item => (
             <code key={item.language} className="font-mono text-xs">
-              {item.rules.resolvedOptions().pluralCategories.slice().sort().map(category => `_${category}`).join(' ')}
+              {item.rules.resolvedOptions().pluralCategories.slice().sort((a, b) => a.localeCompare(b)).map(category => `_${category}`).join(' ')}
             </code>
           )),
         ],

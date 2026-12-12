@@ -22,6 +22,7 @@
     "test:e2e": "pnpm --filter client test:e2e",
     "test:coverage": "pnpm --filter server test:coverage:all && pnpm --filter client test:coverage",
     "test:perf": "node tests/performance/load-test.mjs",
-    "scan:zap": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/security/zap-scan.ps1"
+    "scan:zap": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/security/zap-scan.ps1",
+    "ci:local": "node scripts/ci-local.mjs"
   }
 }
