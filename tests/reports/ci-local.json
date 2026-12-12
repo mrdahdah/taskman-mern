@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-12T18:26:28.506Z",
+  "commit": "6957ff0",
+  "passed": true,
+  "steps": [
+    {
+      "job": "Dependency audit",
+      "step": "pnpm install --frozen-lockfile",
+      "ok": true,
+      "seconds": 2,
+      "summary": ""
+    },
+    {
+      "job": "Dependency audit",
+      "step": "pnpm audit --prod --audit-level high",
+      "ok": true,
+      "seconds": 2,
+      "summary": "No known vulnerabilities found"
+    },
+    {
+      "job": "Dependency audit",
+      "step": "pnpm audit --audit-level moderate",
+      "ok": true,
+      "seconds": 2,
+      "summary": "No known vulnerabilities found"
+    },
+    {
+      "job": "Server (typecheck, test, build)",
+      "step": "pnpm typecheck",
+      "ok": true,
+      "seconds": 101,
+      "summary": ""
+    },
+    {
+      "job": "Server (typecheck, test, build)",
+      "step": "pnpm test",
+      "ok": true,
+      "seconds": 23,
+      "summary": "Test Suites: 70 passed, 70 total · Tests:       840 passed, 840 total"
+    },
+    {
+      "job": "Server (typecheck, test, build)",
+      "step": "pnpm test:integration (real MongoDB)",
+      "ok": true,
+      "seconds": 637,
+      "summary": "Test Suites: 48 passed, 48 total · Tests:       815 passed, 815 total"
+    },
+    {
+      "job": "Server (typecheck, test, build)",
+      "step": "pnpm build",
+      "ok": true,
+      "seconds": 48,
+      "summary": ""
+    },
+    {
+      "job": "Client (typecheck, lint, test, build)",
+      "step": "pnpm typecheck",
+      "ok": true,
+      "seconds": 100,
+      "summary": ""
+    },
+    {
+      "job": "Client (typecheck, lint, test, build)",
+      "step": "pnpm lint",
+      "ok": true,
+      "seconds": 95,
+      "summary": ""
+    },
+    {
+      "job": "Client (typecheck, lint, test, build)",
+      "step": "pnpm test",
+      "ok": true,
+      "seconds": 242,
+      "summary": "Test Suites: 225 passed, 225 total · Tests:       2149 passed, 2149 total"
+    },
+    {
+      "job": "Client (typecheck, lint, test, build)",
+      "step": "pnpm build",
+      "ok": true,
+      "seconds": 85,
+      "summary": "\u001b[32m✓ built in 6.60s\u001b[39m"
+    }
+  ]
+}

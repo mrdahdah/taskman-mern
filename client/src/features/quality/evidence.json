@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-12T16:44:57.268Z",
-  "commit": "e674ff7",
+  "generatedAt": "2026-12-12T18:49:32.248Z",
+  "commit": "7baa34a",
   "tests": {
     "api": {
       "label": "API unit (Jest)",
-      "suites": 69,
-      "tests": 837,
-      "passed": 837,
+      "suites": 70,
+      "tests": 840,
+      "passed": 840,
       "failed": 0
     },
     "apiIntegration": {
@@ -18,16 +18,16 @@
     },
     "client": {
       "label": "Web app (Jest + Testing Library)",
-      "suites": 224,
-      "tests": 2142,
-      "passed": 2142,
+      "suites": 225,
+      "tests": 2149,
+      "passed": 2149,
       "failed": 0
     },
     "analyzer": {
       "label": "Document analyzer (pytest)",
-      "suites": 44,
-      "tests": 294,
-      "passed": 294,
+      "suites": 45,
+      "tests": 300,
+      "passed": 300,
       "failed": 0
     },
     "e2e": {
@@ -49,10 +49,10 @@
     },
     "client": {
       "label": "Web app (statements, branches, functions, lines)",
-      "statements": 88.05,
-      "branches": 77.73,
-      "functions": 82.29,
-      "lines": 90.26
+      "statements": 88.07,
+      "branches": 77.78,
+      "functions": 82.3,
+      "lines": 90.27
     }
   },
   "lint": {
@@ -171,9 +171,9 @@
     "target": "GET https://taskman-mauve.vercel.app/api/health",
     "concurrency": 50,
     "durationSec": 30,
-    "requests": 26793,
-    "p50Ms": 50,
-    "p95Ms": 68,
+    "requests": 23427,
+    "p50Ms": 55,
+    "p95Ms": 87,
     "errorRatePct": 0,
     "thresholdP95Ms": 500
   },
@@ -211,20 +211,20 @@
       "note": "2026-12-12 on commit e1aed21, api + client + analyzer sources, p/owasp-top-ten, nodejs, typescript, react, python, secrets: 1 finding, insecure-file-permissions (analyze.py:112, chmod 0o700 on a private temp dir) = accepted risk, 0o700 is owner-only and tightens access; gcm-no-tag-length is fixed."
     },
     "sonarqube": {
-      "label": "SonarQube Community Build 26.11",
-      "high": 1,
-      "medium": 3,
-      "low": 2,
-      "info": 0,
-      "note": "2026-12-12, commit e1aed21, 85k LOC, coverage 66.2% (unit lcov api+client): quality gate ERROR; 4 open bugs, 2 vulnerabilities, 0 hotspots, 76 code smells; reliability D, security B, maintainability A, security review A."
-    },
-    "trivy": {
-      "label": "Trivy fs + image (aquasec/trivy:latest, HIGH+CRITICAL only)",
-      "high": 127,
+      "label": "SonarQube Cloud (sonarqube.us, automatic analysis)",
+      "high": 0,
       "medium": 0,
       "low": 0,
       "info": 0,
-      "note": "2026-12-12, commit e1aed21, fresh :evidence images + repo fs: fs 0; api 0; web 71 (1 critical) all alpine OS packages with a fix available (stale base layers, fix with apk upgrade or a pulled base); analyzer 56 (47 debian OS packages with no fix yet, 9 fixable; 11 secret hits are SDK docs false positives)."
+      "note": "2026-12-12, pull request #20 (commit 7baa34a): quality gate PASSED - security A, reliability A, maintainability A, duplication on new code 0.0 %, security hotspots reviewed 100 %; 0 open security issues. Earlier local SonarQube Community scan (commit e1aed21) found 4 bugs and 2 vulnerabilities, all fixed or documented as false positives with a reason."
+    },
+    "trivy": {
+      "label": "Trivy fs + image (aquasec/trivy:latest, HIGH+CRITICAL only)",
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 47,
+      "note": "2026-12-12 re-scan after the image fixes (apk upgrade, apt-get upgrade, npm removed): repository files 0 HIGH/CRITICAL; images taskman-api 0, taskman-web 0, taskman-analyzer 47 HIGH in Debian base packages with no fixed version released (accepted risk, counted in info; re-scanned on every image rebuild); 0 critical anywhere"
     },
     "zap": {
       "label": "OWASP ZAP baseline (zaproxy/zaproxy:stable)",

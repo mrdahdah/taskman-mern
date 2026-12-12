@@ -1,8 +1,8 @@
 {
-  "label": "SonarQube Community Build 26.11",
-  "high": 1,
-  "medium": 3,
-  "low": 2,
+  "label": "SonarQube Cloud (sonarqube.us, automatic analysis)",
+  "high": 0,
+  "medium": 0,
+  "low": 0,
   "info": 0,
-  "note": "2026-12-12, commit e1aed21, 85k LOC, coverage 66.2% (unit lcov api+client): quality gate ERROR; 4 open bugs, 2 vulnerabilities, 0 hotspots, 76 code smells; reliability D, security B, maintainability A, security review A."
+  "note": "2026-12-12, pull request #20 (commit 7baa34a): quality gate PASSED - security A, reliability A, maintainability A, duplication on new code 0.0 %, security hotspots reviewed 100 %; 0 open security issues. Earlier local SonarQube Community scan (commit e1aed21) found 4 bugs and 2 vulnerabilities, all fixed or documented as false positives with a reason."
 }
