@@ -3,6 +3,10 @@ import mongoose from 'mongoose';
 import { requestStats } from '../utils/requestStats.js';
 import { LOGIN_LOCK_MINUTES, LOGIN_MAX_FAILURES } from '../utils/loginLockout.js';
 import { ensureReady } from '../ready.js';
+import { waitUntil } from '@vercel/functions';
+
+/** How long a brand-new instance waits for its first MongoDB connection before answering "starting". */
+const CONNECT_WAIT_MS = 1000;
 
 // Public live status for the /quality page (ISO 25010 evidence: reliability, performance, security).
 // It reveals nothing sensitive: no user data, no hostnames, no configuration values beyond the limits that the
@@ -101,10 +105,16 @@ export const statusHandler = (limits: StatusLimits) => async (req: Request, res:
   res.setHeader('Cache-Control', 'no-store');
   // A fresh serverless instance connects on its first request: give it a moment instead of reporting "degraded"
   const t0 = performance.now();
-  // Never wait for a connection: a brand-new instance starts connecting in the background and answers "starting"
-  // at once (the page polls again). Under a burst the platform opens several instances at once, and waiting for
-  // each one's first MongoDB connection is what made this endpoint slow.
-  void ensureReady().catch(() => undefined);
+  // A brand-new instance waits at most CONNECT_WAIT_MS for its first MongoDB connection, then answers "starting"
+  // (the page polls again). waitUntil keeps the connection attempt running after the response: on Vercel, work
+  // left after the response is otherwise suspended and the instance would stay "starting".
+  if (mongoose.connection.readyState !== mongoose.ConnectionStates.connected) {
+    const connecting = ensureReady().catch(() => undefined);
+    waitUntil(connecting);
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([connecting, new Promise(resolve => { timer = setTimeout(resolve, CONNECT_WAIT_MS); })]);
+    clearTimeout(timer);
+  }
   const t1 = performance.now();
   const connected = mongoose.connection.readyState === mongoose.ConnectionStates.connected;
   const pingMs = connected ? await pingDatabase() : null;
