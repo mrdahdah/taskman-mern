@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-12T20:22:06.853Z",
-  "commit": "99e8965",
+  "generatedAt": "2026-12-12T21:20:58.774Z",
+  "commit": "314a5d7",
   "tests": {
     "api": {
       "label": "API unit (Jest)",
@@ -18,9 +18,9 @@
     },
     "client": {
       "label": "Web app (Jest + Testing Library)",
-      "suites": 225,
-      "tests": 2149,
-      "passed": 2149,
+      "suites": 226,
+      "tests": 2160,
+      "passed": 2160,
       "failed": 0
     },
     "analyzer": {
@@ -50,9 +50,9 @@
     "client": {
       "label": "Web app (statements, branches, functions, lines)",
       "statements": 88.07,
-      "branches": 77.79,
-      "functions": 82.3,
-      "lines": 90.27
+      "branches": 77.8,
+      "functions": 82.31,
+      "lines": 90.28
     }
   },
   "lint": {
@@ -171,9 +171,9 @@
     "target": "GET https://taskman-mauve.vercel.app/api/health",
     "concurrency": 50,
     "durationSec": 30,
-    "requests": 26169,
-    "p50Ms": 51,
-    "p95Ms": 70,
+    "requests": 25626,
+    "p50Ms": 50,
+    "p95Ms": 85,
     "errorRatePct": 0,
     "thresholdP95Ms": 500
   },
@@ -229,10 +229,10 @@
     "zap": {
       "label": "OWASP ZAP baseline (zaproxy/zaproxy:stable)",
       "high": 0,
-      "medium": 4,
+      "medium": 2,
       "low": 1,
       "info": 6,
-      "note": "2026-12-12 passive baseline on https://taskman-mauve.vercel.app: 0 FAIL, 59 PASS, 4 medium (CSP wildcard, style-src unsafe-inline, ACAO *, SRI missing on Google Fonts), 1 low (COEP), 6 informational."
+      "note": "2026-12-12 passive baseline on https://taskman-mauve.vercel.app: 0 FAIL, 61 PASS. Fixed since the first scan: SRI missing on Google Fonts (fonts are now self-hosted), ACAO * on static files (now the app's own origin), CSP connect-src wildcards (now 'self'). Remaining by design: img-src https: (profile avatars are user-supplied https URLs) and style-src 'unsafe-inline' (React style attributes); 1 low (COEP, would block those avatars)."
     },
     "openapi": {
       "label": "OpenAPI 3.1 contract (/api/openapi.json)",
