@@ -1,0 +1,3 @@
+---
+kubeconfig_context_name: taskman-cloud
+kubeconfig_local_path: "{{ playbook_dir }}/out/kubeconfig-cloud.yaml"

@@ -1,0 +1,45 @@
+---
+- name: Update apt cache and install base packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable unattended security upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Allow SSH and the Kubernetes API from the admin range
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+    src: "{{ admin_cidr }}"
+  loop: ["22", "6443"]
+  notify: Reload ufw
+
+- name: Allow HTTP and HTTPS from anywhere
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: ["80", "443"]
+  notify: Reload ufw
+
+- name: Allow pod and service networks (k3s defaults) through the firewall
+  community.general.ufw:
+    rule: allow
+    src: "{{ item }}"
+  loop: ["10.42.0.0/16", "10.43.0.0/16"]
+  notify: Reload ufw
+
+- name: Enable ufw with default deny incoming
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming

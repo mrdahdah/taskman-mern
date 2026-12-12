@@ -4,6 +4,7 @@ import { aiPlanApi } from '../api';
 import { readPlanError } from '../lib/file';
 import { tidyPlan } from '../lib/plan';
 import { isLiveTick, mergeLiveTick, subscribePlanUpdates } from '../lib/planSocket';
+import { track } from '@/lib/observability/analytics';
 import type { AiPlan, CreatedFromPlan, PlanApiError, PlanContent, PlanUploadOptions } from '../types';
 
 export type PlanPhase = 'upload' | 'analyzing' | 'review' | 'creating';
@@ -75,6 +76,8 @@ export const useAiProjectPlan = (
 
   const planId = plan?._id;
   const planStatus = plan?.status;
+  /** Plans seen generating in this page; a finished one is reported once (opening an old plan is not a generation). */
+  const generating = useRef<Set<string>>(new Set());
   /** The server pushes plan status changes, so polling is only a fallback while that channel is down. */
   const [live, setLive] = useState(false);
 
@@ -90,6 +93,21 @@ export const useAiProjectPlan = (
     latest.current = { id: next._id, rank: STATUS_RANK[next.status] };
     return false;
   }, []);
+
+  useEffect(() => {
+    if (!plan || !planId) return;
+    if (planStatus === 'queued' || planStatus === 'running') generating.current.add(planId);
+    else if (planStatus === 'ready' && generating.current.delete(planId)) {
+      const content = plan.plan;
+      track('plan_generated', {
+        engine: plan.trace?.engine ?? plan.analyzer ?? 'ai',
+        sprints: content?.sprints.length ?? 0,
+        tasks: content?.items.length ?? 0,
+        subtasks: content?.items.reduce((total, item) => total + item.subtasks.length, 0) ?? 0,
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planId, planStatus]);
 
   const applyPlan = useCallback((next: AiPlan) => {
     if (isStale(next)) return;
@@ -347,7 +365,9 @@ export const useAiProjectPlan = (
     try {
       const saved = tidyPlan(draft);
       await aiPlanApi.update(slug, plan._id, saved);
-      return await aiPlanApi.create(slug, plan._id, targetProjectId ?? null);
+      const created = await aiPlanApi.create(slug, plan._id, targetProjectId ?? null);
+      track('plan_applied', { sprints: created.counts.sprints, tasks: created.counts.tasks });
+      return created;
     } catch (err) {
       setCreateError(readPlanError(err, i18n.t('aiPlan:errors.createFailed')));
       return null;

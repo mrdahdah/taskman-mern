@@ -1,0 +1,23 @@
+---
+- name: Read the k3s kubeconfig
+  ansible.builtin.slurp:
+    src: /etc/rancher/k3s/k3s.yaml
+  register: k3s_kubeconfig_raw
+
+- name: Rewrite server and context names, then save it on the control machine
+  ansible.builtin.copy:
+    dest: "{{ kubeconfig_local_path }}"
+    mode: "0600"
+    content: >-
+      {{ k3s_kubeconfig_raw.content | b64decode
+      | regex_replace('https://127\.0\.0\.1:6443', 'https://' ~ ansible_host ~ ':6443')
+      | regex_replace('(?m)^(\s*(?:name|cluster|user|current-context):\s*)default\s*$', '\1' ~ kubeconfig_context_name)
+      | regex_replace('(?m)^(\s*name:\s*)default\s*$', '\1' ~ kubeconfig_context_name) }}
+  delegate_to: localhost
+  become: false
+
+- name: Show how to use the kubeconfig
+  ansible.builtin.debug:
+    msg: >-
+      kubeconfig saved to {{ kubeconfig_local_path }} (context {{ kubeconfig_context_name }}).
+      Set kubeconfig_path to it and kube_context = "{{ kubeconfig_context_name }}" in deploy/terraform/envs/cloud.tfvars.

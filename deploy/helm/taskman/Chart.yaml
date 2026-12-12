@@ -1,0 +1,6 @@
+apiVersion: v2
+name: taskman
+description: TaskMan (API, web app, document analyzer, MongoDB replica set) with optional monitoring
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

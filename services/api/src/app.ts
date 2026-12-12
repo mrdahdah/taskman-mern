@@ -16,6 +16,8 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import integrationRoutes from './routes/integrationRoutes.js';
 import ssoRoutes from './routes/ssoRoutes.js';
 import { ensureReady } from './ready.js';
+import { initSentry } from './observability/sentry.js';
+import { metricsHandler, metricsMiddleware } from './utils/metrics.js';
 import { registerFlowTracking } from './utils/flow/register.js';
 import { registerAutomations } from './utils/automation/register.js';
 import { registerWebhooks } from './utils/webhooks/register.js';
@@ -49,11 +51,18 @@ app.use((req, res, next) => {
     if (!res.headersSent) res.setHeader('Server-Timing', `ready;dur=${readyMs.toFixed(1)}, app;dur=${(performance.now() - started).toFixed(1)}`);
     return writeHead(...args);
   }) as typeof res.writeHead;
+  // Probes and the metrics scrape answer without waiting for the database; connecting continues in the background
+  if (req.path === '/metrics' || req.path === '/api/health' || req.path === '/api/health/ready') {
+    ensureReady().catch(() => undefined);
+    return next();
+  }
   ensureReady().then(() => {
     readyMs = performance.now() - started;
     next();
   }, next);
 });
+
+app.use(metricsMiddleware);
 
 // Behind a reverse proxy (Render, Railway, Nginx) so rate limiting sees real client IPs
 if (config.trustProxy > 0) {
@@ -163,6 +172,15 @@ app.get('/api/health', (_req: Request, res: Response) => {
     version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
   });
 });
+
+app.get('/api/health/ready', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not-ready' });
+});
+
+// Prometheus scrape (404 unless METRICS_ENABLED=true)
+app.get('/metrics', metricsHandler);
 
 // ============================================================
 // 6. Mount routers

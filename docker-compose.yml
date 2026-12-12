@@ -1,0 +1,55 @@
+# Quick local run without Kubernetes: docker compose up --build
+# Set the secrets in your shell or a compose .env (not committed); the defaults below are local placeholders.
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }\" | grep -q 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  analyzer:
+    build: services/document-analyzer
+    environment:
+      DOCUMENT_ANALYZER_TOKEN: ${DOCUMENT_ANALYZER_TOKEN:-local-analyzer-token-change-me-0123456789abcdef}
+    ports: ["8000:8000"]
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    depends_on:
+      mongo: { condition: service_healthy }
+      analyzer: { condition: service_started }
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      MONGO_URI: mongodb://mongo:27017/task-man?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (openssl rand -hex 32)}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      CORS_ORIGIN: ${CLIENT_URL:-http://localhost:8080}
+      TRUST_PROXY: "1"
+      METRICS_ENABLED: "true"
+      DOCUMENT_ANALYZER_URL: http://analyzer:8000
+      DOCUMENT_ANALYZER_TOKEN: ${DOCUMENT_ANALYZER_TOKEN:-local-analyzer-token-change-me-0123456789abcdef}
+    ports: ["5000:5000"]
+
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+      args:
+        VITE_API_URL: /api
+    environment:
+      # nginx proxies /api (and the socket) to the api service; unset in Kubernetes, where the ingress does it
+      API_UPSTREAM: http://api:5000
+    depends_on: [api]
+    ports: ["8080:8080"]
+
+volumes:
+  mongo-data:

@@ -1,0 +1,15 @@
+# Copy to cloud.tfvars and fill in. cloud.tfvars is gitignored.
+environment    = "cloud"
+kube_context   = "taskman-cloud"      # created by deploy/ansible, or your managed cluster context
+kubeconfig_path = "../ansible/out/kubeconfig-cloud.yaml" # relative to deploy/terraform (terraform runs there); or an absolute path
+image_registry = "ghcr.io/<github-user>"
+host           = "taskman.example.com" # DNS A record -> the Traefik LoadBalancer IP
+grafana_host   = "grafana.example.com"
+storage_class  = ""                    # empty = provider default StorageClass
+
+# Many managed clusters (GKE, AKS, EKS add-on, DOKS) already ship metrics-server.
+enable_metrics_server       = false
+metrics_server_insecure_tls = false
+traefik_service_type        = "LoadBalancer"
+dev_auto_verify             = false
+datadog_kubelet_tls_verify  = true # Datadog itself is enabled with TF_VAR_datadog_api_key, never here

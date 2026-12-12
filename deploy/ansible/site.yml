@@ -1,0 +1,9 @@
+---
+- name: Turn an Ubuntu VM into a single-node k3s cluster for the TaskMan Terraform stack
+  hosts: k3s
+  become: true
+  roles:
+    - common
+    - k3s
+    - tools
+    - fetch_kubeconfig

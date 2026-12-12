@@ -1,0 +1,191 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TaskMan on Kubernetes - Architecture</title>
+<style>
+  :root {
+    --ink: #1c1640; --muted: #5b5480; --violet: #5b3fd6; --violet-2: #7c5cf0; --lav: #efeaff; --lav-2: #e2d9ff;
+    --card: #ffffff; --line: #d9cffb; --green: #16a34a; --orange: #f05a28; --amber: #f59e0b; --pink: #f6c6da; --blue: #2563eb;
+    --code: #1e1b3a; --code-ink: #e9e5ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1600px; height: 1120px; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    background: radial-gradient(1200px 600px at 10% 0%, #f4efff 0%, #ece5ff 45%, #e6ddff 100%); padding: 22px 26px; }
+  header { display: flex; align-items: center; gap: 18px; background: linear-gradient(90deg, #3b2a9e, #5b3fd6 55%, #7c5cf0);
+    color: #fff; border-radius: 22px; padding: 14px 26px; box-shadow: 0 8px 24px rgba(59,42,158,.25); }
+  header .badge { width: 58px; height: 58px; border-radius: 50%; background: #fff; color: var(--violet); display: grid; place-items: center;
+    font-weight: 800; font-size: 30px; }
+  header h1 { font-size: 34px; letter-spacing: -.3px; }
+  header p { font-size: 17px; opacity: .92; margin-top: 2px; }
+  header .tags { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 520px; }
+  .tag { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-top: 16px; }
+  .panel { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(91,63,214,.08); }
+  .panel h2 { font-size: 18px; color: var(--violet); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .panel h2 .n { background: var(--violet); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-size: 14px; }
+
+  /* request path */
+  .flow { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: stretch; }
+  .entry { display: flex; flex-direction: column; gap: 8px; }
+  .box { border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 1.3; border: 1.5px solid var(--line); background: var(--lav); }
+  .box b { font-size: 14px; display: block; }
+  .browser { background: #f5f3ff; }
+  .traefik { background: #fde7f0; border-color: #f4a8c6; }
+  .arrow { text-align: center; color: var(--violet); font-weight: 800; font-size: 18px; line-height: 1; }
+  .ns { border: 2px dashed var(--violet-2); border-radius: 14px; padding: 10px; background: #faf8ff; }
+  .ns .title { font-weight: 800; color: var(--violet); font-size: 14px; margin-bottom: 8px; }
+  .svc-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .svc { background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; line-height: 1.35; }
+  .svc b { font-size: 14px; display: block; color: var(--ink); }
+  .svc .k { color: var(--muted); }
+  .db { margin-top: 8px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; }
+  .db .svc { background: #eef4ff; border-color: #bfd3ff; }
+  code, .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 700; margin: 2px 3px 0 0; }
+  .p-green { background: #dcfce7; color: #166534; } .p-violet { background: var(--lav-2); color: #3b2a9e; } .p-orange { background: #ffedd5; color: #9a3412; }
+  .p-blue { background: #dbeafe; color: #1e40af; } .p-pink { background: #fce7f3; color: #9d174d; } .p-gray { background: #eef0f4; color: #374151; }
+
+  .mon { margin-top: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mon .svc { background: #fff7ed; border-color: #fed7aa; }
+  .mon .svc.g { background: #fff4e5; }
+
+  .tf { display: grid; grid-template-columns: 1fr; gap: 6px; font-size: 13px; }
+  .tf .row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding: 4px 0; }
+  .tf .row:last-child { border-bottom: 0; }
+  .opt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .opt .svc { font-size: 12px; }
+  .cloud { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: center; font-size: 12px; }
+  .cloud .step { background: var(--lav); border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 7px; text-align: center; line-height: 1.25; }
+  .cloud .step b { display: block; font-size: 13px; }
+  .result { background: linear-gradient(135deg, #1e1b3a, #2b2360); color: #fff; border-radius: 18px; padding: 14px 18px; display: flex; gap: 18px; align-items: center; }
+  .result .ok { width: 52px; height: 52px; border-radius: 50%; background: #22c55e; display: grid; place-items: center; font-size: 30px; font-weight: 900; flex: none; }
+  .result h3 { color: #86efac; font-size: 20px; }
+  .result ul { list-style: none; display: grid; grid-template-columns: repeat(2, auto); gap: 2px 22px; font-size: 13.5px; margin-top: 4px; }
+  .result li::before { content: "✓ "; color: #86efac; font-weight: 800; }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  .foot { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">1</div>
+  <div>
+    <h1>TaskMan on Kubernetes - Technical Architecture</h1>
+    <p>One Helm chart + one Terraform stack: Docker Desktop locally, any cluster in the cloud</p>
+  </div>
+  <div class="tags">
+    <span class="tag">Docker</span><span class="tag">Kubernetes 1.34</span><span class="tag">Helm</span><span class="tag">MongoDB rs0</span>
+    <span class="tag">Probes + HPA</span><span class="tag">Prometheus</span><span class="tag">Grafana</span><span class="tag">Terraform</span>
+    <span class="tag">Sentry</span><span class="tag">PostHog</span><span class="tag">Datadog</span><span class="tag">Ansible</span>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="col">
+    <div class="panel">
+      <h2><span class="n">A</span> Request path and workloads (namespace <code>taskman</code>)</h2>
+      <div class="flow">
+        <div class="entry">
+          <div class="box browser"><b>Browser</b>http://taskman.localhost<br>http://grafana.localhost</div>
+          <div class="arrow">↓</div>
+          <div class="box traefik"><b>Traefik ingress</b>chart 43.0.1 · LoadBalancer :80<br><span class="mono">/api → api:5000</span><br><span class="mono">/ → web:8080</span><br>WebSocket upgrade for <span class="mono">/api/socket</span></div>
+          <div class="arrow">↓</div>
+          <div class="box"><b>metrics-server</b>CPU per pod → HPA<br><span class="mono">--kubelet-insecure-tls</span> (local)</div>
+        </div>
+        <div class="ns">
+          <div class="title">Deployments + Services (Helm chart deploy/helm/taskman)</div>
+          <div class="svc-row">
+            <div class="svc"><b>taskman-web</b><span class="k">nginx-unprivileged · :8080</span><br>React SPA (Vite build, VITE_API_URL=/api)<br>
+              <span class="pill p-green">live /healthz</span><span class="pill p-green">ready /healthz</span></div>
+            <div class="svc"><b>taskman-api</b><span class="k">Node 22 · Express 5 + Socket.IO · :5000</span><br>
+              <span class="pill p-green">live /api/health</span><span class="pill p-green">ready /api/health/ready</span><span class="pill p-orange">/metrics</span><br>
+              <span class="pill p-violet">HPA 1 → 5 pods @ 70% CPU</span></div>
+            <div class="svc"><b>taskman-analyzer</b><span class="k">Python 3.12 · FastAPI · :8000</span><br>Rules engine (Python plan mode)<br>
+              <span class="pill p-green">live/ready /healthz</span><span class="pill p-gray">token auth</span></div>
+          </div>
+          <div class="db">
+            <div class="svc"><b>taskman-mongodb · StatefulSet</b>mongo:7 · replica set <span class="mono">rs0</span> (change streams for the
+              Socket.IO adapter) · keyFile + root auth · headless Service · <span class="mono">rs-init</span> sidecar runs <span class="mono">rs.initiate()</span> once<br>
+              <span class="pill p-blue">PVC 2Gi (volumeClaimTemplates)</span><span class="pill p-green">mongosh ping probes</span></div>
+            <div class="svc"><b>taskman-secrets · Secret</b>jwt-secret · analyzer-token · mongo-root-password · mongo-keyfile · mongo-uri<br>
+              optional: claude-api-key · sentry-dsn · two-factor-key<br><span class="pill p-violet">generated by Terraform random_password</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">B</span> Observability (namespace <code>monitoring</code>, kube-prometheus-stack 94.5.0)</h2>
+      <div class="mon">
+        <div class="svc"><b>Prometheus</b>ServiceMonitor scrapes api <span class="mono">/metrics</span> every 15s · retention 24h<br>
+          <span class="mono">taskman_http_requests_total</span><br><span class="mono">taskman_http_request_duration_seconds</span><br><span class="mono">taskman_mongo_up</span></div>
+        <div class="svc g"><b>Grafana</b>grafana.localhost · sidecar loads ConfigMap <span class="mono">grafana_dashboard=1</span><br>
+          Dashboard "TaskMan API": req/s, p95 latency, error %, pods ready, CPU/mem per pod, HPA replicas, MongoDB up</div>
+        <div class="svc"><b>Alertmanager + PrometheusRule</b>TaskmanApiDown · TaskmanHighErrorRate (&gt;5% 5xx) · TaskmanHighLatency (p95 &gt; 1s) · TaskmanPodRestarting · TaskmanMongoDown</div>
+        <div class="svc g"><b>node-exporter + kube-state-metrics</b>node and pod health, restarts, replicas<br>
+          <span class="pill p-gray">host rootfs off on Docker Desktop</span></div>
+      </div>
+      <div class="opt" style="margin-top:8px">
+        <div class="svc"><b>Sentry (opt-in)</b>API <span class="mono">SENTRY_DSN</span> + web <span class="mono">VITE_SENTRY_DSN</span> · 5xx only · no PII, headers or bodies · lazy-loaded</div>
+        <div class="svc"><b>PostHog (opt-in)</b>web <span class="mono">VITE_POSTHOG_KEY</span> · EU host · anonymous events (plan_generated, plan_applied, sprint_reordered…) · id only, masked text</div>
+        <div class="svc"><b>Datadog (opt-in)</b><span class="mono">TF_VAR_datadog_api_key</span> → agent DaemonSet · logs, APM :8126, OpenMetrics on /metrics · unified tags env/service/version</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="panel">
+      <h2><span class="n">C</span> Terraform installs everything (deploy/terraform)</h2>
+      <div class="tf">
+        <div class="row"><span><b>random_password</b> ×5</span><span class="mono">jwt · analyzer · mongo root · keyfile · grafana</span></div>
+        <div class="row"><span><b>kubernetes_namespace</b></span><span class="mono">taskman · monitoring · traefik (+ datadog)</span></div>
+        <div class="row"><span><b>helm_release traefik</b></span><span class="mono">43.0.1</span></div>
+        <div class="row"><span><b>helm_release metrics-server</b></span><span class="mono">3.14.0</span></div>
+        <div class="row"><span><b>helm_release kube-prometheus-stack</b></span><span class="mono">94.5.0</span></div>
+        <div class="row"><span><b>helm_release taskman</b> (local chart)</span><span class="mono">depends_on CRDs + metrics</span></div>
+        <div class="row"><span><b>helm_release datadog</b> (count 0/1)</span><span class="mono">3.279.2 · only with an API key</span></div>
+        <div class="row"><span><b>Providers</b></span><span class="mono">kubernetes ~2.38 · helm ~2.17 · random ~3.7</span></div>
+        <div class="row"><span><b>Environments</b></span><span class="mono">envs/local.tfvars · envs/cloud.tfvars</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">D</span> Same stack in the cloud (provider-neutral)</h2>
+      <div class="cloud">
+        <div class="step"><b>Ansible</b>Ubuntu VM →<br>k3s v1.33</div>
+        <div class="step"><b>kubeconfig</b>out/kubeconfig-cloud.yaml<br>context taskman-cloud</div>
+        <div class="step"><b>GHCR</b>docker login ghcr.io<br>push 3 images</div>
+        <div class="step"><b>cloud.tfvars</b>host, registry,<br>storage class</div>
+        <div class="step"><b>deploy.ps1</b>-Environment cloud<br>-Registry ghcr.io/&lt;user&gt;</div>
+      </div>
+      <p class="foot">Any managed cluster (DOKS, AKS, EKS, GKE) works too: point kube_context at it and set enable_metrics_server=false where it is built in.</p>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">E</span> Secrets and safety</h2>
+      <div class="tf">
+        <div class="row"><span>Secrets live only in Terraform state + a Kubernetes Secret</span><span class="pill p-violet">never in git</span></div>
+        <div class="row"><span>Third-party keys come from the shell</span><span class="mono">$env:TF_VAR_*</span></div>
+        <div class="row"><span>/metrics is not routed by the ingress</span><span class="pill p-green">internal only</span></div>
+        <div class="row"><span>Containers run as non-root (node, nginx 101)</span><span class="pill p-green">least privilege</span></div>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="ok">✓</div>
+      <div>
+        <h3>Verified on Docker Desktop (Kubernetes v1.34.1)</h3>
+        <ul>
+          <li>4/4 TaskMan pods Running + Ready</li><li>web 200 · /api/health database up</li>
+          <li>sign-up 201 · login 200 · WebSocket 364 ms</li><li>HPA 1 → 5 pods (CPU 391% / 70%)</li>
+          <li>106,201 requests · 0 failed</li><li>Prometheus target up · 5 rules loaded</li>
+          <li>Grafana "TaskMan API" · 8 panels</li><li>terraform plan → No changes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -7,6 +7,7 @@ import { mergeCustom } from '@/features/fields/lib/fields';
 import { TIME_CHANGED_EVENT } from '@/features/time/timerStore';
 import { useLiveRefresh } from '@/features/live/hooks/useLiveRefresh';
 import { getApiErrorMessage, getApiErrorStatus, isTaskPayload, tasksApi, type UploadOptions } from '../api';
+import { track } from '@/lib/observability/analytics';
 import type { Task, TaskAttachment, TaskComment, TaskInput, TaskPatch, TaskUser } from '../types';
 
 /** How long a deleted task can be restored before the delete request is sent. */
@@ -254,6 +255,7 @@ export const useTasks = (workspaceSlug: string | undefined) => {
     try {
       const created = await tasksApi.create(workspaceSlug, input);
       setTasks(current => [...current, created]);
+      track('task_created');
       return created;
     } finally {
       busyRef.current -= 1;

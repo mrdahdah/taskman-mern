@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskman-api
+  labels:
+    {{- include "taskman.labels" . | nindent 4 }}
+    {{- include "taskman.selector" (dict "component" "api") | nindent 4 }}
+  annotations:
+    # Socket.IO long-polling needs the same pod across requests when the API runs several pods.
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+spec:
+  selector:
+    {{- include "taskman.selector" (dict "component" "api") | nindent 4 }}
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskman-api
+  labels:
+    {{- include "taskman.labels" . | nindent 4 }}
+    {{- include "taskman.selector" (dict "component" "api") | nindent 4 }}
+spec:
+  {{- if not .Values.hpa.enabled }}
+  replicas: {{ .Values.api.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "taskman.selector" (dict "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "taskman.selector" (dict "component" "api") | nindent 8 }}
+        {{- if .Values.datadog.enabled }}
+        tags.datadoghq.com/env: {{ .Values.datadog.env | quote }}
+        tags.datadoghq.com/service: taskman-api
+        tags.datadoghq.com/version: {{ .Values.image.tag | quote }}
+        {{- end }}
+      {{- if or (not .Values.existingSecret) .Values.datadog.enabled }}
+      annotations:
+        {{- if not .Values.existingSecret }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- if .Values.datadog.enabled }}
+        ad.datadoghq.com/api.checks: |
+          {
+            "openmetrics": {
+              "init_config": {},
+              "instances": [
+                {
+                  "openmetrics_endpoint": "http://%%host%%:5000/metrics",
+                  "namespace": "taskman",
+                  "metrics": ["taskman_.*"]
+                }
+              ]
+            }
+          }
+        {{- end }}
+      {{- end }}
+    spec:
+      containers:
+        - name: api
+          image: {{ include "taskman.image" (dict "root" . "name" "taskman-api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 5000 }
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: PORT, value: "5000" }
+            - { name: CLIENT_URL, value: {{ printf "http://%s" .Values.host | quote }} }
+            - { name: CORS_ORIGIN, value: {{ printf "http://%s" .Values.host | quote }} }
+            - { name: TRUST_PROXY, value: "1" }
+            - { name: DEV_AUTO_VERIFY, value: {{ .Values.api.devAutoVerify | quote }} }
+            - { name: DOCUMENT_ANALYZER_URL, value: "http://taskman-analyzer:8000" }
+            - { name: METRICS_ENABLED, value: "true" }
+            {{- if .Values.datadog.enabled }}
+            - name: DD_AGENT_HOST
+              valueFrom:
+                fieldRef: { fieldPath: status.hostIP }
+            - { name: DD_ENV, value: {{ .Values.datadog.env | quote }} }
+            - { name: DD_SERVICE, value: taskman-api }
+            - { name: DD_VERSION, value: {{ .Values.image.tag | quote }} }
+            {{- end }}
+            {{- range $k, $v := .Values.api.extraEnv }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef: { name: {{ include "taskman.secretName" . }}, key: mongo-uri }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ include "taskman.secretName" . }}, key: jwt-secret }
+            - name: DOCUMENT_ANALYZER_TOKEN
+              valueFrom:
+                secretKeyRef: { name: {{ include "taskman.secretName" . }}, key: analyzer-token }
+            - name: CLAUDE_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ include "taskman.secretName" . }}, key: claude-api-key, optional: true }
+            - name: TWO_FACTOR_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ include "taskman.secretName" . }}, key: two-factor-key, optional: true }
+            # Sentry is off unless a DSN is stored in the Secret (key sentry-dsn)
+            - name: SENTRY_DSN
+              valueFrom:
+                secretKeyRef: { name: {{ include "taskman.secretName" . }}, key: sentry-dsn, optional: true }
+            - name: SENTRY_ENVIRONMENT
+              value: {{ .Values.observability.environment | quote }}
+            - name: SENTRY_RELEASE
+              value: {{ .Values.image.tag | quote }}
+            - name: SENTRY_TRACES_SAMPLE_RATE
+              value: {{ .Values.observability.sentryTracesSampleRate | quote }}
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /api/health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+{{- if .Values.hpa.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: taskman-api
+  labels:
+    {{- include "taskman.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: taskman-api
+  minReplicas: {{ .Values.hpa.minReplicas }}
+  maxReplicas: {{ .Values.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.hpa.cpuUtilization }}
+{{- end }}

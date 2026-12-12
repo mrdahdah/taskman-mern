@@ -1,0 +1,19 @@
+TaskMan is deployed in namespace {{ .Release.Namespace }}.
+
+App:      http://{{ .Values.host }}
+API:      http://{{ .Values.host }}/api/health
+{{- if .Values.monitoring.enabled }}
+Metrics:  scraped from the API at /metrics (cluster-internal) by Prometheus; dashboard "TaskMan API" in Grafana.
+{{- end }}
+
+Useful commands:
+  kubectl get pods,svc,ingress,hpa,pvc -n {{ .Release.Namespace }}
+  kubectl logs -n {{ .Release.Namespace }} deploy/taskman-api -f
+  kubectl logs -n {{ .Release.Namespace }} taskman-mongodb-0 -c rs-init
+  kubectl rollout status -n {{ .Release.Namespace }} deploy/taskman-api
+{{- if not (contains "." .Values.host) }}
+{{- else if hasSuffix ".localhost" .Values.host }}
+
+*.localhost resolves to 127.0.0.1 in browsers. From PowerShell:
+  Invoke-WebRequest -UseBasicParsing -Headers @{Host='{{ .Values.host }}'} http://127.0.0.1/api/health
+{{- end }}

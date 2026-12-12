@@ -6,6 +6,7 @@ allowBuilds:
   '@swc/core': false
   '@parcel/watcher': false
   unrs-resolver: false
+  core-js: false
 minimumReleaseAgeExclude:
   - serialize-javascript@7.1.4
 # Security: pin patched versions of transitive dependencies flagged by `pnpm audit`.

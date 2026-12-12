@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TaskMan DevOps - Step by step with PowerShell</title>
+<style>
+  :root { --ink: #1c1640; --muted: #5b5480; --violet: #5b3fd6; --line: #d9cffb; --code: #1e1b3a; --code-ink: #ece8ff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1600px; height: 1090px; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    background: radial-gradient(1200px 600px at 90% 0%, #f4efff 0%, #ece5ff 45%, #e6ddff 100%); padding: 20px 24px; }
+  header { display: flex; align-items: center; gap: 18px; background: linear-gradient(90deg, #1e2a78, #3b2a9e 50%, #5b3fd6);
+    color: #fff; border-radius: 22px; padding: 12px 24px; box-shadow: 0 8px 24px rgba(30,42,120,.25); }
+  header .badge { width: 54px; height: 54px; border-radius: 50%; background: #fff; color: var(--violet); display: grid; place-items: center; font-weight: 800; font-size: 28px; }
+  header h1 { font-size: 32px; letter-spacing: -.3px; }
+  header p { font-size: 16px; opacity: .92; }
+  header .run { margin-left: auto; background: #0f0d24; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 8px 14px;
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 15px; color: #c4f1c4; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  .card { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 12px; box-shadow: 0 4px 12px rgba(91,63,214,.07);
+    display: flex; flex-direction: column; gap: 6px; min-height: 226px; }
+  .card .hd { display: flex; align-items: center; gap: 8px; }
+  .card .num { width: 30px; height: 30px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex: none; }
+  .card h3 { font-size: 15.5px; line-height: 1.15; }
+  .card p { font-size: 12px; color: var(--muted); line-height: 1.3; }
+  pre { background: var(--code); color: var(--code-ink); border-radius: 10px; padding: 7px 9px; font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 11px; line-height: 1.42; white-space: pre-wrap; word-break: break-word; flex: 1; }
+  pre .c { color: #8f88c7; } pre .k { color: #9cdcfe; } pre .s { color: #ffd580; }
+  .c1 .num { background: #2563eb; } .c2 .num { background: #326ce5; } .c3 .num { background: #0f1689; } .c4 .num { background: #13aa52; }
+  .c5 .num { background: #e11d48; } .c6 .num { background: #e6522c; } .c7 .num { background: #7b42bc; } .c8 .num { background: #f46800; }
+  .c9 .num { background: #362d59; } .c10 .num { background: #632ca6; } .c11 .num { background: #111; } .c12 .num { background: #012456; }
+  .bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-top: 12px; }
+  .verify { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 14px; }
+  .verify h3 { font-size: 15px; color: var(--violet); margin-bottom: 6px; }
+  .verify pre { font-size: 11.5px; }
+  .result { background: linear-gradient(135deg, #1e1b3a, #2b2360); color: #fff; border-radius: 16px; padding: 12px 16px; display: flex; gap: 14px; }
+  .result .ok { width: 46px; height: 46px; border-radius: 50%; background: #22c55e; display: grid; place-items: center; font-size: 26px; font-weight: 900; flex: none; }
+  .result h3 { color: #86efac; font-size: 18px; margin-bottom: 4px; }
+  .result table { font-size: 12.5px; border-collapse: collapse; }
+  .result td { padding: 2px 10px 2px 0; vertical-align: top; }
+  .result td:first-child { color: #c4b5fd; white-space: nowrap; }
+  .mono { font-family: "Cascadia Code", Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">2</div>
+  <div>
+    <h1>TaskMan DevOps - Step by Step with PowerShell Commands</h1>
+    <p>From the code to monitoring: every command used to build, deploy, observe and scale TaskMan</p>
+  </div>
+  <div class="run">PS&gt; .\deploy\scripts\deploy.ps1 -Environment local</div>
+</header>
+
+<div class="cards">
+  <div class="card c1"><div class="hd"><span class="num">1</span><h3>Docker - three images</h3></div>
+    <p>Multi-stage builds from the repo root; non-root runtime users.</p>
+<pre><span class="c"># API (Node 22, pnpm deploy --prod)</span>
+docker build -f services/api/Dockerfile <span class="k">-t</span> taskman-api:dev .
+<span class="c"># Web (Vite build → nginx :8080)</span>
+docker build -f client/Dockerfile <span class="k">-t</span> taskman-web:dev .
+<span class="c"># Analyzer (Python 3.12 + uv)</span>
+docker build <span class="k">-t</span> taskman-analyzer:dev services/document-analyzer
+docker images taskman-*</pre></div>
+
+  <div class="card c2"><div class="hd"><span class="num">2</span><h3>Kubernetes in Docker Desktop</h3></div>
+    <p>Settings → Kubernetes → Enable (kubeadm, v1.34). Then:</p>
+<pre>docker desktop kubernetes status
+kubectl config use-context docker-desktop
+kubectl get nodes
+<span class="c"># NAME            STATUS  ROLES</span>
+<span class="c"># docker-desktop  Ready   control-plane</span>
+kubectl cluster-info</pre></div>
+
+  <div class="card c3"><div class="hd"><span class="num">3</span><h3>Helm chart deploy/helm/taskman</h3></div>
+    <p>Deployments, Services, Ingress, Secret, StatefulSet, HPA, ServiceMonitor, rules, dashboard.</p>
+<pre>helm lint deploy/helm/taskman
+helm template t deploy/helm/taskman <span class="k">`</span>
+  --set monitoring.enabled=true <span class="k">|</span> Select-String <span class="s">'^kind:'</span>
+helm list <span class="k">-A</span>
+helm get values taskman <span class="k">-n</span> taskman</pre></div>
+
+  <div class="card c4"><div class="hd"><span class="num">4</span><h3>MongoDB StatefulSet + PVC</h3></div>
+    <p>mongo:7 replica set rs0, keyFile auth, 2Gi volume that survives restarts.</p>
+<pre>kubectl get statefulset,pvc <span class="k">-n</span> taskman
+kubectl exec <span class="k">-n</span> taskman taskman-mongodb-0 <span class="k">-c</span> mongodb <span class="k">--</span> bash <span class="k">-c</span> <span class="k">`</span>
+  <span class="s">'mongosh -u root -p $MONGO_INITDB_ROOT_PASSWORD --quiet --eval rs.status\(\).ok'</span>
+<span class="c"># local access (directConnection=true)</span>
+.\deploy\scripts\port-forward.ps1</pre></div>
+
+  <div class="card c5"><div class="hd"><span class="num">5</span><h3>Probes + Autoscaling (HPA)</h3></div>
+    <p>live <span class="mono">/api/health</span> · ready <span class="mono">/api/health/ready</span> · HPA 1→5 at 70% CPU.</p>
+<pre>kubectl get hpa <span class="k">-n</span> taskman
+kubectl top pods <span class="k">-n</span> taskman
+<span class="c"># load test inside the cluster, watch it scale</span>
+.\deploy\scripts\loadtest.ps1 <span class="k">-DurationSeconds</span> 180 <span class="k">-Workers</span> 64
+kubectl get pods <span class="k">-n</span> taskman <span class="k">-l</span> app.kubernetes.io/component=api</pre></div>
+
+  <div class="card c6"><div class="hd"><span class="num">6</span><h3>Prometheus metrics</h3></div>
+    <p>prom-client on <span class="mono">/metrics</span> (METRICS_ENABLED=true), scraped every 15s.</p>
+<pre>kubectl get servicemonitor,prometheusrule <span class="k">-n</span> taskman
+kubectl port-forward <span class="k">-n</span> taskman svc/taskman-api 5000:5000
+(Invoke-WebRequest http://localhost:5000/metrics).Content <span class="k">|</span>
+  Select-String <span class="s">'taskman_http_requests_total'</span>
+<span class="c"># Prometheus UI: http://localhost:9090 (port-forward.ps1)</span></pre></div>
+
+  <div class="card c7"><div class="hd"><span class="num">7</span><h3>Terraform - infrastructure as code</h3></div>
+    <p>Traefik, metrics-server, kube-prometheus-stack, TaskMan, secrets.</p>
+<pre>terraform <span class="k">-chdir=</span>deploy/terraform init
+terraform <span class="k">-chdir=</span>deploy/terraform plan <span class="k">`</span>
+  <span class="k">-var-file</span> envs/local.tfvars
+terraform <span class="k">-chdir=</span>deploy/terraform apply <span class="k">`</span>
+  <span class="k">-var-file</span> envs/local.tfvars <span class="k">-auto-approve</span>
+terraform <span class="k">-chdir=</span>deploy/terraform output</pre></div>
+
+  <div class="card c8"><div class="hd"><span class="num">8</span><h3>Grafana - dashboards + alerts</h3></div>
+    <p>Open http://grafana.localhost (user admin), dashboard "TaskMan API".</p>
+<pre>terraform <span class="k">-chdir=</span>deploy/terraform output <span class="k">-raw</span> <span class="k">`</span>
+  grafana_admin_password
+<span class="c"># or without the ingress</span>
+kubectl port-forward <span class="k">-n</span> monitoring <span class="k">`</span>
+  svc/kube-prometheus-stack-grafana 3000:80
+kubectl get ingress <span class="k">-A</span></pre></div>
+
+  <div class="card c9"><div class="hd"><span class="num">9</span><h3>Sentry + PostHog (opt-in)</h3></div>
+    <p>Off until a key is set; no PII; SDKs lazy-loaded.</p>
+<pre><span class="c"># API errors (Secret sentry-dsn)</span>
+<span class="k">$env:</span>TF_VAR_sentry_dsn = <span class="s">'https://...ingest.de.sentry.io/...'</span>
+<span class="c"># Browser keys are build args of the web image</span>
+docker build -f client/Dockerfile <span class="k">-t</span> taskman-web:dev <span class="k">`</span>
+  --build-arg VITE_SENTRY_DSN=<span class="k">$env:</span>WEB_SENTRY_DSN <span class="k">`</span>
+  --build-arg VITE_POSTHOG_KEY=<span class="k">$env:</span>POSTHOG_KEY .</pre></div>
+
+  <div class="card c10"><div class="hd"><span class="num">10</span><h3>Datadog agent (opt-in)</h3></div>
+    <p>Logs, APM (:8126) and OpenMetrics on /metrics, tagged env/service/version.</p>
+<pre><span class="k">$env:</span>TF_VAR_datadog_api_key = <span class="s">'&lt;from your shell, never committed&gt;'</span>
+<span class="k">$env:</span>TF_VAR_datadog_site = <span class="s">'datadoghq.eu'</span>
+.\deploy\scripts\deploy.ps1 <span class="k">-Environment</span> local <span class="k">-SkipBuild</span>
+kubectl get pods <span class="k">-n</span> datadog
+<span class="c"># remove: Remove-Item Env:TF_VAR_datadog_api_key; redeploy</span></pre></div>
+
+  <div class="card c11"><div class="hd"><span class="num">11</span><h3>Ansible - cloud VM → k3s</h3></div>
+    <p>Any Ubuntu VM becomes a cluster for the same Terraform (runs in a container).</p>
+<pre>Copy-Item deploy/ansible/inventory.example.ini <span class="k">`</span>
+  deploy/ansible/inventory.ini   <span class="c"># set the VM IP</span>
+.\deploy\scripts\ansible.ps1 <span class="k">-SyntaxCheck</span>
+.\deploy\scripts\ansible.ps1
+<span class="c"># → deploy/ansible/out/kubeconfig-cloud.yaml</span>
+kubectl <span class="k">--kubeconfig</span> deploy/ansible/out/kubeconfig-cloud.yaml get nodes</pre></div>
+
+  <div class="card c12"><div class="hd"><span class="num">12</span><h3>deploy.ps1 - one command</h3></div>
+    <p>Checks tools, builds images, Terraform apply, waits for rollouts, prints URLs.</p>
+<pre><span class="c"># local (Docker Desktop)</span>
+.\deploy\scripts\deploy.ps1 <span class="k">-Environment</span> local
+<span class="c"># cloud (after: docker login ghcr.io)</span>
+.\deploy\scripts\deploy.ps1 <span class="k">-Environment</span> cloud <span class="k">`</span>
+  <span class="k">-Registry</span> ghcr.io/&lt;github-user&gt;
+.\deploy\scripts\destroy.ps1 <span class="k">-Environment</span> local</pre></div>
+</div>
+
+<div class="bottom">
+  <div class="verify">
+    <h3>Verify everything (PowerShell)</h3>
+<pre>.\deploy\scripts\status.ps1                                   <span class="c"># pods, svc, ingress, hpa, pvc per namespace</span>
+Invoke-WebRequest -UseBasicParsing -Headers @{Host=<span class="s">'taskman.localhost'</span>} http://127.0.0.1/api/health   <span class="c"># PowerShell cannot resolve *.localhost; browsers can</span>
+terraform <span class="k">-chdir=</span>deploy/terraform plan <span class="k">-var-file</span> envs/local.tfvars <span class="k">-detailed-exitcode</span>   <span class="c"># exit 0 = No changes</span></pre>
+  </div>
+  <div class="result">
+    <div class="ok">✓</div>
+    <div>
+      <h3>What you get</h3>
+      <table>
+        <tr><td>App</td><td>http://taskman.localhost (web + /api + WebSocket)</td></tr>
+        <tr><td>Monitoring</td><td>http://grafana.localhost · Prometheus · Alertmanager</td></tr>
+        <tr><td>Resilience</td><td>probes restart bad pods · HPA adds pods · data on a PVC</td></tr>
+        <tr><td>Same code, any cluster</td><td>local.tfvars / cloud.tfvars · images on ghcr.io</td></tr>
+        <tr><td>Load test result</td><td>106,201 requests, 0 failed · HPA 1 → 5 api pods</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

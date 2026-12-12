@@ -71,7 +71,15 @@ export interface AnalyzerConfig {
 /** Values copied from .env.example are not credentials, even when they are long enough. */
 const isPlaceholder = (value: string): boolean => /^(replace-with-|change-me|changeme)/i.test(value.trim());
 
-/** https everywhere; http only for loopback in development. */
+/** Cluster-internal host: a single-label service name, or *.svc / *.svc.cluster.local. */
+export const isClusterInternalHost = (hostname: string): boolean => {
+  const host = hostname.toLowerCase();
+  if (!host || host === 'localhost' || host.startsWith('[')) return false;
+  if (/^\d+(\.\d+){3}$/.test(host)) return false;
+  return !host.includes('.') || host.endsWith('.svc') || host.endsWith('.svc.cluster.local');
+};
+
+/** https everywhere; http for loopback in development, and for cluster-internal service names (Kubernetes). */
 export const isAnalyzerUrlAllowed = (value: string, environment = process.env.NODE_ENV ?? 'development'): boolean => {
   if (!value) return false;
   try {
@@ -79,7 +87,7 @@ export const isAnalyzerUrlAllowed = (value: string, environment = process.env.NO
     if (url.protocol === 'https:') return true;
     if (url.protocol !== 'http:') return false;
     const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    return loopback && environment !== 'production';
+    return (loopback && environment !== 'production') || isClusterInternalHost(url.hostname);
   } catch {
     return false;
   }
