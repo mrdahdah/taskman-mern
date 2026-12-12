@@ -89,7 +89,7 @@ const PageEditor = ({
   const canSave = dirty && !saving && title.trim().length > 0 && !tooLong;
 
   return (
-    <div onKeyDown={onKeyDown} className="space-y-4">
+    <div role="presentation" onKeyDown={onKeyDown} className="space-y-4">
       {error && <Alert tone="error">{error}</Alert>}
 
       <Field label={t('wiki.title')} htmlFor={titleId} required>

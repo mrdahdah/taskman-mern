@@ -5,12 +5,24 @@ Usage: set_metadata.py <pdf>, with PDF_TITLE and PDF_AUTHOR in the environment.
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
 
 
+DOCS_DIR = Path(__file__).resolve().parents[3] / "docs"
+
+
+def checked_pdf_path(argument: str) -> str:
+    """Resolve the CLI argument and accept only a .pdf file inside the repository docs/ directory."""
+    resolved = Path(argument).resolve()
+    if resolved.suffix.lower() != ".pdf" or not resolved.is_relative_to(DOCS_DIR):
+        sys.exit(f"refusing {argument}: expected a .pdf inside {DOCS_DIR}")
+    return str(resolved)
+
+
 def main() -> None:
-    path = os.path.abspath(sys.argv[1])
+    path = checked_pdf_path(sys.argv[1])
     title = os.environ["PDF_TITLE"]
     author = os.environ["PDF_AUTHOR"]
 

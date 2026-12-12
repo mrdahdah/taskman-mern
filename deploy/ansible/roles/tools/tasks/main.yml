@@ -9,7 +9,7 @@
 - name: Make kubectl and helm use the k3s kubeconfig for all users
   ansible.builtin.copy:
     dest: /etc/profile.d/kubeconfig.sh
-    mode: "0644"
+    mode: "0644" # NOSONAR profile.d scripts must be world-readable so every login shell can source KUBECONFIG
     content: |
       export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 

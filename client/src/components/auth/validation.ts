@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_PATTERN = /^[^\s@]+@(?=[^\s@]*$)[^\s@]+\.[^\s@]{2,}$/; // the lookahead rejects bad domains at once, so the dot search never rescans the tail
 
 export const validateName = (value: string): string =>
   value.trim().length < 2 ? t('auth:validation.name') : '';

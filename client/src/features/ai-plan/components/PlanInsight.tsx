@@ -159,7 +159,7 @@ export const PlanInsight = ({ trace }: PlanInsightProps) => {
                     role="region"
                     aria-label={t('insight.thinkingLabel')}
                     hidden={!showThinking}
-                    tabIndex={0}
+                    tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
                     dir="auto"
                     className="mt-1 max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-surface-sunken p-3 text-sm text-text-subtle focus-visible:outline-2 focus-visible:outline-focus"
                   >

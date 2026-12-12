@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,13 @@ interface InlineTextProps {
 export const InlineText = ({ value, onSave, label, className, inputClassName, readOnly = false, onOpen }: InlineTextProps) => {
   const { t } = useTranslation('tasks');
   const [draft, setDraft] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const editing = draft !== null;
+
+  // Focus the field when editing starts (same behavior as autoFocus)
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
 
   const commit = () => {
     const next = draft?.trim();
@@ -50,13 +57,13 @@ export const InlineText = ({ value, onSave, label, className, inputClassName, re
   if (draft !== null) {
     return (
       <input
+        ref={inputRef}
         aria-label={label}
         value={draft}
         onChange={e => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={handleKeyDown}
         maxLength={140}
-        autoFocus
         className={cn('w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-base text-slate-900 md:text-sm outline-none focus:border-primary', inputClassName)}
       />
     );

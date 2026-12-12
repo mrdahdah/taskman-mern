@@ -150,7 +150,7 @@ ${[
   verdict('Functional suitability', allTests ? noFail : null, `${sum.passed}/${sum.tests} automated tests passed (unit, integration, component, analyzer); business rules traced in traceability.md`),
   verdict('Performance efficiency', loadPass, L ? `p95 ${L.p95Ms} ms vs ${L.thresholdP95Ms} ms, errors ${L.errorRatePct} %` : 'no load test'),
   verdict('Compatibility', null, 'Docker/Kubernetes/Vercel deployments and a documented API contract; no cross-browser matrix run'),
-  verdict('Usability', a11y ? null : null, a11y ? 'accessibility evidence present, no user study' : 'no accessibility run recorded, no user study'),
+  verdict('Usability', null, a11y ? 'accessibility evidence present, no user study' : 'no accessibility run recorded, no user study'),
   verdict('Reliability', T.apiIntegration ? T.apiIntegration.failed === 0 : null, 'integration tests on real MongoDB and defects 1-9 fixed; no long-run availability data'),
   verdict('Security', attacks.length ? failedAttacks.length === 0 && (au ? au.critical === 0 && au.high === 0 : null) : null, attacks.length ? `${attacks.length - failedAttacks.length}/${attacks.length} attacks blocked${au ? `, audit high+critical ${au.high + au.critical}` : ''}${failedAttacks.length ? '; failures listed in 5.2' : ''}` : 'no attack run'),
   verdict('Maintainability', ev.lint?.client && ev.lint?.api ? ev.lint.client.errors === 0 && ev.lint.api.errors === 0 : null, `lint/typecheck errors: web ${ev.lint?.client?.errors ?? NA}, API ${ev.lint?.api?.errors ?? NA}; coverage statements API ${pct(ev.coverage?.api?.statements)}, web ${pct(ev.coverage?.client?.statements)}`),

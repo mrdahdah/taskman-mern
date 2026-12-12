@@ -13,7 +13,7 @@ export interface CheckResult { id: string; request: string; expected: string; ac
 
 type Fetcher = typeof fetch;
 
-const base64Url = (text: string) => btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+const base64Url = (text: string) => btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/={1,2}$/, '');
 
 /** A token that claims `alg: none` and carries no signature. A correct server must refuse it. */
 export const forgedJwt = (): string =>

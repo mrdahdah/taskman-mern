@@ -21,7 +21,7 @@ export const AuditTable = ({ entries, selectedId, onSelect }: AuditTableProps) =
   <div
     role="region"
     aria-label={t('audit.table.entries')}
-    tabIndex={0}
+    tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
     className="relative max-h-[65dvh] overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
   >
     <table className="w-full min-w-[60rem] border-collapse text-start text-sm">

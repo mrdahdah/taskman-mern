@@ -64,10 +64,12 @@ export const headersVerdict = (headers: Evidence['headers']): Verdict => {
 export const accessibilityVerdict = (pages: Evidence['accessibility']): Verdict => {
   const list = values(pages);
   if (list.length === 0) return 'notMeasured';
-  const measured = list.filter(p => p.score !== null && p.violations !== null);
+  // A page counts as measured when an automated audit ran on it: axe reports violations (no score), Lighthouse a
+  // score. A score, when present, must be at least 90; serious or critical violations are a failure.
+  const measured = list.filter(p => p.violations !== null || p.score !== null);
   if (measured.length === 0) return 'notMeasured';
-  if (measured.some(p => (p.score ?? 0) < 80)) return 'fail';
-  if (measured.length < list.length || measured.some(p => (p.violations ?? 0) > 0 || (p.score ?? 0) < 90)) return 'partial';
+  if (measured.some(p => p.score !== null && p.score < 80)) return 'fail';
+  if (measured.length < list.length || measured.some(p => (p.violations ?? 0) > 0 || (p.score !== null && p.score < 90))) return 'partial';
   return 'pass';
 };
 

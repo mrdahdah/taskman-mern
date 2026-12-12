@@ -145,7 +145,7 @@ const RoadmapTimeline = ({ groups, axis, bands, markers, onOpen, onOpenMarker }:
     role="region"
     aria-label={t('roadmap.timelineLabel')}
     // Scrollable regions need a tab stop so the keyboard can scroll them
-    tabIndex={0}
+    tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
     // Time reads left to right in every language; names below use dir="auto"
     dir="ltr"
     className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white outline-none focus-visible:outline-2 focus-visible:outline-primary md:block"

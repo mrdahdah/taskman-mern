@@ -274,7 +274,7 @@ const TeamMembersPage = () => {
             }
           />
         ) : (
-          <div role="region" aria-label={t('team.membersList')} tabIndex={0} className={LIST_SCROLL}>
+          <div role="region" aria-label={t('team.membersList')} tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ className={LIST_SCROLL}>
           <ul className="divide-y divide-slate-100">
             {members.map((member) => {
               const isSelf = member.user._id === user._id;
@@ -335,7 +335,7 @@ const TeamMembersPage = () => {
               {t('team.pendingInvitations')} <span className="font-normal tabular-nums text-slate-600">({invitations.length})</span>
             </h2>
           </div>
-          <div role="region" aria-label={t('team.invitationsList')} tabIndex={0} className={LIST_SCROLL}>
+          <div role="region" aria-label={t('team.invitationsList')} tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ className={LIST_SCROLL}>
           <ul className="divide-y divide-slate-100">
             {invitations.map((inv) => (
               <li key={inv._id} className="flex items-center justify-between gap-3 px-4 py-4 hover:bg-slate-50/60 sm:px-6">

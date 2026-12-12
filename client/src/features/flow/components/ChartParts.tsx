@@ -58,7 +58,7 @@ export const ChartLegend = ({ items, className }: { items: LegendItem[]; classNa
 /** Frame for a chart: a keyboard-focusable, horizontally scrollable region so the page never overflows on phones. */
 export const ScrollFrame = ({ label, className, ...props }: ComponentProps<'div'> & { label: string }) => (
   <div
-    tabIndex={0}
+    tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
     role="group"
     aria-label={label}
     className={cn(

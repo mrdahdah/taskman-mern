@@ -12,14 +12,15 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-_ACTIONS = re.compile(r"^(?:action items?|next steps|to-?dos?|follow[- ]ups?)\s*:?\s*$", re.IGNORECASE)
-_OVERVIEW = re.compile(r"^(?:overview|summary|meeting summary)\s*:?\s*$", re.IGNORECASE)
-_TOPICS = re.compile(r"^(?:topics|key points|discussion|notes|chapters|outline|decisions)\s*:?\s*$", re.IGNORECASE)
+_ACTIONS = re.compile(r"^(?:action items?|next steps|to-?dos?|follow[- ]ups?)\s*(?::\s*)?$", re.IGNORECASE)
+_OVERVIEW = re.compile(r"^(?:overview|summary|meeting summary)\s*(?::\s*)?$", re.IGNORECASE)
+_TOPICS = re.compile(r"^(?:topics|key points|discussion|notes|chapters|outline|decisions)\s*(?::\s*)?$", re.IGNORECASE)
 # "Ghayth Khezami:", "All participants:" - a short name line that ends with a colon
 _OWNER = re.compile(r"^(?P<name>[^\n:.!?]{2,60}):\s*$")
 _BULLET = re.compile(r"^(?:[-•*–·▪◦]|\d{1,2}[.)]|\[\s?[xX ]?\s?\])\s+")
 _EVERYONE = re.compile(r"^(?:all|everyone|team|all participants|all attendees)\b", re.IGNORECASE)
-_LIST_INTRO = re.compile(r":\s+(?P<list>[^:]+,[^:]+)$")
+# The lookahead (no colon after this one) lets the list group fail at once instead of rescanning it
+_LIST_INTRO = re.compile(r":(?=[^:]*$)\s+(?P<list>[^:]+,[^:]+)$")
 
 MIN_ACTIONS = 2
 
@@ -68,7 +69,7 @@ def parse_meeting(text: str) -> Meeting | None:
         return None
 
     title = next((line.strip() for line in lines if line.strip()), "")
-    title = re.split(r"\s+[-–—]\s+", title, maxsplit=1)[0].strip()
+    title = re.split(r"(?<!\s)\s+[-–—]\s+", title, maxsplit=1)[0].strip()
     overview_at = next((n for n, line in enumerate(lines[:start]) if _OVERVIEW.match(line.strip())), None)
     overview = " ".join(
         line.strip() for line in lines[(overview_at + 1) if overview_at is not None else start : start] if line.strip()
@@ -95,7 +96,7 @@ def parse_meeting(text: str) -> Meeting | None:
 
 def _title_of(text: str) -> str:
     """The action without its aside: "Push updated work (requested by Ghayth)" -> "Push updated work"."""
-    short = re.split(r"\s+\(|:\s", text, maxsplit=1)[0].strip()
+    short = re.split(r"(?<!\s)\s+\(|:\s", text, maxsplit=1)[0].strip()
     return short if len(short) >= 12 else text
 
 

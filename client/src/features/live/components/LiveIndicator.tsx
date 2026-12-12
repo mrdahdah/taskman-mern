@@ -40,9 +40,8 @@ const LiveIndicator = ({ className }: { className?: string }) => {
 
   return (
     <TooltipHint label={label} side="bottom">
-      <span
-        tabIndex={0}
-        role="img"
+      <button
+        type="button"
         aria-label={label}
         data-state={state}
         className={cn(
@@ -52,7 +51,7 @@ const LiveIndicator = ({ className }: { className?: string }) => {
       >
         <span aria-hidden className={cn('size-2 rounded-full', dot)} />
         <span aria-hidden className="hidden lg:inline">{state === 'reconnecting' ? t('live.reconnectingShort') : t('live.liveShort')}</span>
-      </span>
+      </button>
     </TooltipHint>
   );
 };

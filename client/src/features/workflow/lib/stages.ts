@@ -120,9 +120,18 @@ export const stagePatch = (stage: WorkflowStage, loaded: boolean): { stage: stri
 // Editing
 // ---------------------------------------------------------------------------
 
+/** Removes leading and trailing dashes without a regex (a `-+$` pattern backtracks quadratically on long dash runs). */
+const trimDashes = (text: string): string => {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === '-') start += 1;
+  while (end > start && text[end - 1] === '-') end -= 1;
+  return text.slice(start, end);
+};
+
 /** A key for a new stage: the name as a slug, made unique among `taken`. */
 export const stageKeyFor = (name: string, taken: readonly string[]): string => {
-  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, MAX_STAGE_KEY - 3) || 'stage';
+  const base = trimDashes(name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-')).slice(0, MAX_STAGE_KEY - 3) || 'stage';
   if (!taken.includes(base)) return base;
   for (let n = 2; n < 100; n += 1) {
     const candidate = `${base}-${n}`;

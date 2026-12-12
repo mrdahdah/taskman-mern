@@ -6,8 +6,9 @@ export type NoteBlock =
   | { kind: 'list'; items: string[] }
   | { kind: 'paragraph'; text: string; muted: boolean };
 
-const HEADING = /^(#{1,3})\s+(.*)$/;
-const BULLET = /^[-*]\s+(.*)$/;
+// `(?!\s)` ends the whitespace run before the text group, so the two never compete for the same characters
+const HEADING = /^(#{1,3})\s+(?!\s)(.*)$/;
+const BULLET = /^[-*]\s+(?!\s)(.*)$/;
 const ITALIC_ONLY = /^_(.+)_$/;
 
 export const parseNotesMarkdown = (markdown: string): NoteBlock[] => {
@@ -48,7 +49,7 @@ export const parseNotesMarkdown = (markdown: string): NoteBlock[] => {
   return blocks;
 };
 
-const KEYED_ITEM = /^([A-Z0-9]{2,6}-\d+)\s+(.*)$/;
+const KEYED_ITEM = /^([A-Z0-9]{2,6}-\d+)\s+(?!\s)(.*)$/;
 
 /** Splits a list item like "WEB-12 Dark mode" into its task key and title. */
 export const splitNoteItem = (text: string): { key: string; title: string } => {

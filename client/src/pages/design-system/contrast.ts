@@ -7,7 +7,7 @@ export const hexToRgb = (hex: string): Rgb => {
   const clean = hex.trim().replace(/^#/, '');
   const full = clean.length === 3 ? clean.split('').map(char => char + char).join('') : clean;
   if (!/^[0-9a-f]{6}$/i.test(full)) throw new Error(`Invalid hex color: ${hex}`);
-  const value = parseInt(full, 16);
+  const value = Number.parseInt(full, 16);
   return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
 };
 

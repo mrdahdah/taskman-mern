@@ -71,7 +71,7 @@ export const ReviewStep = ({ preview, draft }: ReviewStepProps) => {
         <h2 id="import-rows" className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-text-strong">
           {t('import.review.first', { shown: Math.min(preview.items.length, 20), total: preview.total.toLocaleString(currentLocale()) })}
         </h2>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('import.review.rowsRegion')}>
+        <div className="overflow-x-auto" tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */ role="region" aria-label={t('import.review.rowsRegion')}>
           <table className="w-full min-w-[34rem] text-start text-sm">
             <thead className="text-xs uppercase tracking-wide text-text-subtle">
               <tr>

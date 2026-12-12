@@ -2,9 +2,16 @@ import { formatRelativeTime } from '../lib/date';
 import {
   MAX_ATTACHMENT_BYTES, fileKindFromMimetype, formatFileSize, isImageMimetype, validateAttachment,
 } from '../lib/files';
-import { addLabel, collectLabels, getLabelStyle, normalizeLabel, suggestLabels } from '../lib/labels';
+import { addLabel, collectLabels, getLabelStyle, hashString, normalizeLabel, suggestLabels } from '../lib/labels';
 import { MAX_LABELS } from '../types';
 import { makeTask } from './fixtures';
+
+describe('hashString', () => {
+  it('keeps the 32-bit rolling hash results stable', () => {
+    expect(['bug', 'feature', 'frontend', 'a very long label with many characters to overflow the 32 bit range', 'é日本'].map(hashString))
+      .toEqual([97908, 979207434, 1242788334, 567217317, 1058960]);
+  });
+});
 
 describe('getLabelStyle', () => {
   it('gives the same label the same colors, ignoring case and padding', () => {

@@ -1,5 +1,6 @@
 // Builds docs/showcase/taskman-showcase.{html,png}: one infographic in the style of docs/devops/*.png.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -109,7 +110,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   fs.writeFileSync(html, showcaseHtml(data), 'utf8');
   const edge = findEdge();
   if (!edge) { console.error('[showcase] msedge.exe not found'); process.exit(1); }
-  const profile = fs.mkdtempSync(path.join(process.env.TEMP ?? '.', 'edge-shot-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-shot-'));
   if (fs.existsSync(png)) fs.rmSync(png);
   spawnSync(edge, ['--headless=new', '--disable-gpu', `--user-data-dir=${profile}`, '--hide-scrollbars', `--window-size=${W},${H}`, `--screenshot=${png}`, pathToFileURL(html).href], { stdio: 'inherit', timeout: 120000 });
   fs.rmSync(profile, { recursive: true, force: true });

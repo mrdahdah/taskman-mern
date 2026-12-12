@@ -125,3 +125,13 @@ describe('live status of a cold instance', () => {
     expect(liveReliabilityVerdict(parsed)).toBe('partial');
   });
 });
+
+describe('accessibility verdict from axe (violations, no score)', () => {
+  it('passes when every audited page has zero violations, and is partial with violations', async () => {
+    const { accessibilityVerdict } = await import('../lib/verdict');
+    expect(accessibilityVerdict({ '/': { score: null, violations: 0 }, '/login': { score: null, violations: 0 } })).toBe('pass');
+    expect(accessibilityVerdict({ '/': { score: null, violations: 2 } })).toBe('partial');
+    expect(accessibilityVerdict({ '/': { score: 70, violations: 0 } })).toBe('fail');
+    expect(accessibilityVerdict({ '/': { score: null, violations: null } })).toBe('notMeasured');
+  });
+});

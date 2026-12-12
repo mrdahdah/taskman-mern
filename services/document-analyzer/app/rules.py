@@ -178,14 +178,32 @@ _HINT_LOW = re.compile(
     _I,
 )
 
-_MD_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+_MD_HEADING = re.compile(r"^(#{1,6})\s+(?!\s)(.+)$")
+
+
+def _md_heading(stripped: str) -> tuple[int, str] | None:
+    """A Markdown heading as (level, text) with its optional closing "#" run removed.
+
+    Done in code rather than with a lazy pattern with overlapping blank and "#" runs, which backtracks
+    quadratically; the text is the shortest non-empty prefix whose rest is only blanks then "#".
+    """
+    match = _MD_HEADING.match(stripped)
+    if not match:
+        return None
+    body = match.group(2)
+    end = len(body)
+    while end > 0 and body[end - 1] == "#":
+        end -= 1
+    while end > 0 and body[end - 1].isspace():
+        end -= 1
+    return len(match.group(1)), body[:end] or body[:1]
 _NUM_HEADING = re.compile(r"^(?P<num>\d{1,2}(?:\.\d{1,2})+\.?|\d{1,2})\s+(?P<text>\S.*)$")
 _BULLET = re.compile(
     r"^(?P<indent>[ \t]*)(?P<marker>[-*•◦▪▫‣∙·●○■□–—✓✔☐☑►▸+]|\d{1,3}[.)]|[A-Za-z][.)]|"
     r"\((?:\d{1,3}|[A-Za-z]|[ivxlcdmIVXLCDM]+)\)|[ivxIVX]+[.)])\s+(?P<text>\S.*)$"
 )
 _PAGE_NUMBER = re.compile(
-    r"^\s*(?:[-–—]\s*)?(?:page|p\.|صفحة)?\s*\d{1,4}(?:\s*(?:/|of|sur|من)\s*\d{1,4})?\s*(?:[-–—])?\s*$", _I
+    r"^\s*(?:[-–—]\s*)?(?:(?:page|p\.|صفحة)\s*)?\d{1,4}(?:\s*(?:/|of|sur|من)\s*\d{1,4})?\s*(?:[-–—]\s*)?$", _I
 )
 _ID_PREFIX = re.compile(r"^(?:[A-Z]{1,5}[-_]?\d+(?:\.\d+)*|\d+(?:\.\d+){1,4})[:.)\s-]+(?=\S)")
 _METADATA = re.compile(r"^(?:version|author|date|status|owner|auteur|المؤلف|التاريخ|الإصدار)\s*[:：]", _I)
@@ -246,7 +264,7 @@ _STORY_AR = re.compile(
     r"^(?:كـ\s*|ك\s+|بصفتي\s+)(?P<role>.+?)[،,]?\s+(?:أريد|أود|أرغب)\s+(?:في\s+|أن\s+)?(?P<want>.+?)"
     r"(?:[،,]?\s+(?:حتى|لكي|كي)\s+(?P<so>.+?))?[.!؟]?$"
 )
-_SO_THAT = re.compile(r"\s(?:so that|afin (?:de|d[’']|que)|حتى|لكي)\s*(?P<so>.+)$", _I)
+_SO_THAT = re.compile(r"\s(?:so that|afin (?:de|d[’']|que)|حتى|لكي)\s*(?P<so>(?!\s).+|[^\S\n])$", _I)
 
 _SUBJECT_EN = re.compile(
     r"^(?:(?:the|a|an|all|each|every|any)\s+)?(?:[\w'-]+\s+){0,3}?"
@@ -412,7 +430,7 @@ _CODE_START = re.compile(
     r"type\s+\w+\s*=|model\s+\w+\s*\{|for\s*\(|if\s*\(|while\s*\(|return\b|throw\b|try\s*\{|\}|\)|\]|</?\w+>|\$\{)"
 )
 _CODE_ANY = re.compile(
-    r"=>|\w\.\w+\(|\bz\.\w+|\bthis\.\w+|\bawait\b|\s//\s|<[A-Z]\w*>|^[A-Z][A-Z0-9_]{2,}=\S|\$\{|\{[^}]*:[^}]*\}"
+    r"=>|\w\.\w+\(|\bz\.\w+|\bthis\.\w+|\bawait\b|\s//\s|<[A-Z]\w*>|^[A-Z][A-Z0-9_]{2,}=\S|\$\{|\{[^}:]*:[^}]*\}"
 )
 _CONTEXT = re.compile(
     r"^(?:.*\bscope\b.*|product flow\b.*|about\b.*|recommended\b.*)$",
@@ -426,7 +444,7 @@ _R4_STOP = re.compile(
     _I,
 )
 _SECTION_WORD = re.compile(r"^\s*(?:section|chapter|part|chapitre|partie)\b", _I)
-_BARE_SECTION = re.compile(r"^\s*(?:(?:section|chapter|part|chapitre|partie)\s+)?(\d{1,2})\s*[.)]?\s*$", _I)
+_BARE_SECTION = re.compile(r"^\s*(?:(?:section|chapter|part|chapitre|partie)\s+)?(\d{1,2})\s*(?:[.)]\s*)?$", _I)
 _INLINE_SECTION = re.compile(
     r"^\s*(?:section|chapter|part|chapitre|partie)\s+(\d{1,2})\s*[:.\-–—]\s*(\S.*)$", _I
 )
@@ -551,7 +569,7 @@ def _title_of(text: str, story: tuple[str, str, str | None] | None) -> str:
         let = _LET_EN.match(title)
         if let and len(title) - let.end() >= 3:
             title = title[let.end():]
-        title = re.split(r"\s+(?:so that|in order to|afin de|حتى|لكي)\s+|;", title, maxsplit=1, flags=_I)[0]
+        title = re.split(r"(?<!\s)\s+(?:so that|in order to|afin de|حتى|لكي)\s+|;", title, maxsplit=1, flags=_I)[0]
     title = title.strip().rstrip(".,;:!؟ ")
     return _clause_cut(_cap(title), PLAN_TITLE_MAX)
 
@@ -771,9 +789,9 @@ def _parse_blocks(lines: list[str], numbered: bool = False) -> list[_Block]:
         if last is not None and last.kind != "heading":
             state["content"] = True
 
-        md = _MD_HEADING.match(stripped)
+        md = _md_heading(stripped)
         if md:
-            add_heading(md.group(2), len(md.group(1)), True)
+            add_heading(md[1], md[0], True)
             continue
 
         num = _NUM_HEADING.match(stripped)
@@ -1191,7 +1209,7 @@ _FR_MODAL = re.compile(
 )
 _FR_PLURAL = {"doivent", "devront", "devraient", "peuvent", "pourront", "pourraient"}
 _AR_MODAL = re.compile(
-    r"^(?P<pre>(?:\S+\s+){0,3}?)(?:يجب|ينبغي|يمكن)\s+(?:على\s+(?P<who>\S+)\s+)?(?:(?:أن|ان)\s+)?(?P<rest>.+)$"
+    r"^(?P<pre>(?:\S+\s+){0,3}?)(?:يجب|ينبغي|يمكن)\s+(?:على\s+(?P<who>\S+)\s+)?(?:(?:أن|ان)\s+)?(?P<rest>(?!\s).+|[^\S\n])$"
 )
 _AR_FEMININE = re.compile(r"^(?:تكون|تتم|تتيح|تظهر|تعمل|تدعم|تعرض|تحفظ|ترسل|تقبل|تسمح)(?!\w)")
 _ACTION_VERBS = re.compile(
@@ -1342,7 +1360,7 @@ def _statement_fr(text: str, imperative: bool) -> str | None:
     first, _, tail = rest.partition(" ")
     conjugated = _fr_present(first, plural)
     if conjugated:
-        coordinated = re.match(r"(ou|et)\s+(\S+)(?:\s+(.*))?$", tail, _I)
+        coordinated = re.match(r"(ou|et)\s+(\S+)(?:\s+(?!\s)(.*))?$", tail, _I)
         if coordinated:
             second = _fr_present(coordinated[2], plural)
             if second is None:
@@ -1614,7 +1632,7 @@ def _component_item(candidate: _Candidate, raw: str, hint: str | None, templates
     if match is None:
         return None
     name = match["name"]
-    responsibility = re.split(r"\s+(?:Yes|No)\b", match["rest"], maxsplit=1)[0].strip()
+    responsibility = re.split(r"(?<!\s)\s+(?:Yes|No)\b", match["rest"], maxsplit=1)[0].strip()
     parts = _split_parts(responsibility)
     steps = [p for p in parts if _ACTION_VERBS.match(p) or p.split()[0].lower() in _COMPONENT_VERBS]
     structural = parts if len(parts) >= 2 and len(steps) * 2 >= len(parts) else []
@@ -2421,7 +2439,7 @@ def _roadmap_items(phases: list[Phase], items: list[dict], templates: dict[str, 
     covered = [stems(item["title"]) for item in items]
     added: list[dict] = []
     for index, phase in enumerate(phases):
-        for raw in re.split(r"\s*[,;]\s*|\s+\+\s+", phase.build or ""):
+        for raw in re.split(r"(?<!\s)\s*[,;]\s*|(?<!\s)\s+\+\s+", phase.build or ""):
             part = raw.strip(" .:-–")
             words = stems(part)
             if len(part) < 3 or not words:

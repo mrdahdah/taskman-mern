@@ -83,7 +83,7 @@ export const STRUCTURED_BACKLOG = 'structured-backlog';
 /** The analyzer read meeting notes: one task per action item, with its owner. */
 export const MEETING_NOTES = 'meeting-notes';
 
-const MEETING_ACTIONS = /^(?:action items?|next steps|to-?dos?|follow[- ]ups?)\s*:?\s*$/i;
+const MEETING_ACTIONS = /^(?:action items?|next steps|to-?dos?|follow[- ]ups?)\s*(?::\s*)?$/i;
 const MEETING_OWNER = /^[^\n:.!?]{2,60}:\s*$/;
 /** Meeting notes: an "Action items" heading followed by at least one owner line ("Ghayth Khezami:"). */
 export const looksLikeMeetingNotes = (text: string): boolean => {
@@ -97,7 +97,7 @@ export const looksLikeMeetingNotes = (text: string): boolean => {
  * (`S2-T03 | Title`) and subtask or acceptance-criteria lists. The analyzer does the real parsing.
  */
 const BACKLOG_TASK = /^[A-Z]{1,4}\d{0,3}-T?\d{1,4}\s*(?:[|｜:]|\s[-–—]\s)\s*\S/;
-const BACKLOG_LIST = /^(?:sub[- ]?tasks?|acceptance criteria)\s*:?\s*$/i;
+const BACKLOG_LIST = /^(?:sub[- ]?tasks?|acceptance criteria)\s*(?::\s*)?$/i;
 export const looksLikeBacklog = (text: string): boolean => {
   let tasks = 0;
   let lists = 0;

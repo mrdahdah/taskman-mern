@@ -68,9 +68,9 @@ const ReleaseNowDialog = ({ open, onOpenChange, release, targets, onConfirm }: R
           {targets.map(target => (
             <label key={target._id} className={optionClass}>
               <input type="radio" name="move-open-to" value={target._id} checked={choice === target._id} onChange={() => setChoice(target._id)} className="size-4 accent-blue-600" />
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{t('releases.now.moveTo', { name: target.name })}</span>
-                <span className="block text-xs text-slate-600">{formatReleaseDates(target)}</span>
+              <span className="block min-w-0 truncate font-medium">
+                {t('releases.now.moveTo', { name: target.name })}
+                <span className="block text-xs font-normal text-slate-600">{formatReleaseDates(target)}</span>
               </span>
             </label>
           ))}

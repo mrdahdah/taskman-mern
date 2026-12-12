@@ -31,7 +31,7 @@ const SecurityPipeline = ({ attacks, status }: { attacks: Attack[]; status: Live
     <div>
       <CardHeader id="pipeline-title" level={3} title={t('pipeline.title')} description={t('pipeline.intro')} />
       <section
-        aria-label={t('pipeline.caption')} tabIndex={0}
+        aria-label={t('pipeline.caption')} tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
         className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-4 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div className="min-w-[62rem]">

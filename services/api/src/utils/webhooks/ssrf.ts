@@ -25,7 +25,7 @@ const defaultLookup: LookupFn = hostname => dns.promises.lookup(hostname, { all:
 const parseIPv4 = (address: string): number[] | null => {
   const parts = address.split('.');
   if (parts.length !== 4) return null;
-  const numbers = parts.map(part => (/^\d{1,3}$/.test(part) ? Number(part) : NaN));
+  const numbers = parts.map(part => (/^\d{1,3}$/.test(part) ? Number(part) : Number.NaN));
   return numbers.some(n => Number.isNaN(n) || n > 255) ? null : numbers;
 };
 
@@ -61,7 +61,7 @@ const parseIPv6 = (input: string): number[] | null => {
   const missing = 8 - head.length - rest.length;
   if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
   const groups = [...head, ...Array(halves.length === 2 ? missing : 0).fill('0'), ...rest];
-  const numbers = groups.map(group => (/^[0-9a-f]{1,4}$/.test(group) ? parseInt(group, 16) : NaN));
+  const numbers = groups.map(group => (/^[0-9a-f]{1,4}$/.test(group) ? Number.parseInt(group, 16) : Number.NaN));
   return numbers.length === 8 && !numbers.some(Number.isNaN) ? numbers : null;
 };
 

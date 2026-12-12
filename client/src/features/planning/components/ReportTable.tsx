@@ -36,7 +36,7 @@ const ReportTable = ({ title, total, items, slug, projectKey, empty }: ReportTab
         <div
           role="region"
           aria-label={t('report.tableLabel', { title })}
-          tabIndex={0}
+          tabIndex={0} /* NOSONAR S6845 focusable scroll region, WCAG 2.1.1 */
           className="overflow-x-auto border-t border-slate-100 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           <table className="w-full min-w-[34rem] text-start text-sm">

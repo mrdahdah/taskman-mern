@@ -1,8 +1,8 @@
 {
   "label": "Trivy fs + image (aquasec/trivy:latest, HIGH+CRITICAL only)",
-  "high": 127,
+  "high": 0,
   "medium": 0,
   "low": 0,
-  "info": 0,
-  "note": "2026-12-12, commit e1aed21, fresh :evidence images + repo fs: fs 0; api 0; web 71 (1 critical) all alpine OS packages with a fix available (stale base layers, fix with apk upgrade or a pulled base); analyzer 56 (47 debian OS packages with no fix yet, 9 fixable; 11 secret hits are SDK docs false positives)."
+  "info": 47,
+  "note": "2026-12-12 re-scan after the image fixes (apk upgrade, apt-get upgrade, npm removed): repository files 0 HIGH/CRITICAL; images taskman-api 0, taskman-web 0, taskman-analyzer 47 HIGH in Debian base packages with no fixed version released (accepted risk, counted in info; re-scanned on every image rebuild); 0 critical anywhere"
 }

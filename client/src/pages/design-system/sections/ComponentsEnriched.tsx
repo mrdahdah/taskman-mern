@@ -404,7 +404,7 @@ export const HoverCardDoc = () => (
           </HoverCardContent>
         </HoverCard>
         <HoverCard>
-          <HoverCardTrigger render={<span tabIndex={0} className="rounded font-mono text-xs tabular-nums text-slate-500 outline-none focus-visible:outline-2 focus-visible:outline-focus" />}>
+          <HoverCardTrigger render={<button type="button" className="cursor-default rounded font-mono text-xs tabular-nums text-slate-500 outline-none focus-visible:outline-2 focus-visible:outline-focus" />}>
             WEB-12
           </HoverCardTrigger>
           <HoverCardContent width="md">
