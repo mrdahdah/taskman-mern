@@ -19,14 +19,27 @@ const PING_CACHE_MS = 5000;
 let lastPing: { at: number; value: number | null } | null = null;
 let pingInFlight: Promise<number | null> | null = null;
 
-const pingDatabase = (): Promise<number | null> => {
-  if (lastPing && Date.now() - lastPing.at < PING_CACHE_MS && lastPing.value !== null) return Promise.resolve(lastPing.value);
+/** How old a successful ping may be before it is no longer shown at all (the database is then pinged again first) */
+const PING_MAX_AGE_MS = 60_000;
+
+const refreshPing = (): Promise<number | null> => {
   pingInFlight ??= measurePing().then(value => {
     lastPing = { at: Date.now(), value };
     pingInFlight = null;
     return value;
   });
   return pingInFlight;
+};
+
+// Stale-while-revalidate: answer with the last successful ping at once and refresh it in the background when it is
+// older than PING_CACHE_MS. Only the first status call of an instance (or one after a failure) waits for a ping.
+const pingDatabase = (): Promise<number | null> => {
+  const age = lastPing ? Date.now() - lastPing.at : Infinity;
+  if (lastPing?.value != null && age < PING_MAX_AGE_MS) {
+    if (age >= PING_CACHE_MS) void refreshPing();
+    return Promise.resolve(lastPing.value);
+  }
+  return refreshPing();
 };
 
 export interface StatusLimits { api: number; auth: number; sensitive: number; windowMinutes: number }
