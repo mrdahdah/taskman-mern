@@ -238,7 +238,7 @@ const Sidebar = ({ user, onLogout, children }: SidebarProps) => {
 
   useEffect(() => {
     if (!user) return;
-    (async () => {
+    void (async () => {
       await fetchWorkspaces();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps

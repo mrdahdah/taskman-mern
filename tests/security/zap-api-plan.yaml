@@ -1,0 +1,57 @@
+# OWASP ZAP Automation Framework plan: API scan of the TaskMan OpenAPI document.
+# Run: docker run --rm -v "${PWD}/docs/evidence/security:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -autorun /zap/wrk/zap-api-plan.yaml
+# (zap-scan.ps1 -Mode api-plan copies this file into the mounted folder.)
+env:
+  contexts:
+    - name: taskman-api
+      urls: ["https://taskman-mauve.vercel.app/api"]
+      includePaths: ["https://taskman-mauve.vercel.app/api/.*"]
+      excludePaths: []
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: openapi
+    parameters:
+      apiUrl: https://taskman-mauve.vercel.app/api/openapi.json
+      targetUrl: https://taskman-mauve.vercel.app/api
+      context: taskman-api
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: taskman-api
+      maxScanDurationInMins: 10
+      maxRuleDurationInMins: 2
+      policy: taskman-no-dos
+    policyDefinition:
+      defaultStrength: Low
+      defaultThreshold: Medium
+      rules:
+        # No denial-of-service style rules against the shared production deployment.
+        - { id: 40003, name: CRLF Injection, strength: Low, threshold: Off }
+        - { id: 90020, name: Remote OS Command Injection, strength: Low, threshold: Off }
+        - { id: 30001, name: Buffer Overflow, strength: Off, threshold: Off }
+        - { id: 30002, name: Format String Error, strength: Off, threshold: Off }
+        - { id: 40009, name: Server Side Include, strength: Off, threshold: Off }
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-api-report
+      reportTitle: TaskMan API scan
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-api-report
+  - type: report
+    parameters:
+      template: traditional-md
+      reportDir: /zap/wrk
+      reportFile: zap-api-report

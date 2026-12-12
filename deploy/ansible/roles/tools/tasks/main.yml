@@ -1,0 +1,28 @@
+---
+- name: Link kubectl to the k3s binary
+  ansible.builtin.file:
+    src: /usr/local/bin/k3s
+    dest: /usr/local/bin/kubectl
+    state: link
+    force: false
+
+- name: Make kubectl and helm use the k3s kubeconfig for all users
+  ansible.builtin.copy:
+    dest: /etc/profile.d/kubeconfig.sh
+    mode: "0644"
+    content: |
+      export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+- name: Check for helm
+  ansible.builtin.command: /usr/local/bin/helm version --short
+  register: helm_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install helm (pinned)
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fsSL {{ helm_install_script }} | DESIRED_VERSION='{{ helm_version }}' bash
+  args:
+    executable: /bin/bash
+  when: helm_installed.rc != 0 or helm_version not in helm_installed.stdout

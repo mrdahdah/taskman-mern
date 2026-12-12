@@ -15,6 +15,7 @@ import { createSecureToken, getBearerToken, hashToken } from '../utils/tokens.js
 import { getConfig } from '../config/env.js';
 import { findSystemRole } from '../utils/seedRoles.js';
 import { createChallenge } from '../utils/twoFactor.js';
+import { clearFailures, lockedFor, recordFailure } from '../utils/loginLockout.js';
 import type { IUser } from '../models/userModel.js';
 
 // ============================================================
@@ -283,9 +284,18 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password } = req.body;
 
+    // Per-account lockout (shared by every instance, see utils/loginLockout.ts): refuse before checking the password
+    const locked = await lockedFor(email);
+    if (locked > 0) {
+      res.setHeader('Retry-After', String(locked));
+      res.status(429).json({ message: 'Too many failed sign-ins for this account. Try again later.', retryAfterSeconds: locked });
+      return;
+    }
+
     const user = await User.findOne({ email: { $eq: String(email) } });
 
     if (user && (await user.matchPassword(password))) {
+      await clearFailures(email);
       if (!user.isVerified) {
         res.status(403).json({
           message: 'Please verify your email before logging in.',
@@ -302,6 +312,13 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
 
       res.json(await issueSession(user, req));
     } else {
+      // Unknown emails count too, so the response does not reveal which accounts exist
+      const lockedNow = await recordFailure(email);
+      if (lockedNow > 0) {
+        res.setHeader('Retry-After', String(lockedNow));
+        res.status(429).json({ message: 'Too many failed sign-ins for this account. Try again later.', retryAfterSeconds: lockedNow });
+        return;
+      }
       res.status(401).json({ message: 'Invalid email or password' });
     }
   } catch (error) {

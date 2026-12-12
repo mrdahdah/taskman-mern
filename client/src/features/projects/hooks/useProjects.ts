@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'r
 import { fetchCached, getCached, projectsKey, setCached, subscribe } from '@/lib/queryCache';
 import { getApiErrorMessage } from '@/utils/api';
 import { useLiveRefresh } from '@/features/live/hooks/useLiveRefresh';
+import { track } from '@/lib/observability/analytics';
 import { projectsApi } from '../api';
 import type { MoveOpenTo, Project, ProjectInput, ProjectPatch, Sprint, SprintInput, SprintPatch } from '../types';
 
@@ -117,6 +118,7 @@ export const useProjects = (workspaceSlug: string | undefined) => {
 
   const createProject = useCallback(async (input: ProjectInput) => {
     const project = await run(() => projectsApi.create(slug, input), i18n.t('projects:errors.create'));
+    track('project_created');
     setProjects(current => [...current, project].sort((a, b) => a.name.localeCompare(b.name)));
     return project;
   }, [run, slug, setProjects]);
@@ -167,6 +169,7 @@ export const useProjects = (workspaceSlug: string | undefined) => {
     setProjects(current => current.map(project => (project._id !== projectId
       ? project
       : { ...project, sprints: [...result.sprints].sort((a, b) => a.startDate.localeCompare(b.startDate)) })));
+    track('sprint_reordered');
     return result;
   }, [run, slug, setProjects]);
 

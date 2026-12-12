@@ -161,7 +161,7 @@ const DashboardPage = () => {
   useEffect(() => {
     if (!workspaceSlug) return;
 
-    (async () => {
+    void (async () => {
       try {
         setWorkspaceLoading(true);
         const workspaceRes = await api.get(`/workspaces/${workspaceSlug}`);

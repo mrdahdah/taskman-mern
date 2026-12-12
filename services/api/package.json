@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "seed": "tsx src/scripts/seed.ts",
     "seed:workspace": "tsx src/scripts/seedWorkspace.ts",
-    "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage --coverageReporters=text-summary --coverageReporters=lcov"
+    "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage --coverageReporters=text-summary --coverageReporters=lcov",
+    "test:coverage:all": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js -c jest.all.config.cjs --coverage --runInBand"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +21,7 @@
   "type": "module",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
+    "@sentry/node": "^11.23.0",
     "@socket.io/mongo-adapter": "^0.4.0",
     "@socket.io/mongo-emitter": "^0.2.0",
     "@vercel/functions": "^3.11.0",
@@ -32,10 +34,11 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "jszip": "^3.10.2",
-    "mongoose": "^9.12.0",
+    "mongoose": "^9.12.2",
     "multer": "^2.5.0",
     "nodemailer": "^10.3.1",
     "openai": "^7.53.0",
+    "prom-client": "^15.1.3",
     "socket.io": "^4.8.4",
     "undici": "^7.30.2",
     "unpdf": "^1.9.1",

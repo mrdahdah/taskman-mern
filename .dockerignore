@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.git
+.env*
+**/.env*
+**/coverage
+**/tmp-qa
+.vercel
+docs
+*.log
+services/document-analyzer/.venv
+**/__pycache__

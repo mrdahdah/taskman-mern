@@ -1,0 +1,26 @@
+{
+  "/": {
+    "violations": 0,
+    "serious": 0,
+    "critical": 0,
+    "rules": []
+  },
+  "/login": {
+    "violations": 0,
+    "serious": 0,
+    "critical": 0,
+    "rules": []
+  },
+  "/signup": {
+    "violations": 0,
+    "serious": 0,
+    "critical": 0,
+    "rules": []
+  },
+  "/quality": {
+    "violations": 0,
+    "serious": 0,
+    "critical": 0,
+    "rules": []
+  }
+}

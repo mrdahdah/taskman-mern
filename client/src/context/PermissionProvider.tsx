@@ -95,7 +95,7 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
   }, [workspaceSlug]);
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       await fetchPermissions();
     })();
   }, [fetchPermissions]);

@@ -261,7 +261,7 @@ const OnboardingPage = () => {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                handleNext();
+                void handleNext();
               }}
             >
               <Field

@@ -22,7 +22,7 @@ const publish = (slug: string, fields: CustomField[]) => {
 
 const load = (slug: string): Promise<void> => {
   const pending = inflight.get(slug);
-  if (pending) return pending;
+  if (pending !== undefined) return pending;
   const request = (async () => {
     try {
       publish(slug, await fieldsApi.list(slug));

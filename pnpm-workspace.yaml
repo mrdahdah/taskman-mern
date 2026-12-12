@@ -6,6 +6,7 @@ allowBuilds:
   '@swc/core': false
   '@parcel/watcher': false
   unrs-resolver: false
+  core-js: false
 minimumReleaseAgeExclude:
   - serialize-javascript@7.1.4
 # Security: pin patched versions of transitive dependencies flagged by `pnpm audit`.
@@ -32,8 +33,20 @@ overrides:
   # deepmerge is NOT here: CVE-2026-93753 has no patched release at all (npm wrongly advertises
   # 4.3.2; 4.3.1 is the newest). Like braces and sprintf-js above, it is avoided rather than pinned.
   qs: '>=6.16.1'
-  minimatch: '>=11.0.1'
-  glob: '>=14.0.2'
+  minimatch: '>=11.0.7'
+  # Advisories reported on 2026-12-12 (pnpm audit in CI): patched releases only, within the same major version
+  # (cross-spawn 8 is ESM-only and broke a CommonJS dependency of @vercel/functions at runtime).
+  # engine.io >=6.6.12: DoS via an unhandled upgrade error (behind socket.io).
+  # ws >=8.23.0: memory exhaustion via unbounded automatic pongs (behind socket.io and its client).
+  # cross-spawn >=7.1.0: command and argument injection on Windows (behind @vercel/functions tooling).
+  engine.io: '^6.6.12'
+  ws: '^8.23.0'
+  cross-spawn: '^7.1.0'
+  # Moderate advisories (CI audits all dependencies at moderate): glob ignore patterns, terser sourcemap leak,
+  # mongodb driver OIDC environment confusion (behind @socket.io/mongo-adapter).
+  terser: '^5.51.3'
+  mongodb: '^7.9.0'
+  glob: '>=14.0.6'
   # deepmerge is NOT avoided under @rollup/plugin-node-resolve: rollup's policy overrides can
   # remove a package it does not need, but this plugin calls require('deepmerge') directly, so
   # removing it there fails `vite build` while vite-plugin-pwa generates the service worker

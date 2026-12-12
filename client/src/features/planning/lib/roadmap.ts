@@ -156,7 +156,7 @@ const endOfMonth = (date: Date): Date => new Date(date.getFullYear(), date.getMo
 export const ROADMAP_LABEL_WIDTH = 224;
 
 export const buildAxis = (spans: DateSpan[], zoom: RoadmapZoom, today: Date = new Date(), minWidth = 0): RoadmapAxis => {
-  const keys = [toDateKey(today), ...spans.flatMap(span => [span.start, span.end])].map(dateKeyOf).sort();
+  const keys = [toDateKey(today), ...spans.flatMap(span => [span.start, span.end])].map(span => dateKeyOf(span)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const first = parseDateKey(keys[0]);
   const last = parseDateKey(keys[keys.length - 1]);
 

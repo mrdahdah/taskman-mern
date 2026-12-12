@@ -195,7 +195,7 @@ export const describeCustomChanges = (before: unknown, after: unknown, defs: rea
   const was = plainCustom(before);
   const now = plainCustom(after);
   const changes: IActivityChange[] = [];
-  for (const key of [...new Set([...Object.keys(was), ...Object.keys(now)])].sort()) {
+  for (const key of [...new Set([...Object.keys(was), ...Object.keys(now)])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
     const def = defs.find(item => item.key === key);
     const from = displayValue(def, was[key]);
     const to = displayValue(def, now[key]);

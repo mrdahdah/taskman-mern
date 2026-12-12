@@ -51,7 +51,7 @@ const JoinWorkspacePage = () => {
         setMessage(axiosError.response?.data?.message || t('join.failed'));
       }
     };
-    join();
+    void join();
   }, [inviteCode, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

@@ -109,7 +109,7 @@ const Body = ({ field, projectNames, onOpenChange, onSave }: Omit<FieldDialogPro
 
   // Projects the field names that no longer exist stay selectable so they can be removed
   const projectOptions = useMemo(
-    () => [...new Set([...projectNames, ...draft.projects])].sort().map(name => ({ value: name, label: name })),
+    () => [...new Set([...projectNames, ...draft.projects])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map(name => ({ value: name, label: name })),
     [projectNames, draft.projects],
   );
 

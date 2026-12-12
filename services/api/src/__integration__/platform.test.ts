@@ -99,7 +99,8 @@ describe('platform: rate limiting', () => {
   it('limits repeated login attempts per IP (429 after 20 requests)', async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 24; i++) {
-      const res = await http().post('/api/auth/login').send({ email: 'nobody@example.com', password: 'whatever-pw' });
+      // A different email each time: one email would hit the per-account lockout (5 failures) before the IP limit
+      const res = await http().post('/api/auth/login').send({ email: `nobody-${i}@example.com`, password: 'whatever-pw' });
       statuses.push(res.status);
     }
     const firstLimited = statuses.indexOf(429);
@@ -108,7 +109,7 @@ describe('platform: rate limiting', () => {
     expect(firstLimited).toBeLessThanOrEqual(20);
     expect(statuses.slice(0, firstLimited).every(status => status === 401)).toBe(true);
     expect(statuses.slice(firstLimited).every(status => status === 429)).toBe(true);
-    const res = await http().post('/api/auth/login').send({ email: 'nobody@example.com', password: 'x' });
+    const res = await http().post('/api/auth/login').send({ email: 'someone-else@example.com', password: 'x' });
     expect(res.status).toBe(429);
     expect(res.headers['ratelimit-limit'] ?? res.headers['ratelimit']).toBeDefined();
     // read-only calls on the same prefix are still served

@@ -1,0 +1,27 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: taskman
+  labels:
+    {{- include "taskman.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          # Only /api is routed to the API (WebSocket at /api/socket included); /metrics stays cluster-internal.
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: taskman-api, port: { number: 5000 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: taskman-web, port: { number: 8080 } }
+{{- end }}

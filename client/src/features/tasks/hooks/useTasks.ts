@@ -7,6 +7,7 @@ import { mergeCustom } from '@/features/fields/lib/fields';
 import { TIME_CHANGED_EVENT } from '@/features/time/timerStore';
 import { useLiveRefresh } from '@/features/live/hooks/useLiveRefresh';
 import { getApiErrorMessage, getApiErrorStatus, isTaskPayload, tasksApi, type UploadOptions } from '../api';
+import { track } from '@/lib/observability/analytics';
 import type { Task, TaskAttachment, TaskComment, TaskInput, TaskPatch, TaskUser } from '../types';
 
 /** How long a deleted task can be restored before the delete request is sent. */
@@ -127,7 +128,7 @@ export const useTasks = (workspaceSlug: string | undefined) => {
         const removed = new Set([id, ...current.filter(task => task.parent === id).map(task => task._id)]);
         return current
           .filter(task => !removed.has(task._id))
-          .map(task => [...removed].reduce(detachDependency, task));
+          .map(task => [...removed].reduce((acc, removedId) => detachDependency(acc, removedId), task));
       });
     } catch (err) {
       setError(getApiErrorMessage(err, i18n.t('tasks:errors.deleteTask')));
@@ -143,7 +144,7 @@ export const useTasks = (workspaceSlug: string | undefined) => {
   }, [setTasks]);
 
   const flushDeletes = useCallback(
-    async () => { await Promise.all([...pendingRef.current.keys()].map(commitDelete)); },
+    async () => { await Promise.all([...pendingRef.current.keys()].map(id => commitDelete(id))); },
     [commitDelete],
   );
 
@@ -254,6 +255,7 @@ export const useTasks = (workspaceSlug: string | undefined) => {
     try {
       const created = await tasksApi.create(workspaceSlug, input);
       setTasks(current => [...current, created]);
+      track('task_created');
       return created;
     } finally {
       busyRef.current -= 1;

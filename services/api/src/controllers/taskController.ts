@@ -1,3 +1,4 @@
+import { captureError } from '../observability/sentry.js';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { body, validationResult } from 'express-validator';
@@ -471,6 +472,7 @@ export const handleError = (res: Response, error: unknown, context: string) => {
     return;
   }
   console.error(`${context} error:`, error);
+  captureError(error, context);
   res.status(500).json({ message: 'Server error' });
 };
 

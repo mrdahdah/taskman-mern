@@ -40,8 +40,8 @@ export const epicProgress = (epic: Task, tasks: Task[]): EpicProgress => {
     donePoints,
     percent: byPoints ? percentOf(donePoints, points) : percentOf(done.length, items.length),
     unit: byPoints ? 'points' : 'items',
-    start: starts.reduce((min, key) => (key < min ? key : min)),
-    end: ends.reduce((max, key) => (key > max ? key : max)),
+    start: starts.reduce((min, key) => (key < min ? key : min), starts[0] ?? ''),
+    end: ends.reduce((max, key) => (key > max ? key : max), ends[0] ?? ''),
   };
 };
 

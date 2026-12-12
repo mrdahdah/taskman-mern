@@ -14,8 +14,9 @@ import {
   ChatError, findAccessibleChannel, isUserOnline, loadChatContext, postMessage, presenceDown, presenceTouch, presenceUp,
   type ChatContext,
 } from '../utils/chatService.js';
+import { broadcastViewers, markViewing, taskInWorkspace, taskViewRoom, touchViewing, unmarkViewing } from '../utils/taskPresence.js';
 import { hashToken } from '../utils/tokens.js';
-import { LIVE_HELLO, liveHello, liveMemberships, liveRoomsOf } from './liveSignals.js';
+import { LIVE_HELLO, liveHello, liveMemberships, liveRoomsOf, type LiveMembership } from './liveSignals.js';
 import { eventsCollection, hasBackplane, rooms, setLocalServer } from './publish.js';
 import { createSocketLimiter, createThrottle, isPlainObject } from './rateLimiter.js';
 
@@ -30,6 +31,7 @@ const MAX_EVENTS_PER_WINDOW = 60;
 const TYPING_INTERVAL_MS = 2_000;
 const MAX_SOCKETS_PER_USER = 10;
 const MAX_JOINED_CHANNELS = 50;
+const MAX_VIEWED_TASKS = 20;
 const MAX_PAYLOAD_BYTES = 32 * 1024;
 const MAX_TOKEN_LENGTH = 2048;
 const SWEEP_INTERVAL_MS = 30_000;
@@ -58,6 +60,10 @@ interface SocketData {
   channels: Map<string, string>;
   /** Live update rooms (`live:<workspace>:<kind>`) this member may receive, re-checked by the sweep. */
   live: string[];
+  /** Workspaces whose tasks this member may read (slug -> id), re-checked by the sweep. */
+  readable: Map<string, string>;
+  /** Tasks this socket has open ("also viewing"): task id -> workspace id. */
+  viewing: Map<string, string>;
 }
 
 const dataOf = (socket: Socket): SocketData => socket.data as SocketData;
@@ -67,6 +73,9 @@ type Ack = (response: { ok: boolean; [key: string]: unknown }) => void;
 const reply = (ack: unknown, response: { ok: boolean; [key: string]: unknown }): void => {
   if (typeof ack === 'function') (ack as Ack)(response);
 };
+
+const readableOf = (memberships: LiveMembership[]): Map<string, string> =>
+  new Map(memberships.map(membership => [membership.slug, membership.workspaceId]));
 
 const memberWorkspaceIds = async (userId: string): Promise<string[]> => {
   const workspaces = await Workspace.find({ 'members.user': new mongoose.Types.ObjectId(userId) }).select('_id').lean();
@@ -162,7 +171,7 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
         next(new Error('too many connections'));
         return;
       }
-      socket.data = { userId, name: user.name, tokenHash, workspaces: [], channels: new Map(), live: [] } satisfies SocketData;
+      socket.data = { userId, name: user.name, tokenHash, workspaces: [], channels: new Map(), live: [], readable: new Map(), viewing: new Map() } satisfies SocketData;
       next();
     } catch {
       next(new Error('unauthorized'));
@@ -257,7 +266,51 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
       reply(ack, { ok: true, message: await postMessage(found.ctx, found.channel, payload.text) });
     });
 
+    // "Also viewing" for tasks: entering and leaving go over the socket and the server keeps the row fresh (the sweep),
+    // so an open task costs no request. Same access rule as the REST routes: `tasks:read` in a workspace the person is in.
+    const stopViewing = async (taskId: string): Promise<void> => {
+      const workspace = data.viewing.get(taskId);
+      if (!workspace) return;
+      data.viewing.delete(taskId);
+      await socket.leave(taskViewRoom(taskId));
+      // Another tab of the same person may still have it open
+      const other = [...io.sockets.sockets.values()].some(candidate => candidate.id !== socket.id
+        && dataOf(candidate)?.userId === data.userId && dataOf(candidate).viewing?.has(taskId));
+      if (!other) await unmarkViewing(workspace, taskId, data.userId);
+      await broadcastViewers(workspace, taskId);
+    };
+
+    on('presence:task', async (payload, ack) => {
+      const workspace = typeof payload.slug === 'string' ? data.readable.get(payload.slug) : undefined;
+      const taskId = payload.taskId;
+      if (!workspace || typeof taskId !== 'string' || !mongoose.isValidObjectId(taskId)) {
+        reply(ack, { ok: false, error: 'not_found' });
+        return;
+      }
+      if (data.viewing.size >= MAX_VIEWED_TASKS && !data.viewing.has(taskId)) {
+        reply(ack, { ok: false, error: 'too_many_tasks' });
+        return;
+      }
+      if (!(await taskInWorkspace(workspace, taskId))) {
+        reply(ack, { ok: false, error: 'not_found' });
+        return;
+      }
+      data.viewing.set(taskId, workspace);
+      await socket.join(taskViewRoom(taskId));
+      await markViewing(workspace, taskId, data.userId);
+      await broadcastViewers(workspace, taskId);
+      reply(ack, { ok: true });
+    });
+
+    on('presence:task:leave', async (payload, ack) => {
+      if (typeof payload.taskId === 'string') await stopViewing(payload.taskId);
+      reply(ack, { ok: true });
+    });
+
     socket.on('disconnect', () => {
+      for (const taskId of [...data.viewing.keys()]) {
+        stopViewing(taskId).catch(error => console.error('task presence error:', (error as Error).message));
+      }
       const workspaces = data.workspaces;
       presenceDown(workspaces, data.userId, instance)
         .then(() => announcePresence(workspaces, data.userId))
@@ -269,6 +322,7 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
       const [workspaces, memberships] = await Promise.all([memberWorkspaceIds(data.userId), liveMemberships(data.userId)]);
       data.workspaces = workspaces;
       data.live = liveRoomsOf(memberships);
+      data.readable = readableOf(memberships);
       await socket.join([rooms.user(data.userId), ...workspaces.map(rooms.workspace), ...data.live]);
       // What changed while this browser was away (it compares and reads the feed only if it missed something)
       socket.emit(LIVE_HELLO, await liveHello(data.userId, memberships));
@@ -310,7 +364,9 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
       data.workspaces = [...current];
 
       // Live rooms follow role changes, removals and the two-factor policy
-      const live = new Set(liveRoomsOf(await liveMemberships(data.userId)));
+      const memberships = await liveMemberships(data.userId);
+      data.readable = readableOf(memberships);
+      const live = new Set(liveRoomsOf(memberships));
       for (const room of data.live) {
         if (!live.has(room)) await socket.leave(room);
       }
@@ -318,6 +374,17 @@ export const createChatServer = (httpServer: HttpServer, options: ChatServerOpti
         if (!data.live.includes(room)) await socket.join(room);
       }
       data.live = [...live];
+
+      // Tasks of a workspace this member can no longer read stop being viewed; the others stay fresh in the database
+      const allowed = new Set(data.readable.values());
+      for (const [taskId, workspace] of [...data.viewing]) {
+        if (allowed.has(workspace)) continue;
+        data.viewing.delete(taskId);
+        await socket.leave(taskViewRoom(taskId));
+        await unmarkViewing(workspace, taskId, data.userId);
+        await broadcastViewers(workspace, taskId);
+      }
+      await touchViewing(data.userId, [...data.viewing.keys()]);
 
       for (const [channelId, workspace] of [...data.channels]) {
         const key = `${data.userId}:${workspace}`;

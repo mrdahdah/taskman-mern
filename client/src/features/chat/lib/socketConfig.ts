@@ -7,6 +7,9 @@ export const POLL_INTERVAL_MS = 4000;
 /** The channel list (unread badges) refreshes this often while the socket is down. */
 export const CHANNEL_POLL_INTERVAL_MS = 20000;
 
+/** The fallback wait doubles with every poll made while the socket stays down, up to this. */
+export const CHANNEL_POLL_MAX_INTERVAL_MS = 5 * 60_000;
+
 /**
  * Reconnect attempts before the socket gives up and leaves the REST polling in charge. Unbounded
  * retries meant an unreachable server was re-dialled every 15s for as long as the tab stayed open.

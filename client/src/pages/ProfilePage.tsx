@@ -91,7 +91,7 @@ const ProfilePage = () => {
       }
     };
 
-    fetchProfile();
+    void fetchProfile();
   }, [navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showMessage = (type: 'success' | 'error', text: string) => {

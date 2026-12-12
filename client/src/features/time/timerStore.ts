@@ -70,6 +70,19 @@ export const selectWorkspace = (slug: string): void => {
   publish({ slug, timer: null, loaded: false });
 };
 
+/** Server push to the person's sockets when their running timer started, stopped or was replaced (any tab or device). */
+export const TIMER_CHANGED_EVENT = 'timer:changed';
+
+/** Applies a pushed timer, without asking the server again. Pushes for another workspace are ignored. */
+export const applyTimerPush = (push: { workspace?: string; entry?: RunningTimer | null } | undefined): void => {
+  if (!push?.workspace || push.workspace !== snapshot.slug) return;
+  const next = push.entry ?? null;
+  // The echo of this tab's own start or stop: already shown
+  if (snapshot.loaded && (snapshot.timer?._id ?? null) === (next?._id ?? null)) return;
+  setLocal(push.workspace, push.entry ?? null);
+  notifyTimeChanged();
+};
+
 /** Sets the running timer from the user's own action, without asking the server again. */
 const setLocal = (slug: string, timer: RunningTimer | null): void => {
   lastFetch = { slug, at: Date.now() };

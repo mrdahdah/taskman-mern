@@ -601,8 +601,8 @@ def _is_code_line(line: str) -> bool:
 
 def _prepare_lines(text: str) -> list[str]:
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\f", "\n\n")
-    for odd in (" ", "​", "‎", "‏"):
-        text = text.replace(odd, " " if odd == " " else "")
+    for odd in ("\u00a0", "\u200b", "\u200e", "\u200f"):
+        text = text.replace(odd, " " if odd == "\u00a0" else "")
     raw = [line.rstrip().expandtabs(4) for line in text.split("\n")]
     lines: list[str] = []
     fenced = False
@@ -2466,7 +2466,8 @@ def _import_backlogs(
             item["sprintIndex"] = None if item["sprintIndex"] is None else item["sprintIndex"] + offset
         plan["items"].extend(part["items"])
         plan["assumptions"].extend(a for a in part["assumptions"] if a not in plan["assumptions"])
-    assert plan is not None
+    if plan is None:  # explicit check: asserts are removed under python -O
+        raise RuntimeError('backlog import produced no plan')
     others = [doc for doc, backlog in zip(documents, backlogs, strict=True) if not backlog]
     if others:
         try:

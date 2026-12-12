@@ -20,6 +20,9 @@ export const setLocalServer = (server: Server | null): void => {
   local = server;
 };
 
+/** The Socket.IO server living in this process, if any (metrics). */
+export const getLocalServer = (): Server | null => local;
+
 let backplane: Promise<boolean> | null = null;
 
 /**

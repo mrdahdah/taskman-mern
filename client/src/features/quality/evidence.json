@@ -1,0 +1,272 @@
+{
+  "generatedAt": "2026-12-12T16:44:57.268Z",
+  "commit": "e674ff7",
+  "tests": {
+    "api": {
+      "label": "API unit (Jest)",
+      "suites": 69,
+      "tests": 837,
+      "passed": 837,
+      "failed": 0
+    },
+    "apiIntegration": {
+      "label": "API integration on real MongoDB (Jest + Supertest)",
+      "suites": 48,
+      "tests": 815,
+      "passed": 815,
+      "failed": 0
+    },
+    "client": {
+      "label": "Web app (Jest + Testing Library)",
+      "suites": 224,
+      "tests": 2142,
+      "passed": 2142,
+      "failed": 0
+    },
+    "analyzer": {
+      "label": "Document analyzer (pytest)",
+      "suites": 44,
+      "tests": 294,
+      "passed": 294,
+      "failed": 0
+    },
+    "e2e": {
+      "label": "End-to-end in Chromium against production (Playwright + axe)",
+      "suites": 2,
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "coverage": {
+    "api": {
+      "label": "API, unit + integration (statements, branches, functions, lines)",
+      "statements": 91.06,
+      "branches": 84.71,
+      "functions": 93.84,
+      "lines": 93.27
+    },
+    "client": {
+      "label": "Web app (statements, branches, functions, lines)",
+      "statements": 88.05,
+      "branches": 77.73,
+      "functions": 82.29,
+      "lines": 90.26
+    }
+  },
+  "lint": {
+    "client": {
+      "label": "ESLint (web)",
+      "errors": 0,
+      "warnings": 0
+    },
+    "api": {
+      "label": "TypeScript strict typecheck (API)",
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "audit": {
+    "prod": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0
+    }
+  },
+  "headers": {
+    "content-security-policy": true,
+    "strict-transport-security": true,
+    "x-frame-options": true,
+    "x-content-type-options": true,
+    "referrer-policy": true,
+    "permissions-policy": true,
+    "cross-origin-opener-policy": true
+  },
+  "attacks": [
+    {
+      "id": "A1",
+      "name": "No token on a protected route",
+      "request": "GET /api/workspaces",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "A2",
+      "name": "Forged JWT (alg none)",
+      "request": "GET /api/workspaces + Bearer alg=none",
+      "expected": "401 or 403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "A3",
+      "name": "JWT signed with a wrong secret",
+      "request": "GET /api/workspaces + Bearer HS256 (wrong key)",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "A4",
+      "name": "NoSQL operator injection on login",
+      "request": "POST /api/auth/login {\"email\":{\"$ne\":null},\"password\":{\"$ne\":null}}",
+      "expected": "400 or 401 (never 200)",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "A5",
+      "name": "Login brute force (throwaway account)",
+      "request": "POST /api/auth/login x up to 15 wrong passwords",
+      "expected": "429 by attempt 5 or 6 (lockout: 5 failures / 15 min, also unknown emails)",
+      "actual": "429 at attempt 5",
+      "pass": true
+    },
+    {
+      "id": "A6",
+      "name": "Oversized JSON body (~2 MB)",
+      "request": "POST /api/auth/login 2 MB body",
+      "expected": "413 (or 400)",
+      "actual": "413",
+      "pass": true
+    },
+    {
+      "id": "A7",
+      "name": "CORS from a hostile origin",
+      "request": "GET /api/health and OPTIONS /api/workspaces with Origin: https://evil.example",
+      "expected": "no Access-Control-Allow-Origin",
+      "actual": "GET: absent; preflight: absent",
+      "pass": true
+    },
+    {
+      "id": "A8",
+      "name": "Secret file probing",
+      "request": "GET /.env, GET /.git/config",
+      "expected": "404, no content leak",
+      "actual": "/.env -> 404; /.git/config -> 404",
+      "pass": true
+    },
+    {
+      "id": "A9",
+      "name": "XSS probe in path",
+      "request": "GET /api/workspaces/<script>alert(1)</script>/tasks",
+      "expected": "401/404, payload not reflected",
+      "actual": "401, not reflected",
+      "pass": true
+    },
+    {
+      "id": "A10",
+      "name": "Mass assignment on signup",
+      "request": "POST /api/auth/signup with role=admin,isAdmin=true,emailVerified=true",
+      "expected": "no privileged flag set in response",
+      "actual": "201, no privileged flag",
+      "pass": true
+    }
+  ],
+  "load": {
+    "tool": "autocannon-style Node load test",
+    "target": "GET https://taskman-mauve.vercel.app/api/health",
+    "concurrency": 50,
+    "durationSec": 30,
+    "requests": 26793,
+    "p50Ms": 50,
+    "p95Ms": 68,
+    "errorRatePct": 0,
+    "thresholdP95Ms": 500
+  },
+  "scans": {
+    "bandit": {
+      "label": "Bandit (python:3.12-slim, latest)",
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "note": "2026-12-12 re-run on current tree: 0 issues in services/document-analyzer/app (4611 LOC); first run had B613 and B101, since fixed."
+    },
+    "gitleaks": {
+      "label": "Gitleaks (zricethezav/gitleaks:latest, 280 commits)",
+      "high": 0,
+      "medium": 26,
+      "low": 0,
+      "info": 0,
+      "note": "2026-12-12, full git history + tree, redacted: 26 generic matches, all in test fixtures, CI test env values or committed .sdrive/ browser-profile and test artefacts; no production secret confirmed (JWT in .sdrive test token already expired)."
+    },
+    "pnpm-audit": {
+      "label": "pnpm audit --prod",
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "note": "2026-12-12 re-run after dependency overrides: 0 advisories at any severity on production dependencies (was 1 critical, 7 high, 7 moderate at first run)."
+    },
+    "semgrep": {
+      "label": "Semgrep (semgrep/semgrep:latest, 268 rules)",
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "info": 0,
+      "note": "2026-12-12 on commit e1aed21, api + client + analyzer sources, p/owasp-top-ten, nodejs, typescript, react, python, secrets: 1 finding, insecure-file-permissions (analyze.py:112, chmod 0o700 on a private temp dir) = accepted risk, 0o700 is owner-only and tightens access; gcm-no-tag-length is fixed."
+    },
+    "sonarqube": {
+      "label": "SonarQube Community Build 26.11",
+      "high": 1,
+      "medium": 3,
+      "low": 2,
+      "info": 0,
+      "note": "2026-12-12, commit e1aed21, 85k LOC, coverage 66.2% (unit lcov api+client): quality gate ERROR; 4 open bugs, 2 vulnerabilities, 0 hotspots, 76 code smells; reliability D, security B, maintainability A, security review A."
+    },
+    "trivy": {
+      "label": "Trivy fs + image (aquasec/trivy:latest, HIGH+CRITICAL only)",
+      "high": 127,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "note": "2026-12-12, commit e1aed21, fresh :evidence images + repo fs: fs 0; api 0; web 71 (1 critical) all alpine OS packages with a fix available (stale base layers, fix with apk upgrade or a pulled base); analyzer 56 (47 debian OS packages with no fix yet, 9 fixable; 11 secret hits are SDK docs false positives)."
+    },
+    "zap": {
+      "label": "OWASP ZAP baseline (zaproxy/zaproxy:stable)",
+      "high": 0,
+      "medium": 4,
+      "low": 1,
+      "info": 6,
+      "note": "2026-12-12 passive baseline on https://taskman-mauve.vercel.app: 0 FAIL, 59 PASS, 4 medium (CSP wildcard, style-src unsafe-inline, ACAO *, SRI missing on Google Fonts), 1 low (COEP), 6 informational."
+    },
+    "openapi": {
+      "label": "OpenAPI 3.1 contract (/api/openapi.json)",
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 26,
+      "note": "26 operations documented with summary, responses and required permission; 0 structural problems"
+    },
+    "docker": {
+      "label": "Docker image builds (engine 29.4.0)",
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 3,
+      "note": "3/3 images build from the repository (api, web, analyzer); Helm chart and Terraform deploy them to Kubernetes"
+    }
+  },
+  "accessibility": {
+    "/": {
+      "score": null,
+      "violations": 0
+    },
+    "/login": {
+      "score": null,
+      "violations": 0
+    },
+    "/signup": {
+      "score": null,
+      "violations": 0
+    },
+    "/quality": {
+      "score": null,
+      "violations": 0
+    }
+  }
+}

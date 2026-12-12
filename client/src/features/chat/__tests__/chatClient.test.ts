@@ -1,5 +1,5 @@
 import { chatApi } from '../api';
-import { HIDDEN_DISCONNECT_MS, MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS } from '../lib/socketConfig';
+import { CHANNEL_POLL_INTERVAL_MS, HIDDEN_DISCONNECT_MS, MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS } from '../lib/socketConfig';
 
 // A reconnect that only followed the network can rely on the events to catch the channel list up, so it
 // must not refetch the list and presence again. The fake socket lets a test connect, drop and reconnect.
@@ -249,5 +249,64 @@ describe('chatClient in a hidden tab', () => {
 
     expect(socket.close).not.toHaveBeenCalled();
     expect(socket.connect).not.toHaveBeenCalled();
+  });
+});
+
+describe('chatClient REST fallback', () => {
+  afterEach(() => {
+    client.stop();
+    jest.useRealTimers();
+  });
+
+  it('makes no periodic request while the socket is connected', async () => {
+    jest.useFakeTimers();
+    client.start('demo', 'u-ana');
+    await flush();
+    sockets[0].connected = true;
+    sockets[0].emitServer('connect');
+    await flush();
+    await jest.advanceTimersByTimeAsync(60 * 60_000);
+    expect(channelReads).toBe(1);
+    expect(presenceReads).toBe(1);
+  });
+
+  it('polls only while the socket is down, with a wait that doubles, and stops once it is back', async () => {
+    jest.useFakeTimers();
+    client.start('demo', 'u-ana');
+    await flush();
+    const socket = sockets[0];
+    socket.connected = true;
+    socket.emitServer('connect');
+    socket.connected = false;
+    socket.emitServer('disconnect');
+
+    await jest.advanceTimersByTimeAsync(CHANNEL_POLL_INTERVAL_MS - 1);
+    expect(channelReads).toBe(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(channelReads).toBe(2);
+    // The next wait is twice as long
+    await jest.advanceTimersByTimeAsync(CHANNEL_POLL_INTERVAL_MS * 2 - 1);
+    expect(channelReads).toBe(2);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(channelReads).toBe(3);
+
+    socket.connected = true;
+    socket.emitServer('connect');
+    await flush();
+    const afterCatchUp = channelReads;
+    await jest.advanceTimersByTimeAsync(60 * 60_000);
+    expect(channelReads).toBe(afterCatchUp);
+  });
+
+  it('clears the unread badge when another tab marks the channel read', async () => {
+    channels.mockResolvedValue({
+      channels: [{ _id: 'c1', workspace: 'w1', unread: 3 } as never],
+      unreadTotal: 3,
+    });
+    client.start('demo', 'u-ana');
+    await flush();
+    expect(client.getState().unreadTotal).toBe(3);
+    sockets[0].emitServer('chat:read', { workspace: 'w1', channelId: 'c1' });
+    expect(client.getState().unreadTotal).toBe(0);
   });
 });

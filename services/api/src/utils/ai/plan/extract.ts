@@ -322,6 +322,8 @@ const readPdf = async (buffer: Buffer): Promise<string> => {
   // Loaded on first use: the PDF reader is large and most requests never need it
   const { getDocumentProxy } = await import('unpdf');
   let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
+  // isEvalSupported: false keeps PDF.js from compiling fonts with eval (untrusted uploads). unpdf's types omit this
+  // real PDF.js option, hence the intersection (SonarQube S4335 flags it; it is needed, not an empty type).
   const options: NonNullable<Parameters<typeof getDocumentProxy>[1]> & { isEvalSupported: boolean } = { isEvalSupported: false, useSystemFonts: false, verbosity: 0 };
   try {
     // A copy: PDF.js takes ownership of the array it is given

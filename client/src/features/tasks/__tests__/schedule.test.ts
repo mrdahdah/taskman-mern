@@ -99,3 +99,11 @@ describe('getLinkPath', () => {
     expect(getLinkPath(row(0, 3), row(1, 1), 0, 1, 10, 40)).toBe('M28,20 H36 V40 H4 V60 H12');
   });
 });
+
+describe('buildTimeline with no tasks', () => {
+  it('spans around today instead of throwing on empty input', () => {
+    const layout = buildTimeline([], { today: new Date(2026, 9, 15), paddingDays: 0, minDays: 1 });
+    expect(layout.rows).toHaveLength(0);
+    expect(layout.days.length).toBeGreaterThan(0);
+  });
+});

@@ -5,7 +5,7 @@ import { chatApi } from '../api';
 import type { ChannelEvent, ChatActivity, ChatChannel, ConnectionStatus, PresenceUpdate } from '../types';
 import { applyActivity, clearUnread, removeChannel, sumUnread, upsertChannel } from './channels';
 import {
-  CHANNEL_POLL_INTERVAL_MS, HIDDEN_DISCONNECT_MS, MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS, SOCKET_PATH, socketOrigin,
+  CHANNEL_POLL_INTERVAL_MS, CHANNEL_POLL_MAX_INTERVAL_MS, HIDDEN_DISCONNECT_MS, MAX_RECONNECT_ATTEMPTS, SLOW_RECONNECT_DELAY_MS, SOCKET_PATH, socketOrigin,
 } from './socketConfig';
 
 /**
@@ -40,7 +40,9 @@ class ChatClient {
   private readonly handlers = new Map<string, Set<Handler>>();
   private readonly joined = new Set<string>();
   private socket: Socket | null = null;
-  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Polls made in a row while the socket is down: the wait doubles with each one (reset on connect). */
+  private pollRuns = 0;
   /** A single slow dial after the fast reconnect attempts are spent (see `reconnect_failed`). */
   private slowRetryTimer: ReturnType<typeof setTimeout> | null = null;
   /** Closes the socket once the tab has stayed hidden for `HIDDEN_DISCONNECT_MS`. */
@@ -92,8 +94,7 @@ class ChatClient {
     this.socket?.removeAllListeners();
     this.socket?.close();
     this.socket = null;
-    if (this.pollTimer) clearInterval(this.pollTimer);
-    this.pollTimer = null;
+    this.stopPolling();
     this.joined.clear();
     this.active = null;
     if (this.state.status !== 'idle') this.set({ ...IDLE });
@@ -134,6 +135,8 @@ class ChatClient {
         void this.refreshChannels();
         void this.refreshOnline();
       }
+      // Only a connection that follows a gap: the screens that read their own REST data catch up once
+      if (reconnected) this.emitLocal('chat:resynced', undefined as never);
       this.emitLocal('chat:reconnected', undefined as never);
     });
     const lost = () => {
@@ -171,6 +174,11 @@ class ChatClient {
       } else if (here(event.channel.workspace)) {
         this.setChannels(upsertChannel(this.state.channels, event.channel));
       }
+    });
+    // Read in another tab or device: the badge follows without refetching the list
+    socket.on('chat:read', (read: { workspace?: string; channelId: string }) => {
+      if (read.workspace && !here(read.workspace)) return;
+      this.setChannels(clearUnread(this.state.channels, read.channelId));
     });
     socket.on('presence:update', (update: PresenceUpdate) => {
       if (!here(update.workspace)) return;
@@ -229,18 +237,34 @@ class ChatClient {
     this.slowRetryTimer = null;
   }
 
+  /**
+   * REST fallback while the socket is down, and only then: the first read comes one interval after the loss, each
+   * further one waits twice as long (up to `CHANNEL_POLL_MAX_INTERVAL_MS`), and a connection stops it.
+   */
   private startPolling(): void {
     if (this.pollTimer) return;
-    this.pollTimer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      void this.refreshChannels();
-      void this.refreshOnline();
-    }, CHANNEL_POLL_INTERVAL_MS);
+    this.pollRuns = 0;
+    this.schedulePoll();
+  }
+
+  private schedulePoll(): void {
+    const wait = Math.min(CHANNEL_POLL_MAX_INTERVAL_MS, CHANNEL_POLL_INTERVAL_MS * 2 ** this.pollRuns);
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      if (this.socket?.connected) return;
+      this.pollRuns += 1;
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+        void this.refreshChannels();
+        void this.refreshOnline();
+      }
+      this.schedulePoll();
+    }, wait);
   }
 
   private stopPolling(): void {
-    if (this.pollTimer) clearInterval(this.pollTimer);
+    if (this.pollTimer) clearTimeout(this.pollTimer);
     this.pollTimer = null;
+    this.pollRuns = 0;
   }
 
   // ---- data ----------------------------------------------------------
@@ -320,6 +344,13 @@ class ChatClient {
   leave(channelId: string): void {
     this.joined.delete(channelId);
     if (this.socket?.connected) this.socket.emit('chat:leave', { channelId });
+  }
+
+  /** Sends an event over the socket when it is connected (false otherwise: the caller falls back to REST). */
+  send(event: string, payload: Record<string, unknown>): boolean {
+    if (!this.socket?.connected) return false;
+    this.socket.emit(event, payload);
+    return true;
   }
 
   /** Tells the channel the person is typing (the server throttles it too). */

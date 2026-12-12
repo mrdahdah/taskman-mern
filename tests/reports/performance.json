@@ -1,0 +1,53 @@
+{
+  "target": "https://taskman-mauve.vercel.app",
+  "date": "2026-12-12",
+  "startedAt": "2026-12-12T16:43:23.845Z",
+  "commit": "e674ff7",
+  "connections": 50,
+  "durationSeconds": 30,
+  "elapsedSeconds": 31.1,
+  "thresholds": {
+    "p95Ms": 500,
+    "errorRatePct": 1
+  },
+  "verdict": "FAIL",
+  "overall": {
+    "requests": 1622,
+    "errors": 0,
+    "errorRatePct": 0,
+    "statuses": {
+      "200": 1622
+    },
+    "p50Ms": 153.1,
+    "p95Ms": 2081.2,
+    "p99Ms": 2309.8,
+    "maxMs": 2612.7,
+    "throughputRps": 52.2
+  },
+  "perPath": {
+    "/api/health": {
+      "requests": 803,
+      "errors": 0,
+      "errorRatePct": 0,
+      "statuses": {
+        "200": 803
+      },
+      "p50Ms": 55.2,
+      "p95Ms": 154.5,
+      "p99Ms": 377.8,
+      "maxMs": 493.5
+    },
+    "/api/status": {
+      "requests": 819,
+      "errors": 0,
+      "errorRatePct": 0,
+      "statuses": {
+        "200": 819
+      },
+      "p50Ms": 2036.9,
+      "p95Ms": 2150.9,
+      "p99Ms": 2348.3,
+      "maxMs": 2612.7
+    }
+  }
+}

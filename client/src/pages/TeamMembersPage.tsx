@@ -157,7 +157,7 @@ const TeamMembersPage = () => {
   }, [workspaceSlug, canViewInvitations, t]);
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       await fetchData();
     })();
   }, [fetchData]);

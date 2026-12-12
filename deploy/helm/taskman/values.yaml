@@ -1,0 +1,81 @@
+# Images are <registry>/taskman-<component>:<tag>. An empty registry means local images (docker-desktop).
+image:
+  registry: ""
+  tag: latest
+  pullPolicy: IfNotPresent
+
+host: taskman.localhost
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations: {}
+
+# Secrets are passed in from values (Terraform generates them). Or point at an existing Secret
+# that has the keys: jwt-secret, analyzer-token, mongo-root-password, mongo-keyfile, mongo-uri
+# (and optionally claude-api-key, two-factor-key).
+existingSecret: ""
+secrets:
+  jwtSecret: ""          # >= 32 characters
+  analyzerToken: ""
+  mongoRootPassword: ""  # URL-safe characters only (it is embedded in MONGO_URI)
+  mongoKeyfile: ""       # 6-1024 base64 characters
+  claudeApiKey: ""       # optional
+  twoFactorKey: ""       # optional
+  sentryDsn: ""          # optional: Sentry error tracking for the API (off when empty)
+
+api:
+  replicas: 1            # ignored when hpa.enabled
+  devAutoVerify: "true"  # signups work without email; set "false" for real deployments
+  extraEnv: {}
+  resources:
+    requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 500m, memory: 512Mi, ephemeral-storage: 512Mi }
+
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+  cpuUtilization: 70
+
+web:
+  replicas: 1
+  resources:
+    requests: { cpu: 25m, memory: 32Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 200m, memory: 128Mi, ephemeral-storage: 512Mi }
+
+analyzer:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 500m, memory: 512Mi, ephemeral-storage: 512Mi }
+
+mongodb:
+  image: mongo:7
+  storage: 2Gi
+  storageClass: ""
+  cacheSizeGB: "0.25"     # WiredTiger cache; keep well below the memory limit
+  resources:
+    requests: { cpu: 100m, memory: 384Mi, ephemeral-storage: 64Mi }
+    limits: { cpu: 1000m, memory: 1Gi, ephemeral-storage: 512Mi }
+
+# Error tracking (Sentry) settings; the DSN itself is in secrets.sentryDsn. Product analytics (PostHog) and the
+# browser Sentry DSN are build-time settings of the web image (VITE_POSTHOG_KEY, VITE_SENTRY_DSN build args).
+observability:
+  environment: local
+  sentryTracesSampleRate: "0.1"
+
+monitoring:
+  enabled: false
+  # Label the Prometheus operator selects ServiceMonitors and rules by (kube-prometheus-stack release name).
+  releaseLabel: kube-prometheus-stack
+  scrapeInterval: 15s
+
+# Opt-in Datadog integration (the agent itself is installed by Terraform). Adds unified service tags,
+# an OpenMetrics check on the API /metrics and DD_* env (DD_AGENT_HOST = node IP, APM on hostPort 8126).
+datadog:
+  enabled: false
+  env: local
+
+# Set by Terraform (hash of the chart files) so that template edits trigger an upgrade; unused by the templates.
+chartHash: ""

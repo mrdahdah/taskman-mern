@@ -167,6 +167,7 @@ export const buildTaskSort = (sort: TaskSort): Record<string, 1 | -1> => {
   }
 };
 
+// `then` here is the MongoDB $switch branch key, not a promise: this plain object is never awaited.
 export const PRIORITY_RANK_EXPRESSION = {
   $switch: {
     branches: [

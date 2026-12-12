@@ -1,0 +1,8 @@
+{
+  "label": "Bandit (python:3.12-slim, latest)",
+  "high": 0,
+  "medium": 0,
+  "low": 0,
+  "info": 0,
+  "note": "2026-12-12 re-run on current tree: 0 issues in services/document-analyzer/app (4611 LOC); first run had B613 and B101, since fixed."
+}

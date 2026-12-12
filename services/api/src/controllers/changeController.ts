@@ -2,15 +2,14 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { body, query } from 'express-validator';
 import Activity from '../models/activityModel.js';
-import Presence, { PRESENCE_TTL_SECONDS } from '../models/presenceModel.js';
 import Task from '../models/taskModel.js';
 import { EMPTY_CURSOR, afterCursor, formatCursor, hiddenActions, parseCursor } from '../utils/changeCursor.js';
 import { toChange, type ChangeEntry } from '../utils/changeView.js';
+import { broadcastViewers, markViewing, unmarkViewing, viewersOf } from '../utils/taskPresence.js';
 import { PUBLIC_USER_FIELDS, handleError, hasValidationErrors, workspaceOf } from './taskController.js';
 
 // More new entries than this and the client reloads everything instead of replaying them
 export const MAX_CHANGES = 200;
-const MAX_VIEWERS = 20;
 
 const noStore = (res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -104,11 +103,8 @@ export const heartbeatPresence = async (req: Request, res: Response): Promise<vo
       res.status(404).json({ message: 'Task not found' });
       return;
     }
-    await Presence.updateOne(
-      { workspace: workspaceId, task: taskId, user: userId },
-      { $set: { seenAt: new Date() } },
-      { upsert: true },
-    );
+    // Sockets that have the task open hear about newcomers (this route is the fallback of a browser without a socket)
+    if (await markViewing(workspaceId, taskId, userId)) await broadcastViewers(workspaceId, taskId);
     res.status(204).end();
   } catch (error) {
     handleError(res, error, 'heartbeatPresence');
@@ -131,20 +127,7 @@ export const getPresence = async (req: Request, res: Response): Promise<void> =>
       res.status(404).json({ message: 'Task not found' });
       return;
     }
-    // The TTL monitor only runs about once a minute, so also ignore stale rows here
-    const fresh = new Date(Date.now() - PRESENCE_TTL_SECONDS * 1000);
-    const rows = await Presence.find({
-      workspace: workspaceId, task: taskId, user: { $ne: userId }, seenAt: { $gt: fresh },
-    })
-      .sort({ seenAt: -1 })
-      .limit(MAX_VIEWERS)
-      .populate('user', PUBLIC_USER_FIELDS)
-      .select('user')
-      .lean();
-    const viewers = rows
-      .map(row => row.user as unknown as { _id: mongoose.Types.ObjectId; name?: string; avatarUrl?: string } | null)
-      .filter((user): user is NonNullable<typeof user> => Boolean(user?._id))
-      .map(user => ({ _id: String(user._id), name: user.name ?? '', avatarUrl: user.avatarUrl }));
+    const viewers = await viewersOf(workspaceId, taskId, userId);
     res.status(200).json({ viewers });
   } catch (error) {
     handleError(res, error, 'getPresence');
@@ -163,7 +146,9 @@ export const leavePresence = async (req: Request, res: Response): Promise<void> 
     const taskId = toObjectId(req.query.task);
     const userId = toObjectId(String(req.user?._id));
     if (taskId && userId) {
-      await Presence.deleteOne({ workspace: workspaceOf(req)._id, task: taskId, user: userId });
+      const workspaceId = workspaceOf(req)._id;
+      await unmarkViewing(workspaceId, taskId, userId);
+      await broadcastViewers(workspaceId, taskId);
     }
     res.status(204).end();
   } catch (error) {
