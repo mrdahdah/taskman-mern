@@ -199,8 +199,7 @@ The shared demo password is the `DEMO_PASSWORD` constant in `services/api/src/sc
 
 ## 9. Files modified (154 files vs `main`)
 
-**Root / config:** `.github/workflows/ci.yml` (MongoDB service + integration step), `.gitignore`, `AGENTS.md` (working rules,
-RBAC conventions), `DESIGN.md` (undo/toasts), `api/index.ts` (new, Vercel entry), `package.json` (new, workspace scripts),
+**Root / config:** `.github/workflows/ci.yml` (MongoDB service + integration step), `.gitignore`, `DESIGN.md` (undo/toasts), `api/index.ts` (new, Vercel entry), `package.json` (new, workspace scripts),
 `vercel.json` (new, build/rewrites/headers), `pnpm-workspace.yaml` (security overrides), `pnpm-lock.yaml`,
 `perfect-ui-rules.md` (from raed's branch), `docs/IMPLEMENTATION_REPORT.md` (this file). Removed: tool-specific notes file,
 `client/vercel.json`.

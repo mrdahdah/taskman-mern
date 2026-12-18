@@ -17,8 +17,7 @@ All backend services live under `services/` (`services/api` for the Node API,
 The root `api/` folder is only the Vercel serverless adapter; `client/` is the web app.
 
 Design references: [Renza tasks screen](https://dribbble.com/shots/27514201-Task-Management-Dashboard-Tasks-Screen-UI-Design) ·
-[Planora](https://dribbble.com/shots/25991082-Planora-Minimal-Task-Management-Dashboard-UI). UI rules live in [DESIGN.md](DESIGN.md);
-contributor conventions in [AGENTS.md](AGENTS.md).
+[Planora](https://dribbble.com/shots/25991082-Planora-Minimal-Task-Management-Dashboard-UI). UI rules live in [DESIGN.md](DESIGN.md).
 
 ## Live demo
 
